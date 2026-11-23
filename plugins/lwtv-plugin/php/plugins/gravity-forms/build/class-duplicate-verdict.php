@@ -4,9 +4,9 @@
  * Description: Pure submit-time duplicate check for contact-form suggestions.
  *
  * Decides whether every character a submitter names is already live on LWTV
- * (ADDED) or already waiting on the Content to Add sheet (TODO). Anything
- * else, including a single unknown character, is NONE and the submission is
- * handled as normal. No WordPress calls, so it is unit-testable.
+ * or on the sheet's Completed tab (ADDED), or already waiting on the Content
+ * to Add sheet (TODO). Anything else, including a single unknown character,
+ * is NONE and the submission is handled as normal. No WordPress calls, so it is unit-testable.
  *
  * @package LWTV
  */
@@ -29,8 +29,8 @@ class Duplicate_Verdict {
 	/**
 	 * Triage_Decision reasons that mean "already queued on the sheet".
 	 *
-	 * Completed and Questionable rows are not here: those were already
-	 * reviewed, so a fresh mention of them is worth a human look.
+	 * Completed rows count as added instead. Questionable rows count as
+	 * neither: those were turned down, so a fresh mention is worth a human look.
 	 */
 	const QUEUED_REASONS = array( 'to_add', 'ambiguous', 'legacy_new', 'legacy_existing' );
 
@@ -91,6 +91,10 @@ class Duplicate_Verdict {
 
 			if ( 'lwtv' === $reason ) {
 				$lines[] = $label . 'already on LWTV.';
+				continue;
+			}
+			if ( 'completed' === $reason ) {
+				$lines[] = $label . 'on Completed row ' . (int) ( $decision['row'] ?? 0 ) . '.';
 				continue;
 			}
 

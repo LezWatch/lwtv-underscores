@@ -129,8 +129,32 @@ class DuplicateVerdictTest extends TestCase {
 		$this->assertSame( Duplicate_Verdict::TODO, $v['verdict'] );
 	}
 
-	public function test_completed_is_not_a_duplicate(): void {
+	public function test_added_when_on_completed(): void {
 		$tabs = $this->tabs( array( 'completed' => array( $this->row( 5, 'Morgan', 'Blue', 'Added' ) ) ) );
+		$v    = Duplicate_Verdict::decide( array( 'Morgan' ), 'Blue', array(), $tabs );
+		$this->assertSame( Duplicate_Verdict::ADDED, $v['verdict'] );
+		$this->assertSame( array( 'Morgan (Blue): on Completed row 5.' ), $v['lines'] );
+	}
+
+	public function test_added_when_mixed_lwtv_and_completed(): void {
+		$tabs = $this->tabs( array( 'completed' => array( $this->row( 5, 'Morgan', 'Blue', 'Added' ) ) ) );
+		$v    = Duplicate_Verdict::decide( array( 'Satya', 'Morgan' ), 'Blue', array( 'Satya Patel' ), $tabs );
+		$this->assertSame( Duplicate_Verdict::ADDED, $v['verdict'] );
+	}
+
+	public function test_todo_when_mixed_completed_and_to_add(): void {
+		$tabs = $this->tabs(
+			array(
+				'completed' => array( $this->row( 5, 'Morgan', 'Blue', 'Added' ) ),
+				'to_add'    => array( $this->row( 8, 'Jo', 'Blue' ) ),
+			)
+		);
+		$v    = Duplicate_Verdict::decide( array( 'Morgan', 'Jo' ), 'Blue', array(), $tabs );
+		$this->assertSame( Duplicate_Verdict::TODO, $v['verdict'] );
+	}
+
+	public function test_completed_needs_the_show_to_match_too(): void {
+		$tabs = $this->tabs( array( 'completed' => array( $this->row( 5, 'Morgan', 'Red', 'Added' ) ) ) );
 		$v    = Duplicate_Verdict::decide( array( 'Morgan' ), 'Blue', array(), $tabs );
 		$this->assertSame( Duplicate_Verdict::NONE, $v['verdict'] );
 	}

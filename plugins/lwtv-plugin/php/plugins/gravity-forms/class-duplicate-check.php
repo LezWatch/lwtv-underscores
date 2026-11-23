@@ -8,7 +8,8 @@
  * gform_entry_post_save, then notifications, then the confirmation, then
  * gform_after_submission, so the verdict made here drives all of them:
  *
- * - ADDED: every named character is already on a published show. No email,
+ * - ADDED: every named character is already on a published show or on
+ *   the sheet's Completed tab. No email,
  *   "Already Added" confirmation, entry marked read, nothing queued.
  * - TODO: every named character is on LWTV or waiting on the Content to Add
  *   sheet. No email, "Already to-do" confirmation, entry marked read, nothing
@@ -138,7 +139,7 @@ class Duplicate_Check {
 			gform_update_meta( $entry_id, self::META_VERDICT, $result['verdict'] );
 			\GFAPI::update_entry_property( $entry_id, 'is_read', 1 );
 
-			$where = Duplicate_Verdict::ADDED === $result['verdict'] ? 'already on LWTV' : 'already on LWTV or the Content to Add sheet';
+			$where = Duplicate_Verdict::ADDED === $result['verdict'] ? 'already on LWTV or the Completed tab' : 'already on LWTV or the Content to Add sheet';
 			Submission_Triage::note( $entry_id, 'Duplicate: every character named is ' . $where . '. Notification email skipped, not added to the sheet, marked read.' . "\n" . implode( "\n", $result['lines'] ) );
 			Submission_Triage::debug( 'Duplicate check: entry ' . $entry_id . ' is ' . $result['verdict'] . '.' );
 		} catch ( \Throwable $e ) {
