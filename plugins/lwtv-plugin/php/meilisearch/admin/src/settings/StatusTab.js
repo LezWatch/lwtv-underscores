@@ -453,7 +453,9 @@ function IndexRow( {
 	const exists = 'exists' === row.state;
 	const jobRunning = isRunning( row.job );
 	const drifted =
-		row.settings_drift.length > 0 || false === row.synonyms_match;
+		row.settings_drift.length > 0 ||
+		false === row.synonyms_match ||
+		false === row.dictionary_match;
 	const off = busy || jobRunning;
 	// Set up and Reindex need the scheduler and the indexing key.
 	const offJob = off || ! canSchedule || ! hasIndexKey;
@@ -496,6 +498,17 @@ function IndexRow( {
 			facts.push( [
 				'is-warn',
 				__( 'Synonyms differ', 'lwtv-underscores' ),
+			] );
+		}
+		if ( true === row.dictionary_match ) {
+			facts.push( [
+				'',
+				__( 'Dictionary matches', 'lwtv-underscores' ),
+			] );
+		} else if ( false === row.dictionary_match ) {
+			facts.push( [
+				'is-warn',
+				__( 'Dictionary differs', 'lwtv-underscores' ),
 			] );
 		}
 	}

@@ -5,14 +5,14 @@
  * status reads the server and each index (not its version: /version needs a
  * global key, and the indexing key is scoped to this environment's indexes),
  * settings applies the default settings, reindex builds an index, and
- * sync re-syncs everything one post affects, and synonyms applies or shows the
- * Search Rules page's synonyms. status, settings and reindex take
+ * sync re-syncs everything one post affects, and synonyms and dictionary
+ * apply or show the Search Rules page's synonyms and dictionary. status, settings and reindex take
  * --type=characters|shows|actors|content|all (default characters). Every command names the
  * index and host before it touches anything.
  *
- * The synonyms live in an option (edited on Search > Rules in wp-admin), not
- * in the defaults, so settings and reindex --fresh merge them in, and status
- * checks them against the option.
+ * The synonyms and dictionary live in an option (edited on Search > Rules in
+ * wp-admin), not in the defaults, so settings and reindex --fresh merge them
+ * in, and status checks them against the option.
  */
 
 // Bail if directly accessed
@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WP_CLI' ) ) {
 	die();
 }
 
+use LWTV\Meilisearch\Build\Dictionary;
 use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Index_Overrides;
 use LWTV\Meilisearch\Build\Index_Settings;
@@ -123,6 +124,13 @@ class WP_CLI_LWTV_Meili {
 				\WP_CLI::success( 'Synonyms match the Search Rules page.' );
 			} else {
 				\WP_CLI::warning( 'Settings differ from the Search Rules page: synonyms. Run `wp lwtv meili synonyms apply`.' );
+			}
+
+			$live_dictionary = is_array( $live['dictionary'] ?? null ) ? $live['dictionary'] : array();
+			if ( Dictionary::same( $live_dictionary, $this->store->dictionary() ) ) {
+				\WP_CLI::success( 'Dictionary matches the Search Rules page.' );
+			} else {
+				\WP_CLI::warning( 'Settings differ from the Search Rules page: dictionary. Run `wp lwtv meili dictionary apply`.' );
 			}
 		}
 	}
@@ -295,11 +303,52 @@ class WP_CLI_LWTV_Meili {
 	 * @param array $args Positional arguments.
 	 */
 	public function synonyms( $args ) {
+		$this->rules_command( (string) ( $args[0] ?? '' ), 'synonyms' );
+	}
+
+	/**
+	 * Apply or show the Search Rules page's dictionary.
+	 *
+	 * apply re-sends the saved dictionary to every index that exists and
+	 * waits for each. Meilisearch reprocesses each index when its dictionary
+	 * changes. show prints the saved list as JSON. Both cover every index,
+	 * so --type doesn't apply.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <action>
+	 * : apply or show.
+	 * ---
+	 * options:
+	 *   - apply
+	 *   - show
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp lwtv meili dictionary apply
+	 *     wp lwtv meili dictionary show
+	 *
+	 * @subcommand dictionary
+	 *
+	 * @param array $args Positional arguments.
+	 */
+	public function dictionary( $args ) {
+		$this->rules_command( (string) ( $args[0] ?? '' ), 'dictionary' );
+	}
+
+	/**
+	 * Show or apply one part of the Search Rules page.
+	 *
+	 * @param string $action apply or show.
+	 * @param string $key    synonyms or dictionary.
+	 * @return void
+	 */
+	private function rules_command( string $action, string $key ): void {
 		$this->boot();
 
-		$action = (string) ( $args[0] ?? '' );
 		if ( 'show' === $action ) {
-			\WP_CLI::log( (string) wp_json_encode( $this->store->get()['synonyms'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
+			\WP_CLI::log( (string) wp_json_encode( $this->store->get()[ $key ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
 			return;
 		}
 		if ( 'apply' !== $action ) {
@@ -307,13 +356,17 @@ class WP_CLI_LWTV_Meili {
 		}
 		$this->refuse_while_jobs( array_values( $this->indexes->all() ) );
 
-		\WP_CLI::log( sprintf( 'Applying %d synonym key(s) to every set-up index on %s.', count( $this->store->synonyms_map() ), $this->config->host() ) );
+		if ( 'dictionary' === $key ) {
+			\WP_CLI::log( sprintf( 'Applying %d dictionary term(s) to every set-up index on %s. Each index is reprocessed.', count( $this->store->dictionary() ), $this->config->host() ) );
+		} else {
+			\WP_CLI::log( sprintf( 'Applying %d synonym key(s) to every set-up index on %s.', count( $this->store->synonyms_map() ), $this->config->host() ) );
+		}
 
-		$applied  = $this->store->apply();
+		$applied  = $this->store->apply( array( $key ) );
 		$deadline = microtime( true ) + 30;
 		while ( $this->any_applying( $applied ) && microtime( true ) < $deadline ) {
 			usleep( 500000 );
-			$applied = $this->store->refresh();
+			$applied = $this->store->refresh( $key );
 		}
 
 		$failed = false;
@@ -324,10 +377,10 @@ class WP_CLI_LWTV_Meili {
 		}
 
 		if ( $failed ) {
-			\WP_CLI::error( 'At least one index did not take the synonyms.' );
+			\WP_CLI::error( sprintf( 'At least one index did not take the %s.', $key ) );
 		}
 
-		\WP_CLI::success( 'Synonyms applied.' );
+		\WP_CLI::success( 'dictionary' === $key ? 'Dictionary applied.' : 'Synonyms applied.' );
 	}
 
 	/**

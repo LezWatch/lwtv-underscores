@@ -45,6 +45,7 @@ class Meilisearch {
 		( new Search_Menu( $settings_page ) )->register();
 		$settings_page->register();
 		( new Search_Rules_Page() )->register();
+		( new Search_Logs_Page() )->register();
 
 		$index_settings = new Index_Settings_Store();
 		$store          = new Search_Rules_Store( $this->indexes, $this->client, $index_settings );
