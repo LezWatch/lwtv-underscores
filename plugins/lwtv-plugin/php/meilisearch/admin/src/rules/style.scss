@@ -5,11 +5,48 @@
 $label-offset: 23px;
 
 .lwtv-rules {
-	max-width: 60rem;
+	max-width: 76rem;
+	// The columns stack by the room the page has, not the window: the admin
+	// menu takes a varying share of it.
+	container-type: inline-size;
 
 	h2 {
 		font-size: 1.3rem;
 		margin: 1.5rem 0 0.75rem;
+	}
+
+	// Two columns: actions and tools on the left, the synonyms on the right.
+	&__layout {
+		display: grid;
+		grid-template-columns: minmax(16rem, 20rem) minmax(0, 52rem);
+		gap: 1.5rem;
+		align-items: start;
+	}
+
+	// Kept in view while a long list scrolls (below the 32px admin bar).
+	&__aside {
+		position: sticky;
+		top: calc(32px + 1rem);
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+
+		h2 {
+			font-size: 1rem;
+			margin: 0 0 0.25rem;
+		}
+
+		p {
+			margin: 0 0 0.5rem;
+		}
+	}
+
+	&__editor {
+		min-width: 0;
+
+		> h2:first-child {
+			margin-top: 0;
+		}
 	}
 
 	// Each kind of synonym is its own card.
@@ -94,31 +131,8 @@ $label-offset: 23px;
 		}
 	}
 
-	// Top bar: save and status, then test and export/import side by side.
-	&__toolbar {
-		margin: 0.5rem 0 1rem;
-	}
-
 	&__save--bottom {
 		margin-top: 1.5rem;
-	}
-
-	&__tools {
-		display: grid;
-		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-		gap: 1.5rem;
-		margin-top: 1rem;
-		padding-top: 1rem;
-		border-top: 1px solid #dcdcde;
-
-		h3 {
-			font-size: 1rem;
-			margin: 0 0 0.25rem;
-		}
-
-		p {
-			margin: 0 0 0.5rem;
-		}
 	}
 
 	&__save {
@@ -133,7 +147,7 @@ $label-offset: 23px;
 	}
 
 	&__status {
-		flex: 1 1 20rem;
+		flex: 1 1 100%;
 
 		p {
 			margin: 0.25rem 0;
@@ -163,12 +177,23 @@ $label-offset: 23px;
 
 	&__test-row {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.5rem;
 		align-items: flex-end;
 
 		.components-base-control {
-			flex: 0 1 20rem;
+			flex: 1 1 10rem;
+			min-width: 0;
 		}
+	}
+
+	// An older import file's dictionary terms, ready to copy.
+	&__ignored {
+		display: block;
+		padding: 0.5rem;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		user-select: all;
 	}
 
 	&__test-results {
@@ -189,10 +214,26 @@ $label-offset: 23px;
 		justify-content: flex-end;
 	}
 
+	// Stacked: the actions first, then the synonyms. Nothing sticks, so the
+	// list isn't hidden behind them. 42rem leaves the editor about 24rem
+	// beside a 16rem column, so a mid-size window with the full admin menu
+	// still gets two columns; only phones and very narrow windows stack.
+	@container (max-width: 42rem) {
+
+		.lwtv-rules__layout {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.lwtv-rules__aside {
+			position: static;
+		}
+	}
+
+	// The admin bar is 46px tall here.
 	@media (max-width: 782px) {
 
-		&__tools {
-			grid-template-columns: 1fr;
+		&__aside {
+			top: calc(46px + 1rem);
 		}
 
 		&__fields--one-way {

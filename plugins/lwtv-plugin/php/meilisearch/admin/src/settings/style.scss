@@ -595,10 +595,11 @@
 	margin-top: 1rem;
 }
 
-// Shared by Status and Typo tolerance: columns, cards and colours. Status-only
-// parts are the rail facts, index rows and share bars.
+// Shared by Status, Typo tolerance and Dictionary: columns, cards and
+// colours. Status-only parts are the rail facts, index rows and share bars.
 .lwtv-settings__status,
-.lwtv-settings__typo {
+.lwtv-settings__typo,
+.lwtv-settings__dictionary {
 	font-size: 0.8125rem;
 
 	.components-notice {
@@ -839,5 +840,95 @@
 		flex-wrap: wrap;
 		gap: 0.25rem;
 		margin-left: auto;
+	}
+}
+
+// Dictionary: the terms card beside each index's last job. The cards,
+// columns and colours are the shared ones above.
+.lwtv-settings__dictionary {
+
+	.lwtv-settings__intro {
+		max-width: 48rem;
+		margin: 0 0 1rem;
+		color: #646970;
+	}
+
+	.lwtv-settings__dictionary-main {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.lwtv-settings__card-body {
+		padding: 12px;
+
+		> .lwtv-settings__hint {
+			margin: 0.5rem 0 0;
+			font-size: 0.75rem;
+		}
+	}
+
+	.lwtv-settings__messages {
+		margin: 0.75rem 0 0;
+
+		.is-error {
+			color: #b32d2e;
+		}
+
+		.is-warning {
+			color: #6d4c00;
+		}
+	}
+
+	// The foot holds the button and its note, not a full-width button.
+	.lwtv-settings__dictionary-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+
+		.components-button {
+			width: auto;
+		}
+	}
+
+	.lwtv-settings__dirty {
+		font-style: italic;
+	}
+
+	.lwtv-settings__dictionary-jobs {
+		margin: 0;
+		list-style: none;
+
+		li {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			gap: 0.25rem 1rem;
+			margin: 0;
+			padding: 9px 12px;
+
+			+ li {
+				border-top: 1px solid #f0f0f1;
+			}
+		}
+	}
+
+	.lwtv-settings__rail-name {
+		font-weight: 600;
+	}
+
+	.lwtv-settings__job {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		color: #646970;
+	}
+
+	.lwtv-settings__note {
+		margin: 0;
+		padding: 9px 12px;
+		border-top: 1px solid #f0f0f1;
+		color: #646970;
+		font-size: 0.75rem;
 	}
 }
