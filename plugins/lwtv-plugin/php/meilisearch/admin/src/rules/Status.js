@@ -38,6 +38,7 @@ export default function Status( {
 	timedOut,
 	busy,
 	onApplyAgain,
+	id = 'lwtv-rules-status',
 } ) {
 	if ( ! applied?.at ) {
 		return (
@@ -52,7 +53,7 @@ export default function Status( {
 
 	return (
 		<div className="lwtv-rules__status">
-			<p id="lwtv-rules-status" tabIndex={ -1 }>
+			<p id={ id } tabIndex={ -1 }>
 				{ s.applying && <Spinner /> }
 				{ sprintf(
 					/* translators: 1: indexes that took the list, 2: indexes that exist here. */

@@ -181,6 +181,9 @@ class Reindexer {
 		// An empty map must go as an object ({}), not a list.
 		$settings['synonyms'] = empty( $synonyms ) ? new \stdClass() : $synonyms;
 
+		// Terms kept whole, from the Search Rules page.
+		$settings['dictionary'] = $this->rules->dictionary();
+
 		// Typo tolerance comes from Search → Settings → Typo tolerance (or its defaults).
 		$settings['typoTolerance'] = $this->typo->payload( $index );
 

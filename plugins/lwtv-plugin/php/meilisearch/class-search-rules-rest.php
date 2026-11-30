@@ -9,7 +9,9 @@
  *
  * - GET  lwtv/v1/meili-rules        the saved list, applied status (refreshed), warnings
  * - POST lwtv/v1/meili-rules        validate, save and apply { synonyms }; 400 on errors
- * - POST lwtv/v1/meili-rules/apply  re-apply the saved list
+ * - POST lwtv/v1/meili-rules/apply  re-apply the saved list (synonyms and dictionary)
+ * - POST lwtv/v1/meili-rules/dictionary  validate, save and apply { dictionary }; 400 on errors
+ * - POST lwtv/v1/meili-rules/import  validate, save and apply an export { file }; both parts or neither
  * - GET  lwtv/v1/meili-rules/test   top 3 hits per set-up index for ?q=
  *
  * @package LWTV
@@ -22,6 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use LWTV\Meilisearch\Build\Index_State;
+use LWTV\Meilisearch\Build\Rules_Export;
 use LWTV\Meilisearch\Build\Search_Rules;
 
 class Search_Rules_Rest {
@@ -98,6 +101,38 @@ class Search_Rules_Rest {
 
 		register_rest_route(
 			self::APISPACE,
+			self::ROUTE . '/dictionary',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'save_dictionary' ),
+				'permission_callback' => $allowed,
+				'args'                => array(
+					'dictionary' => array(
+						'required' => true,
+						'type'     => 'array',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::APISPACE,
+			self::ROUTE . '/import',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'import' ),
+				'permission_callback' => $allowed,
+				'args'                => array(
+					'file' => array(
+						'required' => true,
+						'type'     => 'object',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::APISPACE,
 			self::ROUTE . '/test',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -135,12 +170,96 @@ class Search_Rules_Rest {
 
 		return rest_ensure_response(
 			array(
-				'rules'      => array( 'synonyms' => $rules['synonyms'] ),
-				'applied'    => self::applied( $this->store->refresh() ),
-				'warnings'   => $this->store->warnings(),
-				'stop_words' => $this->store->stop_words(),
-				'indexes'    => $this->describe_indexes(),
-				'starter'    => $is_empty ? $this->starter() : null,
+				'rules'               => array(
+					'synonyms'   => $rules['synonyms'],
+					'dictionary' => $rules['dictionary'],
+				),
+				'applied'             => self::applied( $this->store->refresh( 'synonyms' ) ),
+				'applied_dictionary'  => self::applied( $this->store->refresh( 'dictionary' ) ),
+				'warnings'            => $this->store->warnings(),
+				'dictionary_warnings' => $this->store->dictionary_warnings(),
+				'export'              => Rules_Export::export( $rules['synonyms'], $rules['dictionary'] ),
+				'stop_words'          => $this->store->stop_words(),
+				'indexes'             => $this->describe_indexes(),
+				'starter'             => $is_empty ? $this->starter() : null,
+			)
+		);
+	}
+
+	/**
+	 * POST /dictionary: validate, save and apply the dictionary.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function save_dictionary( \WP_REST_Request $request ) {
+		$result = $this->store->save_dictionary( $request->get_param( 'dictionary' ) );
+
+		if ( ! $result['ok'] ) {
+			return new \WP_Error(
+				'lwtv_meili_dictionary_invalid',
+				_n( 'The dictionary has a problem, so nothing was saved.', 'The dictionary has problems, so nothing was saved.', count( $result['errors'] ), 'lwtv-underscores' ),
+				array(
+					'status'   => 400,
+					'errors'   => $result['errors'],
+					'warnings' => $result['warnings'],
+				)
+			);
+		}
+
+		$rules = $this->store->get();
+
+		return rest_ensure_response(
+			array(
+				'rules'              => array(
+					'synonyms'   => $rules['synonyms'],
+					'dictionary' => $rules['dictionary'],
+				),
+				'export'             => Rules_Export::export( $rules['synonyms'], $rules['dictionary'] ),
+				'applied_dictionary' => self::applied( $result['applied'] ),
+				'errors'             => array(),
+				'warnings'           => $result['warnings'],
+			)
+		);
+	}
+
+	/**
+	 * POST /import: validate, save and apply an export file.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function import( \WP_REST_Request $request ) {
+		$result = $this->store->import( $request->get_param( 'file' ) );
+
+		if ( ! $result['ok'] ) {
+			return new \WP_Error(
+				'lwtv_meili_import_invalid',
+				__( 'The file has problems, so nothing was imported.', 'lwtv-underscores' ),
+				array(
+					'status'              => 400,
+					'errors'              => $result['errors'],
+					'warnings'            => $result['warnings'],
+					'dictionary_errors'   => $result['dictionary_errors'],
+					'dictionary_warnings' => $result['dictionary_warnings'],
+				)
+			);
+		}
+
+		$rules = $this->store->get();
+
+		return rest_ensure_response(
+			array(
+				'rules'               => array(
+					'synonyms'   => $rules['synonyms'],
+					'dictionary' => $rules['dictionary'],
+				),
+				'export'              => Rules_Export::export( $rules['synonyms'], $rules['dictionary'] ),
+				'applied'             => self::applied( $result['applied'] ),
+				'applied_dictionary'  => self::applied( $result['applied_dictionary'] ),
+				'errors'              => array(),
+				'warnings'            => $result['warnings'],
+				'dictionary_warnings' => $result['dictionary_warnings'],
 			)
 		);
 	}
@@ -168,7 +287,11 @@ class Search_Rules_Rest {
 
 		return rest_ensure_response(
 			array(
-				'rules'    => array( 'synonyms' => $this->store->get()['synonyms'] ),
+				'rules'    => array(
+					'synonyms'   => $this->store->get()['synonyms'],
+					'dictionary' => $this->store->dictionary(),
+				),
+				'export'   => Rules_Export::export( $this->store->get()['synonyms'], $this->store->dictionary() ),
 				'applied'  => self::applied( $result['applied'] ),
 				'errors'   => array(),
 				'warnings' => $result['warnings'],
@@ -182,7 +305,14 @@ class Search_Rules_Rest {
 	 * @return \WP_REST_Response
 	 */
 	public function apply(): \WP_REST_Response {
-		return rest_ensure_response( array( 'applied' => self::applied( $this->store->apply() ) ) );
+		$applied = self::applied( $this->store->apply() );
+
+		return rest_ensure_response(
+			array(
+				'applied'            => $applied,
+				'applied_dictionary' => $applied,
+			)
+		);
 	}
 
 	/**
