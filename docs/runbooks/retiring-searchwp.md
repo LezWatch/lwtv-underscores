@@ -96,6 +96,7 @@ Reactivate the five plugins and switch the UI back. SearchWP's tables are untouc
 - Delete `plugins/lwtv-plugin/php/plugins/class-searchwp.php` and its `new SearchWP()` in `_components/class-plugins.php`.
 - [x] **`Alt_Names` moved** to `LWTV\Meilisearch\Build` (`plugins/lwtv-plugin/php/meilisearch/build/class-alt-names.php`, test in `tests/unit/Meilisearch/AltNamesTest.php`), 2026-11-26. Deleting `searchwp-live-ajax-search/` no longer takes it with it.
 - Simplify `header.php`, `template-parts/header/navbar.php` and `searchform.php`, which branch on SearchWP being present.
+- Remove Search Compare's SearchWP column and route from `plugins/lwtv-plugin/php/meilisearch/class-compare-page.php`: the `/meili-compare/searchwp` route registration, `searchwp_results()` and `searchwp_active()` (both marked "delete with the plugin"), the SearchWP label and the SearchWP sentence of the intro; then `Index::searchwp_engine()` and `Content_Index::searchwp_engine()`, and the `'searchwp'` column in `Build\Compare_Search::columns()` with its test. The column is already hidden while SearchWP is inactive, so Compare keeps working (Meilisearch and WordPress) until then. `assets/compare.js` needs no change: it draws whatever columns PHP sends.
 - Remove SearchWP entries from `.github/phpstan/phpstan-baseline.neon` (regenerate with `composer analyse:baseline`), `.github/low-risk.txt`, `.gemini/styleguide.md`, `docs/dependencies.md`, `docs/theme-structure.txt` and `docs/plugin-structure.txt`.
 - Run `npm run build`, `composer lint`, `composer analyse`, `vendor/bin/phpunit`.
 

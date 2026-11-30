@@ -572,9 +572,10 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   ├── class-connection.php - Connection: pure URL/prefix defaults, checks and define → saved → default resolution
     │   │   ├── class-typo-tolerance.php - Typo Tolerance: pure per-index defaults, checks, Meilisearch payload and live comparison
     │   │   ├── class-index-defaults.php - Index Defaults: pure per-index Meilisearch settings (searchable, ranking, filterable, sortable, stop words, displayed), replacing config/*.json, plus fixed() settings no admin can change (pagination.maxTotalHits for the facet indexes)
-    │   │   └── class-index-overrides.php - Index Overrides: pure checks for an admin's per-index settings (private fields never filterable, sortable or a tie-breaker; `id` stays filterable), merge over the defaults, fingerprints and stale flags
+    │   │   ├── class-index-overrides.php - Index Overrides: pure checks for an admin's per-index settings (private fields never filterable, sortable or a tie-breaker; `id` stays filterable), merge over the defaults, fingerprints and stale flags
+    │   │   └── class-compare-search.php - Search Compare: which columns to draw, the WordPress column's WP_Query args, and the cut to fields the search key can read
     │   ├── class-client.php - The only HTTP client for Meilisearch
-    │   ├── class-compare-page.php - Admin "Search Compare" page (Characters / Shows / Actors / Content) and its SearchWP REST route
+    │   ├── class-compare-page.php - Admin "Search Compare" tool (Characters / Shows / Actors / Content): Meilisearch, WordPress and (while active) SearchWP side by side, with the WordPress and SearchWP REST routes
     │   ├── class-config.php - Reads the LWTV_MEILI_* constants
     │   ├── class-indexes.php - The registry: the only list of index types
     │   ├── class-meilisearch.php - Wires the module together
