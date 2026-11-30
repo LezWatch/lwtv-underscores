@@ -4,7 +4,7 @@
  * Description: The reindex and settings steps the CLI and the Search Settings jobs share.
  *
  * One place for: which posts are in a page of an index, building and sending
- * their documents, the settings payload (the defaults plus the Search Rules
+ * their documents, the settings payload (the defaults plus the Search Synonyms
  * synonyms) and the stale-document prune. Nothing here waits on a task: the
  * CLI waits around these calls, and the background jobs poll instead.
  *
@@ -181,7 +181,7 @@ class Reindexer {
 		// An empty map must go as an object ({}), not a list.
 		$settings['synonyms'] = empty( $synonyms ) ? new \stdClass() : $synonyms;
 
-		// Terms kept whole, from the Search Rules page.
+		// Terms kept whole, from the Search Synonyms page.
 		$settings['dictionary'] = $this->rules->dictionary();
 
 		// Typo tolerance comes from Search → Settings → Typo tolerance (or its defaults).

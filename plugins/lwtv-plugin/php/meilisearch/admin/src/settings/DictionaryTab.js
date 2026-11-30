@@ -26,7 +26,7 @@ const REPROCESS = __(
 // not a number range, so the en-dash rule doesn't apply.
 // eslint-disable-next-line @wordpress/i18n-hyphenated-range
 const HELP = __(
-	'Terms Meilisearch should keep whole even though they contain spaces or punctuation, like “9-1-1” or “sci-fi”. To make a ship name find its characters, add a synonym group on Search → Rules instead.',
+	'Terms Meilisearch should keep whole even though they contain spaces or punctuation, like “9-1-1” or “sci-fi”. To make a ship name find its characters, add a synonym group on Search → Synonyms instead.',
 	'lwtv-underscores'
 );
 

@@ -3,7 +3,7 @@
  * Name: Search Logs Page
  * Description: Search > MS Logs, the search server's recent tasks.
  *
- * Admins only. Third under the Search menu, after Settings and Rules and
+ * Admins only. Third under the Search menu, after Settings and Synonyms and
  * before Compare. The page is the admin React app (the `admin/` npm
  * workspace) reading GET lwtv/v1/meili-settings/tasks; this class only adds
  * its submenu item, prints the mount point and loads the build on its own
@@ -31,7 +31,7 @@ class Search_Logs_Page {
 	private string $hook = '';
 
 	/**
-	 * Register the hooks. After Settings (20) and Rules (21), before Compare (23).
+	 * Register the hooks. After Settings (20) and Synonyms (21), before Compare (23).
 	 *
 	 * @return void
 	 */

@@ -156,7 +156,7 @@ class Search_Modal {
 				'shows'      => __( 'Shows', 'lwtv-underscores' ),
 				'characters' => __( 'Characters', 'lwtv-underscores' ),
 				'actors'     => __( 'Actors', 'lwtv-underscores' ),
-				'content'    => __( 'Posts', 'lwtv-underscores' ),
+				'content'    => __( 'Content', 'lwtv-underscores' ),
 			),
 			'one'         => array(),
 			'many'        => array(),

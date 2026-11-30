@@ -33,49 +33,18 @@ class RulesExportTest extends TestCase {
 	public function test_parse_round_trips_export(): void {
 		$file = json_decode( (string) json_encode( Rules_Export::export( self::SYNONYMS ) ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- No WP in unit tests.
 
-		$this->assertSame(
-			array(
-				'synonyms' => self::SYNONYMS,
-				'ignored'  => array(),
-			),
-			Rules_Export::parse( $file )
-		);
+		$this->assertSame( self::SYNONYMS, Rules_Export::parse( $file ) );
 	}
 
-	public function test_parse_takes_synonyms_from_a_combined_file_and_names_the_dictionary_ignored(): void {
-		$parsed = Rules_Export::parse(
-			array(
-				'version'    => 1,
-				'synonyms'   => self::SYNONYMS,
-				'dictionary' => array( 'sci-fi', '9-1-1' ),
-			)
-		);
-
-		$this->assertSame( self::SYNONYMS, $parsed['synonyms'] );
-		$this->assertSame( array( 'dictionary' => 2 ), $parsed['ignored'] );
-	}
-
-	public function test_parse_ignores_an_empty_dictionary_quietly(): void {
+	public function test_parse_ignores_a_dictionary_key(): void {
 		$parsed = Rules_Export::parse(
 			array(
 				'synonyms'   => self::SYNONYMS,
-				'dictionary' => array(),
+				'dictionary' => array( 'sci-fi' ),
 			)
 		);
 
-		$this->assertSame( array(), $parsed['ignored'] );
-	}
-
-	public function test_parse_ignores_a_malformed_dictionary_without_rejecting_the_synonyms(): void {
-		$parsed = Rules_Export::parse(
-			array(
-				'synonyms'   => self::SYNONYMS,
-				'dictionary' => 'x',
-			)
-		);
-
-		$this->assertSame( self::SYNONYMS, $parsed['synonyms'] );
-		$this->assertSame( array(), $parsed['ignored'] );
+		$this->assertSame( self::SYNONYMS, $parsed );
 	}
 
 	public function test_parse_accepts_bare_synonyms(): void {
@@ -86,9 +55,8 @@ class RulesExportTest extends TestCase {
 				'two_way' => self::SYNONYMS['two_way'],
 				'one_way' => array(),
 			),
-			$parsed['synonyms']
+			$parsed
 		);
-		$this->assertSame( array(), $parsed['ignored'] );
 	}
 
 	public function test_parse_rejects_non_rules(): void {

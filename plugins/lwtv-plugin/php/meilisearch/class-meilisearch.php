@@ -32,7 +32,7 @@ class Meilisearch {
 	/**
 	 * Register the sync hooks, the Search admin menu and its pages.
 	 *
-	 * Menu order (Settings, Rules, MS Logs, Compare, Analytics) comes from each
+	 * Menu order (Settings, Synonyms, MS Logs, Compare, Analytics) comes from each
 	 * page's admin_menu priority (20, 21, 22, 23, 24), not from the order
 	 * they're registered here.
 	 *

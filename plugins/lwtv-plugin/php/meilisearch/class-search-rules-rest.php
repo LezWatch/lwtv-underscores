@@ -1,7 +1,7 @@
 <?php
 /**
  * Name: Search Rules REST
- * Description: The REST API behind the Search Rules admin page.
+ * Description: The REST API behind the Search Synonyms admin page.
  *
  * Admins only (manage_options), with the standard REST nonce that
  * @wordpress/api-fetch sends. WordPress talks to Meilisearch; the browser
@@ -10,7 +10,7 @@
  * - GET  lwtv/v1/meili-rules        the saved list, applied status (refreshed), warnings
  * - POST lwtv/v1/meili-rules        validate, save and apply { synonyms }; 400 on errors
  * - POST lwtv/v1/meili-rules/apply  re-apply the saved list
- * - POST lwtv/v1/meili-rules/import  validate, save and apply an export { file }; says what it ignored
+ * - POST lwtv/v1/meili-rules/import  validate, save and apply an export { file }
  * - GET  lwtv/v1/meili-rules/test   top 3 hits per set-up index for ?q=
  *
  * Synonyms only: the dictionary is on Search → Settings (Dictionary_Rest).
@@ -187,7 +187,7 @@ class Search_Rules_Rest {
 			);
 		}
 
-		return rest_ensure_response( $this->saved( $result ) + array( 'ignored' => (object) $result['ignored'] ) );
+		return rest_ensure_response( $this->saved( $result ) );
 	}
 
 	/**

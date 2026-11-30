@@ -7,11 +7,6 @@
  * Search_Rules::normalize() validates the contents on save. Bare synonyms
  * ({ two_way, one_way }) are accepted too, as the import always has.
  *
- * Files exported before the dictionary moved to Search → Settings are
- * { version, synonyms, dictionary }. Their synonyms import as usual; the
- * dictionary isn't imported, and `ignored` says how many terms it had so
- * the page can say so.
- *
  * @package LWTV
  */
 
@@ -42,7 +37,7 @@ class Rules_Export {
 	 * Read a decoded file.
 	 *
 	 * @param mixed $data Decoded JSON.
-	 * @return array{synonyms: array{two_way: array, one_way: array}, ignored: array<string, int>}|null Null when it isn't a rules file; ignored maps a part the file had but Rules doesn't import to its entry count.
+	 * @return array{two_way: array, one_way: array}|null The synonyms, or null when it isn't a synonyms file.
 	 */
 	public static function parse( mixed $data ): ?array {
 		if ( ! is_array( $data ) || array_is_list( $data ) ) {
@@ -57,19 +52,9 @@ class Rules_Export {
 			return null;
 		}
 
-		// Only a dictionary that held terms is worth mentioning.
-		$ignored    = array();
-		$dictionary = $data['dictionary'] ?? null;
-		if ( is_array( $dictionary ) && array_is_list( $dictionary ) && ! empty( $dictionary ) ) {
-			$ignored['dictionary'] = count( $dictionary );
-		}
-
 		return array(
-			'synonyms' => array(
-				'two_way' => $two_way ?? array(),
-				'one_way' => $one_way ?? array(),
-			),
-			'ignored'  => $ignored,
+			'two_way' => $two_way ?? array(),
+			'one_way' => $one_way ?? array(),
 		);
 	}
 }

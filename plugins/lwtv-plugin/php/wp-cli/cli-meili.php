@@ -123,9 +123,9 @@ class WP_CLI_LWTV_Meili {
 
 			$live_synonyms = is_array( $live['synonyms'] ?? null ) ? $live['synonyms'] : array();
 			if ( Search_Rules::same( $live_synonyms, $this->store->synonyms_map() ) ) {
-				\WP_CLI::success( 'Synonyms match the Search Rules page.' );
+				\WP_CLI::success( 'Synonyms match the Search Synonyms page.' );
 			} else {
-				\WP_CLI::warning( 'Settings differ from the Search Rules page: synonyms. Run `wp lwtv meili synonyms apply`.' );
+				\WP_CLI::warning( 'Settings differ from the Search Synonyms page: synonyms. Run `wp lwtv meili synonyms apply`.' );
 			}
 
 			$live_dictionary = is_array( $live['dictionary'] ?? null ) ? $live['dictionary'] : array();
@@ -279,7 +279,7 @@ class WP_CLI_LWTV_Meili {
 	}
 
 	/**
-	 * Apply or show the Search Rules page's synonyms.
+	 * Apply or show the Search Synonyms page's synonyms.
 	 *
 	 * apply re-sends the saved list to every index that exists (for runbooks
 	 * and after a restore) and waits for each. show prints the saved list as
@@ -340,7 +340,7 @@ class WP_CLI_LWTV_Meili {
 	}
 
 	/**
-	 * Show or apply one part of the Search Rules page.
+	 * Show or apply one part of the Search Synonyms page.
 	 *
 	 * @param string $action apply or show.
 	 * @param string $key    synonyms or dictionary.
@@ -675,7 +675,7 @@ class WP_CLI_LWTV_Meili {
 
 	/**
 	 * Optionally delete the index, create it if missing, and apply settings:
-	 * the defaults plus the Search Rules page's synonyms, so this never
+	 * the defaults plus the Search Synonyms page's synonyms, so this never
 	 * wipes them.
 	 *
 	 * @param Index $index Index.

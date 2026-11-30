@@ -167,11 +167,9 @@ class Search_Rules_Store {
 
 	/**
 	 * Import a synonyms export: validated, saved and applied like a save.
-	 * A file from before the dictionary moved also has a dictionary; it
-	 * isn't imported, and `ignored` says how many terms it had.
 	 *
 	 * @param mixed $data The decoded file.
-	 * @return array{ok: bool, errors: array, warnings: array, applied: array, ignored: array<string, int>}
+	 * @return array{ok: bool, errors: array, warnings: array, applied: array}
 	 */
 	public function import( $data ): array {
 		$file = Rules_Export::parse( $data );
@@ -187,11 +185,10 @@ class Search_Rules_Store {
 				),
 				'warnings' => array(),
 				'applied'  => $this->get()['applied'],
-				'ignored'  => array(),
 			);
 		}
 
-		return array( 'ignored' => $file['ignored'] ) + $this->save( $file['synonyms'] );
+		return $this->save( $file );
 	}
 
 	/**

@@ -17,14 +17,7 @@ import OneWay from './OneWay';
 import Status from './Status';
 import TestBox from './TestBox';
 import TwoWay from './TwoWay';
-import {
-	DICTIONARY_URL,
-	ignoredText,
-	newKey,
-	summarize,
-	toRows,
-	toSynonyms,
-} from './rules';
+import { newKey, summarize, toRows, toSynonyms } from './rules';
 import './style.scss';
 
 const config = window.lwtvMeiliRules || {};
@@ -276,27 +269,12 @@ export default function RulesApp() {
 				setApplied( data.applied || null );
 				setStarter( null );
 				startPolling();
-				// An older file's dictionary was left out: say so, with the terms.
-				const ignored = Number( data.ignored?.dictionary ) || 0;
 				const message = __(
 					'Imported. Applying to the search indexes…',
 					'lwtv-underscores'
 				);
-				setNotice( {
-					status: ignored ? 'warning' : 'success',
-					message,
-					ignored: ignored
-						? {
-								text: ignoredText( ignored ),
-								terms: parsed.ignoredTerms.join( ', ' ),
-							}
-						: null,
-				} );
-				say(
-					ignored
-						? `${ message } ${ ignoredText( ignored ) }`
-						: message
-				);
+				setNotice( { status: 'success', message } );
+				say( message );
 			} )
 			.catch( ( e ) => {
 				if ( e?.code === 'lwtv_meili_import_invalid' ) {
@@ -399,17 +377,9 @@ export default function RulesApp() {
 		warnings.find( ( m ) => m.row >= 0 );
 	const wholeList = errors.filter( ( m ) => m.row < 0 );
 
-	// The notice's button: open the Dictionary tab after an import that left
-	// a dictionary out, or go to the first problem.
+	// The notice's button: go to the first problem.
 	let noticeActions = [];
-	if ( notice?.ignored ) {
-		noticeActions = [
-			{
-				label: __( 'Open the Dictionary tab', 'lwtv-underscores' ),
-				url: DICTIONARY_URL,
-			},
-		];
-	} else if ( firstProblem && listed.length ) {
+	if ( firstProblem && listed.length ) {
 		noticeActions = [
 			{
 				label: errors.length
@@ -431,16 +401,6 @@ export default function RulesApp() {
 					actions={ noticeActions }
 				>
 					{ notice.message }
-					{ notice.ignored && (
-						<>
-							<p>{ notice.ignored.text }</p>
-							<p>
-								<code className="lwtv-rules__ignored">
-									{ notice.ignored.terms }
-								</code>
-							</p>
-						</>
-					) }
 					{ wholeList.length > 0 && (
 						<ul>
 							{ wholeList.map( ( m, i ) => (

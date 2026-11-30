@@ -1,13 +1,11 @@
 /**
  * Export the saved synonyms as JSON, and import a file through the same save.
- * An older file's dictionary isn't imported: the preview lists its terms,
- * ready to paste into Search → Settings → Dictionary.
  */
 import { Button, Modal, Notice } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
-import { DICTIONARY_URL, ignoredText, parseImport } from './rules';
+import { parseImport } from './rules';
 
 export default function ImportExport( { exportFile, busy, onImport } ) {
 	const input = useRef();
@@ -122,26 +120,6 @@ export default function ImportExport( { exportFile, busy, onImport } ) {
 							)
 						) }
 					</p>
-					{ pending.ignoredTerms.length > 0 && (
-						<>
-							<p>
-								{ ignoredText( pending.ignoredTerms.length ) }
-							</p>
-							<p>
-								<code className="lwtv-rules__ignored">
-									{ pending.ignoredTerms.join( ', ' ) }
-								</code>
-							</p>
-							<p>
-								<a href={ DICTIONARY_URL }>
-									{ __(
-										'Open Search → Settings → Dictionary',
-										'lwtv-underscores'
-									) }
-								</a>
-							</p>
-						</>
-					) }
 					<div className="lwtv-rules__modal-actions">
 						<Button
 							variant="tertiary"

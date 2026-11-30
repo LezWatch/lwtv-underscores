@@ -196,7 +196,7 @@ Good to know:
 
 ## Search modal
 
-The header search button opens a Meilisearch modal (tabs for Shows, Characters, Actors and Posts). Who gets it is set on **Search → Settings** (see [Search settings](#search-settings)). The old `wp-config.php` switch still works, and wins while it's there:
+The header search button opens a Meilisearch modal (tabs for Shows, Characters, Actors and Content). Who gets it is set on **Search → Settings** (see [Search settings](#search-settings)). The old `wp-config.php` switch still works, and wins while it's there:
 
 ```php
 define( 'LWTV_MEILI_MODAL', 'editors' );  // users who can edit posts
@@ -298,7 +298,7 @@ Emptying an index first (`--fresh`) is CLI-only on purpose. Jobs run in Action S
 
 ## Search rules (synonyms)
 
-wp-admin → **Search → Rules** (admins only). One list applies to all four indexes. The page has two columns: **Save and apply** (with its "Applied to N of N set-up indexes" line), **Test a search** and **Export and import** on the left, the synonyms on the right. On a narrow screen they stack, the actions first.
+wp-admin → **Search → Synonyms** (admins only). One list applies to all four indexes. The page has two columns: **Save and apply** (with its "Applied to N of N set-up indexes" line), **Test a search** and **Export and import** on the left, the synonyms on the right. On a narrow screen they stack, the actions first.
 
 - **Two-way groups:** every word means the same thing ("nonbinary, non-binary, non binary, enby").
 - **One-way:** typing the first word also finds the others, not the reverse ("tlw" → "the l word").
@@ -313,11 +313,9 @@ wp-admin → **Search → Rules** (admins only). One list applies to all four in
 
 **Staging → production.** On staging: **Export** downloads `lwtv-search-rules-<host>-<date>.json` (`{ version, synonyms }`: no status, no keys). On production: **Import…**, check the counts in the dialog ("This replaces the current list"), then **Replace and save**. The file goes through the same checks as a normal save; if it has an error, nothing is imported.
 
-**An older export with a dictionary.** Files exported before the dictionary moved to Settings are `{ version, synonyms, dictionary }`. Importing one on Rules takes the synonyms only. The dialog and the notice afterwards list the file's dictionary terms on one comma-separated line: to keep them, copy that line, open **Search → Settings → Dictionary** (the notice's button goes there), paste it into the terms box, and save.
-
 ## Dictionary
 
-wp-admin → **Search → Settings → Dictionary** (admins only; `admin.php?page=lwtv_meili_settings&tab=dictionary`). Terms Meilisearch should keep whole even though they contain spaces or punctuation ("9-1-1", "sci-fi", "J. R. R."), for all four indexes. Up to 100 terms of up to 64 characters. Type a term and press Enter, or paste a comma-separated list. Then **Save and apply** and confirm. **Every dictionary change makes Meilisearch reprocess all four indexes**: search keeps working, but the change takes a few minutes to show. The save starts the Apply job on each index (the Indexes card beside the list shows each one's last job; Search → MS Logs shows the reprocessing tasks). An index with a job already running, or that isn't set up, or a server that can't be reached, is named in the notice: use **Apply settings** on the Status tab once it's clear. A single word ("Supercorp", "WayHaught") gets a warning that the dictionary won't change it: those already match as one word. To make a ship name find its characters, add a synonym group on Search → Rules ("supercorp, kara danvers, lena luthor") instead.
+wp-admin → **Search → Settings → Dictionary** (admins only; `admin.php?page=lwtv_meili_settings&tab=dictionary`). Terms Meilisearch should keep whole even though they contain spaces or punctuation ("9-1-1", "sci-fi", "J. R. R."), for all four indexes. Up to 100 terms of up to 64 characters. Type a term and press Enter, or paste a comma-separated list. Then **Save and apply** and confirm. **Every dictionary change makes Meilisearch reprocess all four indexes**: search keeps working, but the change takes a few minutes to show. The save starts the Apply job on each index (the Indexes card beside the list shows each one's last job; Search → MS Logs shows the reprocessing tasks). An index with a job already running, or that isn't set up, or a server that can't be reached, is named in the notice: use **Apply settings** on the Status tab once it's clear. A single word ("Supercorp", "WayHaught") gets a warning that the dictionary won't change it: those already match as one word. To make a ship name find its characters, add a synonym group on Search → Synonyms ("supercorp, kara danvers, lena luthor") instead.
 
 There's no export file for the dictionary: to copy it to another environment, `wp lwtv meili dictionary show` prints it, or retype it (it's short).
 
@@ -345,7 +343,7 @@ wp-admin → **Search → Analytics** (admins only) shows what visitors searched
 
 Then three tables (top 50 each):
 
-- **Top zero-result searches:** what people looked for and didn't find: missing shows, abbreviations, ship names. **+ Add synonym** opens Search → Rules, where you add the pair.
+- **Top zero-result searches:** what people looked for and didn't find: missing shows, abbreviations, ship names. **+ Add synonym** opens Search → Synonyms, where you add the pair.
 - **Top searches:** the most common, with average hits (a dash when every search for it fell back). **Test** opens Search → Compare with the term, and the index when it wasn't "All", already searched.
 - **Slow and fallback searches:** over 1,500 ms or fell back, with average time and fallback count. A term here more than once is worth a look.
 
@@ -399,7 +397,7 @@ Start with `wp lwtv meili status`. It answers most of the questions below.
 | A job on the Status tab says "The background step stopped before the job finished" | Its Action Scheduler step died (a PHP fatal or a failed action) | Look at Tools → Scheduled Actions for the failed `lwtv_meili_job_task` and its log, fix the cause, then press Reindex (or Set up) again. |
 | A job says `Task … failed: …` | Meilisearch rejected one of the job's batches (the message is Meilisearch's own) | Fix what it names, then Reindex again. `wp lwtv meili reindex --type=<type>` stops on the same error. |
 | `A reindex job is running on …` from the CLI | A Search → Settings job holds that index | Cancel it on the Status tab, or wait for it to finish. |
-| A synonym doesn't work | The index didn't take the list (status says `Settings differ from the Search Rules page: synonyms`), or a word in it is a stop word | `wp lwtv meili synonyms apply`; if it still doesn't work, check the page for a stop-word warning on that row. Synonyms only match words in the index's searchable fields (shows: names, alternate names, characters, actors, years and nations, not genres or stations). |
+| A synonym doesn't work | The index didn't take the list (status says `Settings differ from the Search Synonyms page: synonyms`), or a word in it is a stop word | `wp lwtv meili synonyms apply`; if it still doesn't work, check the page for a stop-word warning on that row. Synonyms only match words in the index's searchable fields (shows: names, alternate names, characters, actors, years and nations, not genres or stations). |
 | A term with a hyphen or dot is still split | The index didn't take the dictionary (status says `Settings differ from Search > Settings > Dictionary`), or it's still reprocessing | `wp lwtv meili dictionary apply`, then check Search → MS Logs until the `settingsUpdate` tasks succeed. |
 | `Settings differ from the saved settings: …` | The defaults changed (for example after pulling a code update), a Ranking & fields change wasn't applied, or the server was reset | `wp lwtv meili settings --type=<type>` (the warning names the type). |
 | An actor marked Hide All is still findable | Their sync failed (server down) and their status hasn't caught up | `wp lwtv meili reindex --type=actors`: it prunes every document it didn't build, Hide All actors included. |
