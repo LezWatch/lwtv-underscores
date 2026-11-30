@@ -32,8 +32,10 @@ class Meilisearch {
 	/**
 	 * Register the sync hooks, the Search admin menu and its pages.
 	 *
-	 * Menu order (Settings, Rules, Compare) comes from each page's admin_menu
-	 * priority (20, 21, 22), not from the order they're registered here.
+	 * Menu order (Settings, Rules, Compare, Analytics) comes from each page's
+	 * admin_menu priority (20, 21, 22, 24), not from the order they're
+	 * registered here. Analytics sits at 24 so it stays last once release/8.0.1
+	 * moves Compare to 23.
 	 *
 	 * @return void
 	 */
@@ -58,6 +60,12 @@ class Meilisearch {
 		( new Index_Settings_Rest( $this->indexes, $index_settings, $jobs ) )->register();
 
 		( new Compare_Page( $this->config, $this->indexes ) )->register();
+
+		// Search analytics: the log table and the other-names mask list.
+		add_action( 'admin_init', array( Search_Log_Store::class, 'maybe_install' ) );
+		Search_Log_Masks::register();
+		( new Search_Log_Endpoint() )->register();
+		( new Search_Analytics_Page() )->register();
 	}
 
 	/**

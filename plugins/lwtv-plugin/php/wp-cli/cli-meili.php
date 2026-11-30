@@ -34,6 +34,8 @@ use LWTV\Meilisearch\Index_Jobs;
 use LWTV\Meilisearch\Index_Settings_Store;
 use LWTV\Meilisearch\Indexes;
 use LWTV\Meilisearch\Reindexer;
+use LWTV\Meilisearch\Search_Log_Masks;
+use LWTV\Meilisearch\Search_Log_Store;
 use LWTV\Meilisearch\Search_Rules_Store;
 use LWTV\Meilisearch\Typo_Store;
 
@@ -328,6 +330,60 @@ class WP_CLI_LWTV_Meili {
 		}
 
 		\WP_CLI::success( 'Synonyms applied.' );
+	}
+
+	/**
+	 * Maintain the search analytics log.
+	 *
+	 * prune deletes rows older than 90 days (the daily cron does this too).
+	 * masks rebuilds the list of actors' other names that the log hides, then
+	 * always masks any old rows that match (even when the list is unchanged),
+	 * and prints only counts: how many names it holds and how many rows it
+	 * masked. The names themselves can be dead names and are never printed.
+	 * Neither talks to Meilisearch.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <action>
+	 * : prune or masks.
+	 * ---
+	 * options:
+	 *   - prune
+	 *   - masks
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp lwtv meili analytics prune
+	 *     wp lwtv meili analytics masks
+	 *
+	 * @subcommand analytics
+	 *
+	 * @param array $args Positional arguments.
+	 */
+	public function analytics( $args ) {
+		$action = (string) ( $args[0] ?? '' );
+
+		if ( 'prune' === $action ) {
+			\WP_CLI::success( sprintf( 'Pruned %d search log rows.', Search_Log_Store::prune( time() ) ) );
+			return;
+		}
+
+		if ( 'masks' === $action ) {
+			Search_Log_Masks::rebuild();
+			$names = Search_Log_Masks::names();
+			if ( null === $names ) {
+				\WP_CLI::error( 'The other-names list could not be built (is ACF active?).' );
+			}
+
+			// Always re-mask, even when the list didn't change: this is the
+			// recovery for a mask pass that failed. Counts only, never names.
+			$masked = Search_Log_Store::mask_existing( $names );
+			\WP_CLI::success( sprintf( 'The search log masks %1$d other name(s); %2$d old row(s) masked.', count( $names ), $masked ) );
+			return;
+		}
+
+		\WP_CLI::error( 'Say prune or masks.' );
 	}
 
 	/**

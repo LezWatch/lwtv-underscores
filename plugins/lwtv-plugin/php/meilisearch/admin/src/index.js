@@ -8,6 +8,7 @@ import { createRoot } from '@wordpress/element';
 import RulesApp from './rules/RulesApp';
 import SettingsApp from './settings/SettingsApp';
 import './shared/style.scss';
+import './analytics';
 
 const screens = {
 	'lwtv-meili-rules-root': RulesApp,

@@ -40,7 +40,7 @@ class Search_Menu {
 	}
 
 	/**
-	 * Register the hooks. Runs before the pages add their submenus (20–22).
+	 * Register the hooks. Runs before the pages add their submenus (20–24).
 	 *
 	 * @return void
 	 */

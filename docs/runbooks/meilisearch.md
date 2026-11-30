@@ -320,6 +320,55 @@ wp lwtv meili synonyms apply   # re-send it to every index and wait (after a res
 
 `wp lwtv meili settings` and `reindex --fresh` keep the synonyms: they send the defaults plus the saved list.
 
+## Search analytics
+
+wp-admin → **Search → Analytics** (admins only) shows what visitors searched for. It keeps no personal data: no IP address, user, cookie or browser details. Searches by anyone who can edit posts are never logged, so testing your own searches won't show up. How it works: [architecture](../architecture/meilisearch.md#search-analytics).
+
+**Reading the page.** Pick **7, 30 or 90 days** (the URL keeps `&range=`; 7 is the default). Four cards sit on top:
+
+- **Total searches:** every logged search. One visitor refining a search within 5 seconds counts once.
+- **Zero-result rate:** searches that found nothing, out of searches Meilisearch answered. Searches that fell back to WordPress search aren't counted either way.
+- **Average response time:** how long the search took in the visitor's browser, in ms (for the results page, the wait for the page).
+- **Fallback rate:** searches where Meilisearch failed or timed out and WordPress search took over, out of all searches.
+
+Then three tables (top 50 each):
+
+- **Top zero-result searches:** what people looked for and didn't find: missing shows, abbreviations, ship names. **+ Add synonym** opens Search → Rules, where you add the pair.
+- **Top searches:** the most common, with average hits (a dash when every search for it fell back). **Test** opens Search → Compare with the term, and the index when it wasn't "All", already searched.
+- **Slow and fallback searches:** over 1,500 ms or fell back, with average time and fallback count. A term here more than once is worth a look.
+
+A term in *italics* as "(hidden name)" was an actor's other name, replaced before it was saved. It has no Test link. The counts are real.
+
+An empty range says "No searches logged in this range." A fresh install has nothing until visitors search.
+
+**Download CSV** saves one row per search in the range (site time, term, scope, hits, ms, fallback), for a spreadsheet. Terms that start with `=`, `+`, `-` or `@` get a `'` in front so the spreadsheet won't treat them as formulas.
+
+**Clear all logs** asks first, then deletes every logged search in every range. It can't be undone.
+
+**Retention.** Rows older than 90 days are deleted by the daily cron. By hand:
+
+```bash
+wp lwtv meili analytics prune   # delete rows older than 90 days
+wp lwtv meili analytics masks   # rebuild the other-names list and always re-mask old rows
+```
+
+`masks` prints only counts: how many names it holds and how many old rows it masked (never the names). It re-masks every time, even when no name changed. Saving, trashing or deleting an actor rebuilds the list by itself, and adding a name masks the old rows that match, so you only need this after a restore, an import that bypassed saving, or a mask pass that failed. If it says the list couldn't be built, ACF isn't active.
+
+If the list can't be built on a request (ACF not loaded and no saved list), searches are dropped, never logged unmasked. Removing an other name, or deleting the actor, stops masking new searches for it; rows already masked stay hidden.
+
+### Checking that logging works
+
+1. Open the site in a private window (logged out: editors are skipped on purpose), DevTools → **Network**, filter on `search-log`.
+2. Open the search modal and type a search, then **stop for a second**. One `POST …/wp-json/lwtv/v1/search-log` should appear, status **204**, no body, at the page's own scheme (`https://`). Typing on should not send more until you pause again. While Meilisearch is down the sidebar box behaves the same: one POST per pause, not one per keystroke.
+3. Press Enter instead: the modal sends nothing, and the results page sends one POST on load (page 1 only).
+4. **Search → Analytics** shows the search at the 7-day range straight away (reload the page).
+
+If nothing is sent: the modal isn't Meilisearch's here, you're logged in as an editor, or the page's `#lwtv-meili-config` has `"log": ""`. If it's sent but the page stays empty, the origin may not be this site's host (the endpoint answers 204 and drops it). Check the request's `Origin` header.
+
+### Limits
+
+The endpoint always answers 204, so a rejected search looks the same as a saved one. At most 120 rows are written a minute site-wide, so a burst of searches during a spike or an attack won't all show. Raise that in code (`Search_Log_Cap::CAP`), not on the page.
+
 ## When something's wrong
 
 Start with `wp lwtv meili status`. It answers most of the questions below.

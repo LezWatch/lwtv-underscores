@@ -123,6 +123,172 @@ export function strongestTab( results, order ) {
 }
 
 /**
+ * A random 32-character hex token for this page load's search log entries.
+ *
+ * Lives in memory only (never a cookie or storage); the endpoint uses it
+ * to merge a visitor's refinements of one search into one row.
+ *
+ * @return {string} 32 lowercase hex characters, or '' without crypto.
+ */
+export function logToken() {
+	try {
+		const c = globalThis.crypto;
+		if ( 'function' === typeof c?.randomUUID ) {
+			return c.randomUUID().replace( /-/g, '' );
+		}
+		const bytes = new Uint8Array( 16 );
+		c.getRandomValues( bytes );
+		return [ ...bytes ]
+			.map( ( b ) => b.toString( 16 ).padStart( 2, '0' ) )
+			.join( '' );
+	} catch {
+		return '';
+	}
+}
+
+/**
+ * The sum of every result's total.
+ *
+ * @param {Array<{total: number}>} results Per-tab results.
+ * @return {number} Total hits.
+ */
+export function sumTotals( results ) {
+	if ( ! Array.isArray( results ) ) {
+		return 0;
+	}
+	return results.reduce( ( sum, r ) => sum + ( Number( r?.total ) || 0 ), 0 );
+}
+
+/**
+ * A time in milliseconds as the log endpoint takes it: a whole number
+ * from 0 to 60000.
+ *
+ * @param {number} n Milliseconds.
+ * @return {number} Clamped milliseconds.
+ */
+function logMs( n ) {
+	const ms = Math.round( Number( n ) );
+	return Number.isFinite( ms ) ? Math.min( 60000, Math.max( 0, ms ) ) : 0;
+}
+
+/**
+ * Send one entry to the log endpoint. Never awaited; every error is
+ * swallowed, so logging can't touch the search.
+ *
+ * A JSON Blob, because the endpoint drops a text/plain body.
+ *
+ * @param {string} url   Endpoint URL.
+ * @param {Object} entry Entry: q, scope, hits, ms, fallback, token.
+ */
+function sendLog( url, entry ) {
+	try {
+		const body = JSON.stringify( entry );
+		let sent = false;
+		try {
+			sent =
+				'function' === typeof globalThis.navigator?.sendBeacon &&
+				globalThis.navigator.sendBeacon(
+					url,
+					new Blob( [ body ], { type: 'application/json' } )
+				);
+		} catch {
+			sent = false;
+		}
+		if ( ! sent && 'function' === typeof globalThis.fetch ) {
+			globalThis
+				.fetch( url, {
+					method: 'POST',
+					keepalive: true,
+					credentials: 'same-origin',
+					headers: { 'Content-Type': 'application/json' },
+					body,
+				} )
+				.catch( () => {} );
+		}
+	} catch {
+		// Logging never breaks search.
+	}
+}
+
+/**
+ * @typedef {Object} SearchLogger
+ * @property {function(Object): void} hold  Replace the pending entry; restart the timer.
+ * @property {function(): void}       pause Stop the timer, keep the entry.
+ * @property {function(): void}       flush Send the pending entry once and clear it.
+ * @property {function(): void}       drop  Clear the entry and the timer.
+ * @property {function(): void}       stop  Drop, and ignore every later hold() and flush().
+ */
+
+/**
+ * One pending search log entry, sent once a search is finished.
+ *
+ * `hold()` replaces the pending entry and restarts the timer; after
+ * `delay` ms without another `hold()` or `pause()` it is flushed.
+ * `pause()` stops the timer but keeps the entry (a keystroke: the next
+ * completed search replaces it). `flush()` sends the pending entry once
+ * and clears it. `drop()` clears it and the timer without sending.
+ * `stop()` drops it and turns the logger off for good: a search still
+ * debouncing or in flight when the visitor pressed Enter (or followed
+ * "See all results") can't hold a new entry for `pagehide` to send, since
+ * the results page logs that search itself. With
+ * an empty `url` (editors, logging off) nothing is ever sent.
+ *
+ * @param {string} url     Endpoint URL, or '' for none.
+ * @param {string} token   This page load's token.
+ * @param {number} [delay] Milliseconds without typing before sending.
+ * @return {SearchLogger} Logger.
+ */
+export function createLogger( url, token, delay = 750 ) {
+	let pending = null;
+	let timer = null;
+	let stopped = false;
+
+	const pause = () => {
+		if ( null !== timer ) {
+			clearTimeout( timer );
+			timer = null;
+		}
+	};
+
+	const flush = () => {
+		pause();
+		if ( stopped || ! pending ) {
+			return;
+		}
+		const entry = pending;
+		pending = null;
+		sendLog( url, { ...entry, token } );
+	};
+
+	return {
+		hold( entry ) {
+			if ( ! url || stopped ) {
+				return;
+			}
+			pending = entry;
+			pause();
+			timer = setTimeout( flush, delay );
+		},
+		pause,
+		flush,
+		drop() {
+			pause();
+			pending = null;
+		},
+		stop() {
+			stopped = true;
+			pause();
+			pending = null;
+		},
+	};
+}
+
+/**
+ * This page load's log token. One per page, never stored.
+ */
+const PAGE_TOKEN = logToken();
+
+/**
  * Fill every %d, %s, %1$d or %1$s in a translated pattern with one value.
  *
  * Every placeholder, so a translation may repeat or number it. A replacer
@@ -242,6 +408,10 @@ function start( cfg ) {
 	let timer = null;
 	let seq = 0;
 	let controller = null;
+
+	// Search log endpoint; '' for editors, so nothing is sent.
+	const logUrl = 'string' === typeof cfg.log ? cfg.log : '';
+	const logger = createLogger( logUrl, PAGE_TOKEN );
 
 	/**
 	 * Where "See all results" goes: the results page, on the given tab.
@@ -525,6 +695,7 @@ function start( cfg ) {
 	 *
 	 * @param {Array}  raw Meilisearch results, in tab order.
 	 * @param {string} q   Search term.
+	 * @return {Array<{type: string, total: number}>} Per-tab results, as drawn.
 	 */
 	function draw( raw, q ) {
 		// Focus in the tabs or results means the visitor is driving: don't
@@ -581,6 +752,7 @@ function start( cfg ) {
 		}
 
 		status.textContent = statusText( results, selected, strings, q );
+		return results;
 	}
 
 	/**
@@ -651,13 +823,24 @@ function start( cfg ) {
 	/**
 	 * Meilisearch failed: log (never the key) and hand over to SearchWP.
 	 *
+	 * The search log entry goes at once, with no hit count.
+	 *
 	 * @param {string|number} reason HTTP status or error name.
 	 * @param {string}        q      Search term.
+	 * @param {number}        began  performance.now() when the search started.
 	 */
-	function fail( reason, q ) {
+	function fail( reason, q, began ) {
 		// eslint-disable-next-line no-console
 		console.warn( 'LWTV search: falling back to SearchWP', reason );
 		fellBack = true;
+		logger.hold( {
+			q,
+			scope: 'all',
+			hits: 0,
+			ms: logMs( performance.now() - began ),
+			fallback: true,
+		} );
+		logger.flush();
 		openFallback( q );
 	}
 
@@ -673,6 +856,8 @@ function start( cfg ) {
 		}
 
 		if ( '' === q ) {
+			// An emptied box: the term before it was never finished.
+			logger.drop();
 			clear();
 			return;
 		}
@@ -681,8 +866,10 @@ function start( cfg ) {
 		controller = ctrl;
 		let timedOut = false;
 		let timeout = 0;
+		let began = 0;
 
 		try {
+			began = performance.now();
 			timeout = window.setTimeout( () => {
 				timedOut = true;
 				ctrl.abort();
@@ -709,20 +896,30 @@ function start( cfg ) {
 				return;
 			}
 			if ( ! res.ok ) {
-				fail( res.status, q );
+				fail( res.status, q, began );
 				return;
 			}
 			const data = await res.json();
 			if ( mine !== seq ) {
 				return;
 			}
-			draw( Array.isArray( data.results ) ? data.results : [], q );
+			const results = draw(
+				Array.isArray( data.results ) ? data.results : [],
+				q
+			);
+			logger.hold( {
+				q,
+				scope: 'all',
+				hits: sumTotals( results ),
+				ms: logMs( performance.now() - began ),
+				fallback: false,
+			} );
 		} catch ( err ) {
 			// A newer search (or closing the modal) aborted this one.
 			if ( mine !== seq ) {
 				return;
 			}
-			fail( timedOut ? 'timeout' : err?.name || 'error', q );
+			fail( timedOut ? 'timeout' : err?.name || 'error', q, began );
 		} finally {
 			window.clearTimeout( timeout );
 			if ( controller === ctrl ) {
@@ -762,6 +959,7 @@ function start( cfg ) {
 	} );
 
 	dialog.addEventListener( 'close', () => {
+		logger.flush();
 		window.clearTimeout( timer );
 		seq++;
 		if ( controller ) {
@@ -781,6 +979,14 @@ function start( cfg ) {
 		pressedBackdrop = event.target === dialog;
 	} );
 	dialog.addEventListener( 'click', ( event ) => {
+		// A result is a finished search. "See all results" goes to the
+		// results page, which logs the search itself.
+		const link = event.target.closest?.( 'a' );
+		if ( link?.closest( '.lwtv-meili-seeall' ) ) {
+			logger.stop();
+		} else if ( link?.classList.contains( 'lwtv-meili-row' ) ) {
+			logger.flush();
+		}
 		if ( pressedBackdrop && event.target === dialog ) {
 			dialog.close();
 		}
@@ -793,7 +999,13 @@ function start( cfg ) {
 			btn.addEventListener( 'click', () => dialog.close() )
 		);
 
+	// Enter: the results page logs this search, so the modal stops logging.
+	input.form?.addEventListener( 'submit', () => logger.stop() );
+	window.addEventListener( 'pagehide', () => logger.flush() );
+
 	input.addEventListener( 'input', () => {
+		// Still typing: never send a partial term.
+		logger.pause();
 		window.clearTimeout( timer );
 		if ( fellBack ) {
 			// Keep the "Try the search page" links on the current query.
@@ -834,6 +1046,7 @@ function start( cfg ) {
 
 	tabs.forEach( ( t ) => {
 		t.tab.addEventListener( 'click', () => {
+			logger.flush();
 			userPicked = true;
 			select( t.type, true );
 		} );
@@ -870,6 +1083,7 @@ function start( cfg ) {
 		}
 		if ( next ) {
 			event.preventDefault();
+			logger.flush();
 			userPicked = true;
 			select( next, true );
 		}
@@ -903,6 +1117,8 @@ function start( cfg ) {
 		let own = 0;
 		let ctl = null;
 		let wait = null;
+		// Its own pending entry, with the page's token.
+		const log = createLogger( logUrl, PAGE_TOKEN );
 
 		const picked = () =>
 			form.querySelector( 'input[name="type"]:checked' )?.value || '';
@@ -953,6 +1169,7 @@ function start( cfg ) {
 				ctl = null;
 			}
 			if ( '' === q ) {
+				log.drop();
 				hide();
 				if ( say ) {
 					say.textContent = '';
@@ -972,8 +1189,10 @@ function start( cfg ) {
 			const c = new AbortController();
 			ctl = c;
 			let timeout = 0;
+			let began = 0;
 
 			try {
+				began = performance.now();
 				timeout = window.setTimeout( () => c.abort(), cfg.timeout );
 				const res = await fetch( cfg.url + '/multi-search', {
 					method: 'POST',
@@ -1033,6 +1252,15 @@ function start( cfg ) {
 				if ( say ) {
 					say.textContent = statusText( results, type, strings, q );
 				}
+				log.hold( {
+					q,
+					scope: want || 'all',
+					hits: want
+						? results.find( ( r ) => r.type === want )?.total || 0
+						: sumTotals( results ),
+					ms: logMs( performance.now() - began ),
+					fallback: false,
+				} );
 			} catch ( err ) {
 				if ( mine !== own ) {
 					return;
@@ -1042,6 +1270,16 @@ function start( cfg ) {
 					'LWTV search: sidebar results unavailable',
 					err?.name || 'error'
 				);
+				// Held, not flushed: while Meilisearch is down a flush here
+				// would POST on every debounced keystroke. The pause and the
+				// usual triggers send it, as for a success.
+				log.hold( {
+					q,
+					scope: want || 'all',
+					hits: 0,
+					ms: logMs( performance.now() - began ),
+					fallback: true,
+				} );
 				hide();
 			} finally {
 				window.clearTimeout( timeout );
@@ -1056,7 +1294,22 @@ function start( cfg ) {
 			wait = window.setTimeout( run, cfg.debounce );
 		};
 
-		field.addEventListener( 'input', later );
+		field.addEventListener( 'input', () => {
+			// Still typing: never send a partial term.
+			log.pause();
+			later();
+		} );
+		// Enter: the results page logs this search, so the box stops logging.
+		form.addEventListener( 'submit', () => log.stop() );
+		window.addEventListener( 'pagehide', () => log.flush() );
+		box.addEventListener( 'click', ( event ) => {
+			const link = event.target.closest?.( 'a' );
+			if ( link?.closest( '.lwtv-meili-seeall' ) ) {
+				log.stop();
+			} else if ( link?.classList.contains( 'lwtv-meili-row' ) ) {
+				log.flush();
+			}
+		} );
 		field.addEventListener( 'focus', () => {
 			if ( field.value.trim() && box.hidden ) {
 				run();
@@ -1064,6 +1317,8 @@ function start( cfg ) {
 		} );
 		form.querySelectorAll( 'input[name="type"]' ).forEach( ( pill ) =>
 			pill.addEventListener( 'change', () => {
+				// The pending entry was for the old scope.
+				log.flush();
 				if ( field.value.trim() ) {
 					run();
 				}
@@ -1082,6 +1337,7 @@ function start( cfg ) {
 				}
 			} else if ( 'Escape' === event.key && ! box.hidden ) {
 				event.preventDefault();
+				log.flush();
 				hide();
 			}
 		} );
@@ -1100,6 +1356,7 @@ function start( cfg ) {
 				( 0 === at ? field : all[ at - 1 ] ).focus();
 			} else if ( 'Escape' === event.key ) {
 				event.preventDefault();
+				log.flush();
 				hide();
 				field.focus();
 			}
@@ -1114,6 +1371,7 @@ function start( cfg ) {
 			if ( next && form.contains( next ) ) {
 				return;
 			}
+			log.flush();
 			hide();
 		};
 		field.addEventListener( 'focusout', away );
@@ -1139,6 +1397,38 @@ function start( cfg ) {
 	return true;
 }
 
+/**
+ * Log the results page's search, once, from the entry search.php printed.
+ *
+ * Sent from the browser because search pages are page-cached for visitors:
+ * PHP only runs on a cache miss. #lwtv-search-log is only there on page 1,
+ * and never for editors. The time is the visitor's wait for the page.
+ *
+ * @param {Object|null} cfg Config from #lwtv-meili-config.
+ */
+function logResultsPage( cfg ) {
+	const url = 'string' === typeof cfg?.log ? cfg.log : '';
+	const el = document.getElementById( 'lwtv-search-log' );
+	if ( ! url || ! el ) {
+		return;
+	}
+	const entry = JSON.parse( el.textContent );
+	if ( ! entry || 'object' !== typeof entry ) {
+		return;
+	}
+	const nav = performance.getEntriesByType?.( 'navigation' )?.[ 0 ];
+	// Its own token, so it never merges with this page's modal or sidebar rows.
+	const logger = createLogger( url, logToken() );
+	logger.hold( {
+		q: entry.q,
+		scope: entry.scope,
+		hits: entry.hits,
+		ms: logMs( nav?.responseStart ?? 0 ),
+		fallback: !! entry.fallback,
+	} );
+	logger.flush();
+}
+
 const configEl = document.getElementById( 'lwtv-meili-config' );
 if ( configEl ) {
 	let cfg = null;
@@ -1147,6 +1437,11 @@ if ( configEl ) {
 	} catch ( err ) {
 		// eslint-disable-next-line no-console
 		console.warn( 'LWTV search: bad config', err?.name );
+	}
+	try {
+		logResultsPage( cfg );
+	} catch {
+		// Logging never breaks search.
 	}
 	try {
 		if ( cfg && Array.isArray( cfg.tabs ) && start( cfg ) ) {

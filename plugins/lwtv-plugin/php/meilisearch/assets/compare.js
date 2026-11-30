@@ -329,4 +329,25 @@
 	document
 		.querySelectorAll( 'input[name="lwtv-meili-type"]' )
 		.forEach( ( radio ) => radio.addEventListener( 'change', search ) );
+
+	// A link from Search → Analytics (&q=<term>, maybe &type=<index>): pick
+	// the index if Compare draws a radio for it (else leave it), fill the box
+	// and search once.
+	try {
+		const params = new URL( window.location.href ).searchParams;
+		const type = params.get( 'type' );
+		if ( type ) {
+			const radio = Array.from(
+				document.querySelectorAll( 'input[name="lwtv-meili-type"]' )
+			).find( ( el ) => el.value === type );
+			if ( radio ) {
+				radio.checked = true;
+			}
+		}
+		const q = params.get( 'q' );
+		if ( q && q.trim() ) {
+			input.value = q;
+			search();
+		}
+	} catch {}
 } )();

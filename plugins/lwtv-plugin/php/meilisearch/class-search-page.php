@@ -49,6 +49,14 @@ class Search_Page {
 	private ?array $results = null;
 
 	/**
+	 * Page 1's search log entry (q, scope, hits, fallback), printed for the
+	 * browser to send; null when there's nothing to log.
+	 *
+	 * @var array|null
+	 */
+	private ?array $log_entry = null;
+
+	/**
 	 * @param Config       $config Connection settings; must be configured.
 	 * @param Search_Modal $modal  The switch decision, shared with the modal.
 	 */
@@ -65,6 +73,7 @@ class Search_Page {
 	public function register(): void {
 		add_action( 'pre_get_posts', array( $this, 'maybe_search' ), -10 );
 		add_filter( 'searchwp_live_search_hijack_get_search_form', array( $this, 'live_search_hijack' ) );
+		add_action( 'wp_footer', array( $this, 'print_log_entry' ) );
 	}
 
 	/**
@@ -117,7 +126,7 @@ class Search_Page {
 		$client   = new Client( $this->config );
 		$response = $client->multi_search( is_array( $body ) ? $body : array(), $this->modal->timeout_seconds() );
 		if ( is_wp_error( $response ) ) {
-			$this->fail( $response->get_error_message() );
+			$this->fail( $response->get_error_message(), $q, $type, $paged );
 			return;
 		}
 
@@ -128,13 +137,13 @@ class Search_Page {
 			if ( null !== $parsed['retry_offset'] ) {
 				$retry = $client->multi_search( Search_Request::retry_body( $q, $uids[ $parsed['type'] ], $parsed['retry_offset'] ), $this->modal->timeout_seconds() );
 				if ( is_wp_error( $retry ) ) {
-					$this->fail( $retry->get_error_message() );
+					$this->fail( $retry->get_error_message(), $q, $type, $paged );
 					return;
 				}
 				$ids = Search_Results::retry_ids( $retry );
 			}
 		} catch ( \UnexpectedValueException $e ) {
-			$this->fail( $e->getMessage() );
+			$this->fail( $e->getMessage(), $q, $type, $paged );
 			return;
 		}
 
@@ -158,6 +167,9 @@ class Search_Page {
 			'pages'  => $parsed['pages'],
 			'rows'   => $this->rows( $parsed['type'], $posts ),
 		);
+
+		// The ?type= asked for, or all of them (the count summed), as the modal logs it.
+		$this->log( $q, $type, $paged, null === $type ? array_sum( $parsed['counts'] ) : (int) ( $parsed['counts'][ $type ] ?? 0 ), false );
 
 		// Paging follows the clamped page, so a past-the-end URL isn't a 404.
 		// A later page that loaded no posts (every hit stale, or an
@@ -337,10 +349,60 @@ class Search_Page {
 	/**
 	 * Log a failure and leave the query to SearchWP.
 	 *
-	 * @param string $message Log-safe message (never contains a key).
+	 * The search is still logged (no hit count), as a fallback.
+	 *
+	 * @param string      $message Log-safe message (never contains a key).
+	 * @param string      $q       Search term.
+	 * @param string|null $type    Requested tab, or null for all.
+	 * @param int         $paged   Requested page.
 	 * @return void
 	 */
-	private function fail( string $message ): void {
+	private function fail( string $message, string $q, ?string $type, int $paged ): void {
 		lwtv_plugin()->debug_log( 'meilisearch', 'Search page fell back to SearchWP: ' . $message );
+		$this->log( $q, $type, $paged, 0, true );
+	}
+
+	/**
+	 * Keep this search's log entry, on page 1 only.
+	 *
+	 * @param string      $q        Search term.
+	 * @param string|null $type     Requested tab, or null for all.
+	 * @param int         $paged    Requested page.
+	 * @param int         $hits     Hits in that scope.
+	 * @param bool        $fallback Whether Meilisearch failed and WordPress search served the page.
+	 * @return void
+	 */
+	private function log( string $q, ?string $type, int $paged, int $hits, bool $fallback ): void {
+		if ( 1 !== $paged || null !== $this->log_entry ) {
+			return;
+		}
+
+		$this->log_entry = array(
+			'q'        => $q,
+			'scope'    => $type ?? 'all',
+			'hits'     => max( 0, $hits ),
+			'fallback' => $fallback,
+		);
+	}
+
+	/**
+	 * Print page 1's log entry for meili-search.js to send.
+	 *
+	 * The browser sends it, not PHP, because search pages are page-cached
+	 * for visitors and PHP only runs on a miss. Never printed for editors.
+	 *
+	 * @return void
+	 */
+	public function print_log_entry(): void {
+		if ( null === $this->log_entry || current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+
+		$json = wp_json_encode( $this->log_entry, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+		if ( ! is_string( $json ) ) {
+			return;
+		}
+
+		echo '<script type="application/json" id="lwtv-search-log">' . $json . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_json_encode with JSON_HEX_TAG | JSON_HEX_AMP, so it can't close the script element.
 	}
 }

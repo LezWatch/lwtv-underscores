@@ -299,6 +299,100 @@ Set up and Reindex run in Action Scheduler, one step per action (`lwtv_meili_job
 
 **One app.** The Rules and Settings screens are one bundle (`admin/build/index.js`, handle `lwtv-meili-admin`, enqueued by `Admin_App::enqueue()` with each page's window config). `src/index.js` mounts `rules/RulesApp` on `#lwtv-meili-rules-root` or `settings/SettingsApp` on `#lwtv-meili-settings-root`; `src/shared/` holds the tabs, the live region (`useAnnounce`) and `usePoll` (drops answers older than the last save or job start, retries a failed poll, stops at `pollMaxMs`: 60 s for Rules, 10 minutes for Settings). `Search_Settings_Page` adds the Settings submenu (`lwtv_meili_settings`).
 
+## Search analytics
+
+**Search → Analytics** (`manage_options` only, listed after Compare) shows what visitors search for, what finds nothing and what is slow. Not to be confused with **MS Logs** (#773), the Meilisearch task log: Analytics is the visitor search log. The log holds no personal data: no IP address, user agent, user, cookie or session ID. Design: `docs/superpowers/specs/2026-11-30-meilisearch-search-analytics-design.md` (#774).
+
+**The table.** `{prefix}lwtv_search_logs`: `id`, `query_term` (191), `index_scope` (`all`, `shows`, `characters`, `actors`, `content`), `hits_count`, `response_time_ms`, `used_fallback`, `created_at` (UTC, written by PHP with `gmdate()`). Created by `Search_Log_Store::maybe_install()` on `admin_init` and before the first write (`lwtv_search_logs_db_version`). Old rows are pruned after 90 days (see Pruning).
+
+### What's logged, and when
+
+One row per finished search. The browser sends it, never the search itself, and nothing waits for it: `navigator.sendBeacon()` with a JSON blob, falling back to `fetch( …, { keepalive: true } )`, with every error swallowed.
+
+| Where | Sent when | Scope | Hits | Time |
+| --- | --- | --- | --- | --- |
+| Header modal | 750 ms without typing after a completed search; a result click; a tab click (or arrow-key tab change); the modal closing; `pagehide` | `all` | the four totals summed | the round trip, `performance.now()` around the fetch |
+| Modal, on a failure or timeout | at once, as a fallback (the modal hands off to WordPress search) | `all` | 0 | time until the failure |
+| Sidebar box | the same triggers, with a pill change, Escape, a result click or focus leaving the box in place of tab and close | the picked pill, or `all` | that scope's total, or the sum | the round trip |
+| Sidebar, on a failure | held like a success (the 750 ms pause or a trigger sends it), as a fallback; not at once, so an outage doesn't POST on every debounced keystroke | the picked pill, or `all` | 0 | time until the failure |
+| `/?s=` page | on load, page 1 only | `?type=` or `all` | that scope's count (the four summed for `all`) | the visitor's wait for the page (`PerformanceNavigationTiming.responseStart`) |
+| `/?s=` page, when Meilisearch failed (WordPress search served it) | on load, page 1 only | `?type=` or `all` | 0 | the same wait, as a fallback |
+
+- `createLogger()` in `inc/js/meili-search.js` holds one pending entry. Each completed search replaces it and restarts the 750 ms timer. A keystroke pauses the timer without sending, so a half-typed term never goes out. A trigger sends the pending entry once and clears it. Emptying the box drops it.
+- **Enter and "See all results" call `stop()`**, which drops the entry and ignores every later hold and flush on that page. The results page logs that search itself. This also closes a race: a debounced search that finishes after Enter can't leave an entry for `pagehide` to send, which would count the search twice. Because `stop()` never resets, a modified click on "See all results" (new tab) leaves the old page's logger off. That under-counts, never over-counts.
+- If the visitor paused long enough for the entry to go, then pressed Enter, the search is counted twice (modal, then results page). Accepted: the token stays out of the URL so it can't end up in shared links.
+- **The results page logs from the browser**, because production page-caches search URLs for logged-out visitors and PHP only runs on a cache miss. `Search_Page` keeps `{ q, scope, hits, fallback }` for page 1 and prints it into `<script type="application/json" id="lwtv-search-log">` in `wp_footer` (JSON-encoded with `JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT`). It's absent on later pages and for editors. `logResultsPage()` sends it with a token of its own, so it never merges with a modal or sidebar row. A cached page repeats the hit count and fallback flag of the render that filled the cache.
+- Rules "Test a search" and Search Compare never call the log.
+
+**The token** is a random 32-hex string (`crypto.randomUUID()` without dashes) made once per page load, held in memory only, and never put in a cookie, storage, a URL or the table. The server uses it only as a 10-second transient key for dedupe.
+
+### What's never stored
+
+IP address, user agent, user ID, cookie, session, the token, or the request's headers. The endpoint's debug-log lines never carry a term. An actor's other name never reaches the table (see Masking). The admin REST payloads, the page and the CSV read only the table.
+
+### Skipping editors
+
+- `Search_Modal` puts `log` in the modal config (`#lwtv-meili-config`): the endpoint URL, or `''` for a user who can `edit_posts`. With `''` the script never sends. Logged-in pages bypass the page cache, so a cached page always carries the URL.
+- `Search_Page::print_log_entry()` prints nothing for a user who can `edit_posts`.
+- Backstop on the endpoint: `wp_validate_auth_cookie( '', 'logged_in' )` names the user and a user who can `edit_posts` is dropped. A beacon carries cookies but no REST nonce, so `current_user_can()` would see a visitor.
+
+### The endpoint
+
+`POST lwtv/v1/search-log` (`Search_Log_Endpoint`), public (`permission_callback` is `__return_true`). It always answers `204` with no body, whether it wrote, updated or dropped, so it tells a caller nothing. A `rest_post_dispatch` filter forces that for this route, so core's own early answers (a malformed JSON body, a bad nonce) and any error after the callback look the same. The route has no `args`, because WordPress would answer 400 with a reason. Steps, in order; any failure is a silent drop:
+
+1. **Same site.** The `Origin` header, or `Referer` when there's no `Origin`, must be this site's host (`Search_Log_Entry::same_site()`). Origin is forgeable, so this only turns away casual cross-site posts; the cap is the real defence.
+2. **Editor backstop** (above).
+3. **Validate** (`Search_Log_Entry::validate()`): term trimmed and whitespace collapsed, 1 to 191 characters (multibyte); scope one of the five; hits an integer 0 to 10,000,000; time an integer 0 to 60,000; fallback a boolean; token 32 lowercase hex characters (anchored with `\A…\z`). Anything else drops the whole entry.
+4. **Mask** (below). If the names list can't be built on this request, the entry is dropped (fail closed). From here on only the stored term (real or placeholder) is kept anywhere.
+5. **Cap.** `Search_Log_Store::count_since()` counts the rows already in the table for the current UTC minute (an indexed `created_at >=` count); `Search_Log_Cap::allow()` drops the entry when that count has reached `CAP` = 120. Nothing is kept in a transient: a transient counter lost races under parallel requests (200 parallel posts wrote 193 rows). Counting the table is race-tolerant but not race-proof: each request counts before it writes, so requests in flight together can each see room. **The overshoot is bounded by the number of requests in flight at once**, not unbounded. Checked live: 200 parallel posts wrote 120 rows. Dedupe updates add no row, so they don't count.
+6. **Dedupe.** See below.
+7. **Write** with `$wpdb->insert()` / `$wpdb->update()` and formats. On success the token's transient (`lwtv_search_log_t_<token>`, 10 s) is set to `{ id, term, at }`, where `term` is the stored term (the placeholder for a masked row).
+
+Without a persistent object cache, token transients are `wp_options` rows that core clears daily.
+
+### Dedupe
+
+`Search_Log_Dedupe::decide( prev, term, now )`. A visitor refining one search (typing more, or backspacing) should be one row. If the token's last row exists, was written under 5 seconds ago (`WINDOW`), and either term (lowercased) starts with the other, the row is **updated** (term, scope, hits, time, fallback, `created_at`). Otherwise a row is inserted. A previous row holding the placeholder never merges, so a masked row can't be compared against, and a real row that grows into a masked term is overwritten with the placeholder. A negative time delta (clock step) merges; harmless with a 10-second transient.
+
+### Masking other names
+
+An actor's other names (`lezactors_other_names`, which can be dead names) are never allowed into the log. A masked term is stored as `(hidden name)` (`Search_Log_Mask::PLACEHOLDER`, untranslated, so the stored value never varies). Scope, hits, time and fallback are kept, so totals stay right.
+
+- **`Search_Log_Mask::fold( s, strip )`** (pure; WordPress passes `remove_accents` as `strip`): NFKC normalisation when the `Normalizer` class exists (full-width characters, NFC/NFD forms), lowercase (multibyte), remove format characters (`\p{Cf}`, which covers zero-width characters), strip accents, turn every run of anything that isn't a letter, mark or digit into one space (so `jane-doe`, `(jane doe)` and `jane doe's` fold into words), and trim.
+- **`masked( term, names, strip )`**: the term is folded. A name of **two or more words** masks any term containing it as whole words (`jane doe` and `jane doe shows` are masked). A **one-word** name masks only a term that is exactly that word: with the name "alex", the search `alex` is masked and `alex danvers` is not. Folding turns `alex's` into `alex s`, two words, so a possessive of a one-word name isn't masked.
+- **The list.** `Search_Log_Masks` builds it from every actor's `lezactors_other_names`, in any status except `auto-draft` (trash included, because an actor unpublished for privacy is the case that matters), through `Actor_Document::other_names()`. It joins to `wp_posts`, because ACF meta is copied onto revisions. Names are folded, de-duplicated, and any under 2 characters are dropped. It's stored in the option `lwtv_search_log_masks` (autoload off), rebuilt on `acf/save_post` (priority 20), `transition_post_status` and `deleted_post`, and built lazily when the option is missing. **Fails closed:** when ACF isn't loaded or the actor query fails, `build()` returns null, nothing is saved (no empty list is cached), `names()` returns null, and the endpoint drops the entry rather than store it unmasked. Removing an other name, or deleting the actor, drops it from the list, so later searches for it are stored as typed; rows already masked stay masked.
+- **Retroactive masking.** When a rebuild on save adds a name, `Search_Log_Store::mask_existing()` reads the distinct stored terms (90 days at most), masks matches in PHP and updates their rows to the placeholder, in the same request. A failing statement is run quietly and logged without its SQL, which would hold the name.
+- The admin shows the translated "(hidden name)" in its place, in italics, with no Test or Add synonym link. The CSV carries the stored placeholder.
+- Never print or log the names list. `wp lwtv meili analytics masks` rebuilds the list and then **always** runs `mask_existing()`, whether or not the list changed, so it recovers from a failed mask pass or a restored table. It prints counts only: names held and rows masked.
+
+### Reports
+
+`Search_Analytics_Page` adds the submenu page (menu priority 24, after Compare at 23), prints `#lwtv-meili-analytics-root` and loads the one admin bundle on that screen. `Search_Analytics_Rest` serves `lwtv/v1/meili-analytics` (`manage_options` plus the REST nonce): `GET ?range=` returns `{ days, start, end, summary, zero, top, slow }`, `DELETE` clears the table and returns `{ deleted }`.
+
+- **Range.** `Search_Log_Range::days()` accepts 7, 30 or 90 (anything else becomes 7). `bounds()` runs from site-time midnight `days - 1` days ago to now, as UTC `Y-m-d H:i:s`.
+- **Cards** (`Search_Log_Report::summary()`):
+  - Total searches: all rows.
+  - Zero-result rate: rows with no hits **and not a fallback** ÷ rows that are not fallbacks, one decimal.
+  - Average response time: mean of `response_time_ms` over all rows, whole ms.
+  - Fallback rate: fallback rows ÷ all rows, one decimal.
+  - A rate with no rows to measure is null. An empty range shows "No searches logged in this range." in place of the cards and tables.
+- **Top zero-result searches:** non-fallback rows with 0 hits, grouped by term and scope, most searches first, top 50 (`Search_Log_Report::LIMIT`). "+ Add synonym" goes to Search → Rules (the list's page; it doesn't prefill the term).
+- **Top searches:** grouped by term and scope, searches and average hits, top 50. **Average hits skips fallback rows** (a fallback's 0 isn't a real count); a group that is all fallbacks shows a dash. "Test" goes to Search → Compare with `&q=<term>`, plus `&type=<scope>` when the scope isn't `all`. Compare reads both once on load, picks the index if it has a radio for it, and runs the search.
+- **Slow and fallback searches:** rows with `used_fallback = 1` or `response_time_ms > 1500` (`SLOW_MS`), grouped by term and scope, with searches, average time and fallback count, top 50.
+- SQL does the grouping through `$wpdb->prepare()`; `Search_Log_Report::rows()` shapes the rows (types, rounding, the masked flag).
+
+### CSV
+
+`admin-post.php?action=lwtv_search_log_csv&range=<days>&_wpnonce=…` (`manage_options` and `check_admin_referer()`). The page builds the URL with `add_query_arg()`, not `wp_nonce_url()`, whose `&amp;` would survive into JSON and break the nonce. One row per logged search in the range, oldest first: `searched_at` (site time), `term`, `scope`, `hits`, `response_ms`, `fallback` (`yes`/`no`), written with `fputcsv()` as `search-log-<days>d-<Ymd>.csv`. **Formula guard:** `Search_Log_Csv::rows()` prefixes a term whose first character is `=`, `+`, `-` or `@` with `'`, so a spreadsheet won't run it. Only the first byte is checked, which is enough because `validate()` trims the term.
+
+### Clear
+
+The **Clear all logs** button, after a confirmation dialog, sends `DELETE` and runs `DELETE FROM` on the table (no `TRUNCATE`). It deletes every row in every range and nothing else.
+
+### Pruning
+
+`Search_Log_Store::prune()` deletes rows with `created_at` older than 90 days (UTC, through `prepare`). The daily run does it: `run_cron_daily()` in `wp-cli/cli-generate.php`, right after the debug checker. It's one DELETE with no HTTP, so it isn't an Action Scheduler action. `wp lwtv meili analytics prune` does the same by hand.
+
 ## Deferred
 
 Language labels on the modal's "Also known as". Search rules pins and redirects (the option reserves their keys).

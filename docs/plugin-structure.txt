@@ -573,7 +573,14 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   ├── class-typo-tolerance.php - Typo Tolerance: pure per-index defaults, checks, Meilisearch payload and live comparison
     │   │   ├── class-index-defaults.php - Index Defaults: pure per-index Meilisearch settings (searchable, ranking, filterable, sortable, stop words, displayed), replacing config/*.json, plus fixed() settings no admin can change (pagination.maxTotalHits for the facet indexes)
     │   │   ├── class-index-overrides.php - Index Overrides: pure checks for an admin's per-index settings (private fields never filterable, sortable or a tie-breaker; `id` stays filterable), merge over the defaults, fingerprints and stale flags
-    │   │   └── class-compare-search.php - Search Compare: which columns to draw, the WordPress column's WP_Query args, and the cut to fields the search key can read
+    │   │   ├── class-compare-search.php - Search Compare: which columns to draw, the WordPress column's WP_Query args, and the cut to fields the search key can read
+    │   │   ├── class-search-log-cap.php - Search analytics: the per-minute cap (120 rows) and whether another row fits
+    │   │   ├── class-search-log-csv.php - Search analytics: the CSV rows, site-time dates and the formula guard
+    │   │   ├── class-search-log-dedupe.php - Search analytics: update the browser's last row or insert a new one (5-second window)
+    │   │   ├── class-search-log-entry.php - Search analytics: validates one incoming entry, and the same-site check
+    │   │   ├── class-search-log-mask.php - Search analytics: folds terms and decides whether one is an actor's other name (the placeholder)
+    │   │   ├── class-search-log-range.php - Search analytics: 7/30/90-day ranges as UTC bounds from site-time midnight
+    │   │   └── class-search-log-report.php - Search analytics: shapes the SQL aggregates into cards and table rows
     │   ├── class-client.php - The only HTTP client for Meilisearch
     │   ├── class-compare-page.php - Admin "Search Compare" tool (Characters / Shows / Actors / Content): Meilisearch, WordPress and (while active) SearchWP side by side, with the WordPress and SearchWP REST routes
     │   ├── class-config.php - Reads the LWTV_MEILI_* constants
@@ -621,13 +628,21 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │       │   ├── RankingLists.js - Ranking & fields lists: searchable fields (switch and order), ranking rules (move, remove, add a tie-breaker) and stop word chips
     │   │       │   ├── RankingSection.js - One Ranking & fields setting's section (heading, Keep mine / default-changed notices, own reset, error) and the shared checkbox list
     │   │       │   └── RankingTab.js - Ranking & fields tab: index rail, one block per index, loads when shown, polls while an apply runs, choice kept in the URL (`ranking_index`)
-    │   │       └── shared/ - Pieces every Search screen uses
-    │   │           ├── style.scss - Shared styles: tabs
-    │   │           ├── Tabs.js - Accessible tabs (WAI-ARIA tablist, arrow keys), controlled so a screen can switch tabs before moving focus; panels stay mounted
-    │   │           ├── useAnnounce.js - The one polite live region per screen, and say()
-    │   │           ├── usePoll.js - Polling while something runs: drops answers older than the last save or job start, retries a failed poll, stops at a time limit
-    │   │           ├── jobText.js - Background jobs in words (kind, step, done/failed), shared by the Status and Typo tolerance tabs
-    │   │           └── IndexRail.js - The Indexes rail's parts shared by the Typo tolerance and Ranking & fields tabs: an index button and its last-job icon
+    │   │       ├── shared/ - Pieces every Search screen uses
+    │   │       │   ├── style.scss - Shared styles: tabs
+    │   │       │   ├── Tabs.js - Accessible tabs (WAI-ARIA tablist, arrow keys), controlled so a screen can switch tabs before moving focus; panels stay mounted
+    │   │       │   ├── useAnnounce.js - The one polite live region per screen, and say()
+    │   │       │   ├── usePoll.js - Polling while something runs: drops answers older than the last save or job start, retries a failed poll, stops at a time limit
+    │   │       │   ├── jobText.js - Background jobs in words (kind, step, done/failed), shared by the Status and Typo tolerance tabs
+    │   │       │   └── IndexRail.js - The Indexes rail's parts shared by the Typo tolerance and Ranking & fields tabs: an index button and its last-job icon
+    │   │       └── analytics/ - Search → Analytics screen (the cards, range picker and three report tables)
+    │   │           ├── AnalyticsApp.js - The Analytics screen: range, CSV, Clear, and the report tables
+    │   │           ├── Cards.js - The four summary cards
+    │   │           ├── config.js - Reads the page config (REST path, CSV, Rules and Compare URLs)
+    │   │           ├── index.js - Mounts the Analytics screen
+    │   │           ├── RangePicker.js - The 7 / 30 / 90 day picker
+    │   │           ├── ReportTable.js - One report table: term, scope, counts, and an action link per row
+    │   │           └── style.scss - Analytics styles
     │   ├── class-search-rules-page.php - Search > Rules (manage_options): submenu item, mount point, enqueues the built app on its screen only
     │   ├── class-search-rules-rest.php - Search Rules REST API (lwtv/v1/meili-rules: GET, POST, /apply, /test), admins only
     │   ├── class-search-rules-store.php - Search Rules option (lwtv_meili_search_rules): save, apply to existing indexes without waiting, refresh task status (lwtv_meili_search_rules_indexes filter)
@@ -641,7 +656,12 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── class-typo-rest.php - REST for Search → Settings → Typo tolerance: read, save (then apply) and reset per index
     │   ├── class-typo-store.php - The lwtv_meili_typo option (per-index typo tolerance blocks, overrides only; not autoloaded)
     │   ├── class-index-settings-rest.php - REST for Search > Settings > Ranking & fields (manage_options): read, save, reset and keep per-index settings, then apply
-    │   └── class-index-settings-store.php - The `lwtv_meili_index_settings` option (not autoloaded): per-index overrides with the fingerprint of the default each replaced; effective settings, stale and invalid keys
+    │   ├── class-index-settings-store.php - The `lwtv_meili_index_settings` option (not autoloaded): per-index overrides with the fingerprint of the default each replaced; effective settings, stale and invalid keys
+    │   ├── class-search-analytics-page.php - Search → Analytics: the submenu page, its mount point and the CSV download
+    │   ├── class-search-analytics-rest.php - Search → Analytics REST: the report (GET) and Clear (DELETE), admins only
+    │   ├── class-search-log-endpoint.php - Public `POST lwtv/v1/search-log`: always 204; same-site, editor, validate, mask, cap, dedupe, write
+    │   ├── class-search-log-masks.php - Search analytics: the folded list of actors' other names (option), rebuilt on actor save, status change and delete
+    │   └── class-search-log-store.php - Search analytics: the `lwtv_search_logs` table (install, insert, update, report queries, prune, clear, mask old rows)
     └── relationships/ - Character links: the `lwtv_char_links` table that replaced the shadow taxonomy for character ↔ show/actor/character links
         ├── build/ - Pure logic, no WordPress calls
         │   └── class-link-rows.php - Character link rows from ACF field values
