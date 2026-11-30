@@ -616,7 +616,8 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │       │   ├── StatusTab.js - Status tab: server, keys and the index table, with Apply settings / Reindex / Set up / Cancel jobs and their progress
     │   │       │   ├── style.scss - Settings screen styles (status table stacks on phones)
     │   │       │   ├── TypoBlock.js - One index's typo form: Save and apply, Reset to defaults, the applied message and a test search
-    │   │       │   └── TypoTab.js - Typo tolerance tab: index tablist, loads on first view, polls while an apply runs, warns on unsaved edits
+    │   │       │   ├── TypoTab.js - Typo tolerance tab: index tablist, loads on first view, polls while an apply runs, warns on unsaved edits
+    │   │       │   └── WordChips.js - Word list as removable chips: Enter, comma or paste adds, Backspace removes the last, each remove button named after its word
     │   │       └── shared/ - Pieces every Search screen uses
     │   │           ├── style.scss - Shared styles: tabs
     │   │           ├── Tabs.js - Accessible tabs (WAI-ARIA tablist, arrow keys), controlled so a screen can switch tabs before moving focus; panels stay mounted
