@@ -106,7 +106,7 @@ Open the term for the service in **Watch URLs** (`lez_watch_urls`) and put every
 
 ## Streaming Services page
 
-**PWA Management → Streaming Services** (`admin.php?page=lwtv_pwa_services`, `manage_categories`, so editors and up) shows what the app shows for where to watch. For each service it lists:
+**PWA Management → Streaming Services** (labelled **PWA Mgmt.** in the sidebar; `admin.php?page=lwtv_pwa_services`, `manage_categories`, so editors and up) shows what the app shows for where to watch. For each service it lists:
 
 - the TMDB providers grouped into it, with their ids;
 - how each provider got there: editor override, ad tier or automatic, marked "reseller" for a reseller channel;

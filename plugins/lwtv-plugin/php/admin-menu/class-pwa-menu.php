@@ -46,11 +46,10 @@ class Pwa_Menu {
 	 * @return void
 	 */
 	public function init(): void {
-		$title = __( 'PWA Management', 'lwtv-underscores' );
-
 		add_menu_page(
-			$title,
-			$title,
+			__( 'PWA Management', 'lwtv-underscores' ),
+			// Short, so the label fits the sidebar on one line.
+			__( 'PWA Mgmt.', 'lwtv-underscores' ),
 			self::CAPABILITY,
 			self::PARENT,
 			array( $this->services, 'render' ),
