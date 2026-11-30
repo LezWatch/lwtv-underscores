@@ -646,8 +646,7 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── class-search-settings-rest.php - Search Settings REST API (lwtv/v1/meili-settings: GET, POST, /status, /jobs, DELETE /jobs/<type>), admins only
     │   ├── class-search-settings-store.php - The lwtv_meili_settings option (switch, timeout, url, prefix); defines win while defined; seed()
     │   ├── class-typo-rest.php - REST for Search → Settings → Typo tolerance: read, save (then apply) and reset per index
-    │   ├── class-typo-store.php - The lwtv_meili_typo option (per-index typo tolerance blocks, overrides only; not autoloaded)
-    │   └── class-search-page.php.orig - Leftover merge backup of class-search-page.php, committed by mistake; safe to delete
+    │   └── class-typo-store.php - The lwtv_meili_typo option (per-index typo tolerance blocks, overrides only; not autoloaded)
     └── relationships/ - Character links: the `lwtv_char_links` table that replaced the shadow taxonomy for character ↔ show/actor/character links
         ├── build/ - Pure logic, no WordPress calls
         │   └── class-link-rows.php - Character link rows from ACF field values
