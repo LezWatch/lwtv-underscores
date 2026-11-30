@@ -1,5 +1,8 @@
 /**
- * The Search Rules app: edit, save and apply the synonyms list.
+ * The Search Rules app: edit, save and apply the synonyms list. Two columns:
+ * the actions and tools (Save and apply with its status, Test a search,
+ * Export and import) on the left, the synonyms editor on the right; stacked
+ * on narrow screens. The dictionary is on Search → Settings → Dictionary.
  */
 import apiFetch from '@wordpress/api-fetch';
 import { Button, Card, CardBody, Notice, Spinner } from '@wordpress/components';
@@ -14,7 +17,14 @@ import OneWay from './OneWay';
 import Status from './Status';
 import TestBox from './TestBox';
 import TwoWay from './TwoWay';
-import { newKey, summarize, toRows, toSynonyms } from './rules';
+import {
+	DICTIONARY_URL,
+	ignoredText,
+	newKey,
+	summarize,
+	toRows,
+	toSynonyms,
+} from './rules';
 import './style.scss';
 
 const config = window.lwtvMeiliRules || {};
@@ -29,6 +39,7 @@ export default function RulesApp() {
 	const [ twoWay, setTwoWay ] = useState( [] );
 	const [ oneWay, setOneWay ] = useState( [] );
 	const [ saved, setSaved ] = useState( EMPTY );
+	const [ exportFile, setExportFile ] = useState( null );
 	const [ errors, setErrors ] = useState( [] );
 	const [ warnings, setWarnings ] = useState( [] );
 	const [ applied, setApplied ] = useState( null );
@@ -64,8 +75,8 @@ export default function RulesApp() {
 		onResult: ( data ) => {
 			const next = data.applied || null;
 			setApplied( next );
-			const s = summarize( next );
-			if ( ! s.applying ) {
+			const latest = summarize( next );
+			if ( ! latest.applying ) {
 				say(
 					sprintf(
 						/* translators: 1: indexes that took the list, 2: indexes that exist here. */
@@ -73,8 +84,8 @@ export default function RulesApp() {
 							'Applied to %1$d of %2$d set-up indexes.',
 							'lwtv-underscores'
 						),
-						s.ok,
-						s.setUp
+						latest.ok,
+						latest.setUp
 					)
 				);
 			}
@@ -114,6 +125,7 @@ export default function RulesApp() {
 				showRules( synonyms );
 				setSaved( synonyms );
 				setWarnings( data.warnings || [] );
+				setExportFile( data.export || null );
 				setApplied( data.applied || null );
 				setIndexes( data.indexes || [] );
 				setStarter( data.starter || null );
@@ -161,6 +173,9 @@ export default function RulesApp() {
 				setSaved( next );
 				setErrors( [] );
 				setWarnings( data.warnings || [] );
+				if ( data.export ) {
+					setExportFile( data.export );
+				}
 				setApplied( data.applied || null );
 				setStarter( null );
 				startPolling();
@@ -238,12 +253,77 @@ export default function RulesApp() {
 			.finally( () => setBusy( false ) );
 	};
 
-	const importList = ( synonyms ) => {
+	const importList = ( parsed ) => {
 		// Show the imported rows first, so any errors land on them.
-		const rows = toRows( synonyms );
-		setTwoWay( rows.twoWay );
-		setOneWay( rows.oneWay );
-		save( toSynonyms( rows.twoWay, rows.oneWay ) );
+		showRules( parsed.synonyms );
+		poll.invalidate();
+		setBusy( true );
+		setNotice( null );
+		apiFetch( {
+			path: `/${ REST }/import`,
+			method: 'POST',
+			data: { file: parsed.file },
+		} )
+			.then( ( data ) => {
+				const next = data.rules?.synonyms || EMPTY;
+				showRules( next );
+				setSaved( next );
+				setErrors( [] );
+				setWarnings( data.warnings || [] );
+				if ( data.export ) {
+					setExportFile( data.export );
+				}
+				setApplied( data.applied || null );
+				setStarter( null );
+				startPolling();
+				// An older file's dictionary was left out: say so, with the terms.
+				const ignored = Number( data.ignored?.dictionary ) || 0;
+				const message = __(
+					'Imported. Applying to the search indexes…',
+					'lwtv-underscores'
+				);
+				setNotice( {
+					status: ignored ? 'warning' : 'success',
+					message,
+					ignored: ignored
+						? {
+								text: ignoredText( ignored ),
+								terms: parsed.ignoredTerms.join( ', ' ),
+							}
+						: null,
+				} );
+				say(
+					ignored
+						? `${ message } ${ ignoredText( ignored ) }`
+						: message
+				);
+			} )
+			.catch( ( e ) => {
+				if ( e?.code === 'lwtv_meili_import_invalid' ) {
+					const found = e.data?.errors || [];
+					setErrors( found );
+					setWarnings( e.data?.warnings || [] );
+					const message = sprintf(
+						/* translators: %d: number of errors. */
+						_n(
+							'Not imported: %d error to fix.',
+							'Not imported: %d errors to fix.',
+							found.length,
+							'lwtv-underscores'
+						),
+						found.length
+					);
+					setNotice( { status: 'error', message } );
+					say( message );
+					return;
+				}
+				const message =
+					e?.message ||
+					__( 'Could not import the file.', 'lwtv-underscores' );
+				setNotice( { status: 'error', message } );
+				say( message );
+			} )
+			.finally( () => setBusy( false ) );
 	};
 
 	// Removing a row renumbers the rows after it, so old messages no longer line up.
@@ -319,6 +399,27 @@ export default function RulesApp() {
 		warnings.find( ( m ) => m.row >= 0 );
 	const wholeList = errors.filter( ( m ) => m.row < 0 );
 
+	// The notice's button: open the Dictionary tab after an import that left
+	// a dictionary out, or go to the first problem.
+	let noticeActions = [];
+	if ( notice?.ignored ) {
+		noticeActions = [
+			{
+				label: __( 'Open the Dictionary tab', 'lwtv-underscores' ),
+				url: DICTIONARY_URL,
+			},
+		];
+	} else if ( firstProblem && listed.length ) {
+		noticeActions = [
+			{
+				label: errors.length
+					? __( 'Go to the first error', 'lwtv-underscores' )
+					: __( 'Go to the first warning', 'lwtv-underscores' ),
+				onClick: () => focusRow( firstProblem ),
+			},
+		];
+	}
+
 	return (
 		<div className="lwtv-rules">
 			<LiveRegion text={ announcement } />
@@ -327,26 +428,19 @@ export default function RulesApp() {
 				<Notice
 					status={ notice.status }
 					onRemove={ () => setNotice( null ) }
-					actions={
-						firstProblem && listed.length
-							? [
-									{
-										label: errors.length
-											? __(
-													'Go to the first error',
-													'lwtv-underscores'
-												)
-											: __(
-													'Go to the first warning',
-													'lwtv-underscores'
-												),
-										onClick: () => focusRow( firstProblem ),
-									},
-								]
-							: []
-					}
+					actions={ noticeActions }
 				>
 					{ notice.message }
+					{ notice.ignored && (
+						<>
+							<p>{ notice.ignored.text }</p>
+							<p>
+								<code className="lwtv-rules__ignored">
+									{ notice.ignored.terms }
+								</code>
+							</p>
+						</>
+					) }
 					{ wholeList.length > 0 && (
 						<ul>
 							{ wholeList.map( ( m, i ) => (
@@ -383,117 +477,137 @@ export default function RulesApp() {
 				</Notice>
 			) }
 
-			<Card className="lwtv-rules__toolbar">
-				<CardBody>
-					<div className="lwtv-rules__save">
+			<div className="lwtv-rules__layout">
+				<div className="lwtv-rules__aside">
+					<Card className="lwtv-rules__panel">
+						<CardBody>
+							<div className="lwtv-rules__save">
+								{ saveButton }
+								<Status
+									applied={ applied }
+									labels={ labels }
+									timedOut={ timedOut }
+									busy={ busy }
+									onApplyAgain={ applyAgain }
+								/>
+							</div>
+						</CardBody>
+					</Card>
+					<Card className="lwtv-rules__panel">
+						<CardBody>
+							<TestBox restPath={ REST } />
+						</CardBody>
+					</Card>
+					<Card className="lwtv-rules__panel">
+						<CardBody>
+							<ImportExport
+								exportFile={ exportFile }
+								busy={ busy }
+								onImport={ importList }
+							/>
+						</CardBody>
+					</Card>
+				</div>
+
+				<div className="lwtv-rules__editor">
+					<h2>{ __( 'Synonyms', 'lwtv-underscores' ) }</h2>
+					<Tabs
+						id="lwtv-rules"
+						label={ __( 'Kinds of synonym', 'lwtv-underscores' ) }
+						selected={ tab }
+						onSelect={ setTab }
+						tabs={ [
+							{
+								name: 'two_way',
+								title: tabTitle(
+									__( 'Two-way groups', 'lwtv-underscores' ),
+									twoWay.length,
+									'two_way'
+								),
+								content: (
+									<TwoWay
+										rows={ twoWay }
+										errors={ errors }
+										warnings={ warnings }
+										onChange={ ( i, row ) =>
+											setTwoWay(
+												twoWay.map( ( r, j ) =>
+													j === i ? row : r
+												)
+											)
+										}
+										onAdd={ () =>
+											setTwoWay( [
+												...twoWay,
+												{ key: newKey(), words: [] },
+											] )
+										}
+										onRemove={ ( i ) => {
+											setTwoWay(
+												twoWay.filter(
+													( r, j ) => j !== i
+												)
+											);
+											clearMessages();
+											setFocusRequest( {
+												kind: 'two_way',
+												row: i,
+											} );
+										} }
+									/>
+								),
+							},
+							{
+								name: 'one_way',
+								title: tabTitle(
+									__( 'One-way', 'lwtv-underscores' ),
+									oneWay.length,
+									'one_way'
+								),
+								content: (
+									<OneWay
+										rows={ oneWay }
+										errors={ errors }
+										warnings={ warnings }
+										onChange={ ( i, row ) =>
+											setOneWay(
+												oneWay.map( ( r, j ) =>
+													j === i ? row : r
+												)
+											)
+										}
+										onAdd={ () =>
+											setOneWay( [
+												...oneWay,
+												{
+													key: newKey(),
+													from: '',
+													to: [],
+												},
+											] )
+										}
+										onRemove={ ( i ) => {
+											setOneWay(
+												oneWay.filter(
+													( r, j ) => j !== i
+												)
+											);
+											clearMessages();
+											setFocusRequest( {
+												kind: 'one_way',
+												row: i,
+											} );
+										} }
+									/>
+								),
+							},
+						] }
+					/>
+
+					<div className="lwtv-rules__save lwtv-rules__save--bottom">
 						{ saveButton }
-						<Status
-							applied={ applied }
-							labels={ labels }
-							timedOut={ timedOut }
-							busy={ busy }
-							onApplyAgain={ applyAgain }
-						/>
 					</div>
-					<div className="lwtv-rules__tools">
-						<TestBox restPath={ REST } />
-						<ImportExport
-							saved={ saved }
-							busy={ busy }
-							onImport={ importList }
-						/>
-					</div>
-				</CardBody>
-			</Card>
-
-			<h2>{ __( 'Synonyms', 'lwtv-underscores' ) }</h2>
-			<Tabs
-				id="lwtv-rules"
-				label={ __( 'Kinds of synonym', 'lwtv-underscores' ) }
-				selected={ tab }
-				onSelect={ setTab }
-				tabs={ [
-					{
-						name: 'two_way',
-						title: tabTitle(
-							__( 'Two-way groups', 'lwtv-underscores' ),
-							twoWay.length,
-							'two_way'
-						),
-						content: (
-							<TwoWay
-								rows={ twoWay }
-								errors={ errors }
-								warnings={ warnings }
-								onChange={ ( i, row ) =>
-									setTwoWay(
-										twoWay.map( ( r, j ) =>
-											j === i ? row : r
-										)
-									)
-								}
-								onAdd={ () =>
-									setTwoWay( [
-										...twoWay,
-										{ key: newKey(), words: [] },
-									] )
-								}
-								onRemove={ ( i ) => {
-									setTwoWay(
-										twoWay.filter( ( r, j ) => j !== i )
-									);
-									clearMessages();
-									setFocusRequest( {
-										kind: 'two_way',
-										row: i,
-									} );
-								} }
-							/>
-						),
-					},
-					{
-						name: 'one_way',
-						title: tabTitle(
-							__( 'One-way', 'lwtv-underscores' ),
-							oneWay.length,
-							'one_way'
-						),
-						content: (
-							<OneWay
-								rows={ oneWay }
-								errors={ errors }
-								warnings={ warnings }
-								onChange={ ( i, row ) =>
-									setOneWay(
-										oneWay.map( ( r, j ) =>
-											j === i ? row : r
-										)
-									)
-								}
-								onAdd={ () =>
-									setOneWay( [
-										...oneWay,
-										{ key: newKey(), from: '', to: [] },
-									] )
-								}
-								onRemove={ ( i ) => {
-									setOneWay(
-										oneWay.filter( ( r, j ) => j !== i )
-									);
-									clearMessages();
-									setFocusRequest( {
-										kind: 'one_way',
-										row: i,
-									} );
-								} }
-							/>
-						),
-					},
-				] }
-			/>
-
-			<div className="lwtv-rules__save lwtv-rules__save--bottom">
-				{ saveButton }
+				</div>
 			</div>
 		</div>
 	);

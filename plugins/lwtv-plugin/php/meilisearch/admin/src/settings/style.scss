@@ -325,101 +325,6 @@
 		}
 	}
 
-	.lwtv-settings__chips-label {
-		display: block;
-	}
-
-	// Looks like a text box; the chips sit inside it, before the cursor.
-	.lwtv-settings__chips {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.25rem;
-		box-sizing: border-box;
-		min-height: 40px;
-		padding: 4px 6px;
-		background: #fff;
-		border: 1px solid #8c8f94;
-		border-radius: 4px;
-		cursor: text;
-
-		&:focus-within {
-			border-color: var(--wp-admin-theme-color, #2271b1);
-			box-shadow: 0 0 0 1px var(--wp-admin-theme-color, #2271b1);
-		}
-
-		&.is-disabled {
-			background: #f6f7f7;
-			border-color: #dcdcde;
-			cursor: default;
-		}
-
-		// Not display: contents, which can drop the list's semantics.
-		ul {
-			display: flex;
-			flex: 0 1 auto;
-			flex-wrap: wrap;
-			gap: 0.25rem;
-			min-width: 0;
-			margin: 0;
-			list-style: none;
-		}
-
-		li {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.125rem;
-			margin: 0;
-			padding: 0 0 0 0.5rem;
-			background: #f0f0f1;
-			border-radius: 2px;
-			overflow-wrap: anywhere;
-		}
-
-		button {
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			min-width: 24px;
-			min-height: 24px;
-			padding: 0;
-			border: 0;
-			background: none;
-			color: #50575e;
-			cursor: pointer;
-
-			&:hover {
-				color: #b32d2e;
-			}
-
-			&:focus-visible {
-				outline: 2px solid var(--wp-admin-theme-color, #2271b1);
-				outline-offset: -2px;
-			}
-
-			&:disabled {
-				color: #a7aaad;
-				cursor: default;
-			}
-		}
-
-		input {
-			flex: 1 1 8rem;
-			min-width: 8rem;
-			min-height: 28px;
-			margin: 0;
-			padding: 0 2px;
-			border: 0;
-			box-shadow: none;
-			background: transparent;
-
-			&:focus {
-				outline: none;
-				box-shadow: none;
-			}
-		}
-	}
-
 	.lwtv-settings__typo-words-foot {
 		display: flex;
 		justify-content: space-between;
@@ -690,10 +595,11 @@
 	margin-top: 1rem;
 }
 
-// Shared by Status and Typo tolerance: columns, cards and colours. Status-only
-// parts are the rail facts, index rows and share bars.
+// Shared by Status, Typo tolerance and Dictionary: columns, cards and
+// colours. Status-only parts are the rail facts, index rows and share bars.
 .lwtv-settings__status,
-.lwtv-settings__typo {
+.lwtv-settings__typo,
+.lwtv-settings__dictionary {
 	font-size: 0.8125rem;
 
 	.components-notice {
@@ -934,5 +840,95 @@
 		flex-wrap: wrap;
 		gap: 0.25rem;
 		margin-left: auto;
+	}
+}
+
+// Dictionary: the terms card beside each index's last job. The cards,
+// columns and colours are the shared ones above.
+.lwtv-settings__dictionary {
+
+	.lwtv-settings__intro {
+		max-width: 48rem;
+		margin: 0 0 1rem;
+		color: #646970;
+	}
+
+	.lwtv-settings__dictionary-main {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.lwtv-settings__card-body {
+		padding: 12px;
+
+		> .lwtv-settings__hint {
+			margin: 0.5rem 0 0;
+			font-size: 0.75rem;
+		}
+	}
+
+	.lwtv-settings__messages {
+		margin: 0.75rem 0 0;
+
+		.is-error {
+			color: #b32d2e;
+		}
+
+		.is-warning {
+			color: #6d4c00;
+		}
+	}
+
+	// The foot holds the button and its note, not a full-width button.
+	.lwtv-settings__dictionary-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+
+		.components-button {
+			width: auto;
+		}
+	}
+
+	.lwtv-settings__dirty {
+		font-style: italic;
+	}
+
+	.lwtv-settings__dictionary-jobs {
+		margin: 0;
+		list-style: none;
+
+		li {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			gap: 0.25rem 1rem;
+			margin: 0;
+			padding: 9px 12px;
+
+			+ li {
+				border-top: 1px solid #f0f0f1;
+			}
+		}
+	}
+
+	.lwtv-settings__rail-name {
+		font-weight: 600;
+	}
+
+	.lwtv-settings__job {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		color: #646970;
+	}
+
+	.lwtv-settings__note {
+		margin: 0;
+		padding: 9px 12px;
+		border-top: 1px solid #f0f0f1;
+		color: #646970;
+		font-size: 0.75rem;
 	}
 }

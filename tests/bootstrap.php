@@ -209,6 +209,9 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-sett
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-job.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-job-checks.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-compare-search.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-task-rows.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-dictionary.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-rules-export.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-entry.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-cap.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-mask.php';

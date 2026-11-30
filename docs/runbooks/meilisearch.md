@@ -266,12 +266,14 @@ wp-admin → **Search → Settings** (admins only).
 - **Fallback timeout:** how long search waits for Meilisearch before falling back (500–5000 ms, default 2000). The line under it says what it falls back to: SearchWP while it's active, WordPress search after that.
 - **Page cache:** logged-out visitors get pages cached by nginx (Redis). A change to or from **Everyone**, or a timeout change while it's Everyone, reaches them only as those pages expire. To apply it now, purge the page cache yourself; the page never does.
 
-**Status tab.** The server, keys (set or not, never their values), and each index: whether it's set up, its documents, and whether its settings and synonyms match. "Settings match" compares the server with the defaults plus whatever you customised, so a change made on the Ranking & fields tab is not a difference. The buttons per index:
+**Status tab.** The server, keys (set or not, never their values), and each index: whether it's set up, its documents, and whether its settings, synonyms and dictionary match. "Settings match" compares the server with the defaults plus whatever you customised, so a change made on the Ranking & fields tab is not a difference. The buttons per index:
 
 - **Apply settings** (when something differs): re-sends the saved settings (the defaults plus any Ranking & fields changes), the synonyms and typo tolerance. Takes a few seconds.
 - **Reindex**: the same repair as `wp lwtv meili reindex`, in the background, with progress ("500 of 930 sent"). Search keeps working while it runs.
 - **Set up** (when the index isn't set up here): creates it, applies its settings and fills it. Same as `wp lwtv meili reindex --type=<type> --fresh` on an index that doesn't exist.
 - **Cancel**: stops a running job after its current batch. What was already sent stays; run Reindex again later.
+
+**Search → MS Logs** (admins only): the last 15 things the search server did for this site's indexes, newest first; **Refresh** reloads it. It covers what jobs started and also CLI runs and the syncs that happen when a post is saved; other environments' indexes on the same server aren't shown. When a job or save fails and the reason isn't clear, open it: a **Failed** task has **Show error** with Meilisearch's own code and message (`invalid_document_id — …`). If the page says it couldn't load the tasks, the server is down or the indexing key can't read tasks.
 
 **Typo tolerance tab.** One block per index: allow typos, the word lengths for one and two typos, fields and words that must match exactly, and numbers. **Save and apply** stores it and applies it to that index in the background; **Reset to defaults** goes back. The defaults are what search did before this tab existed (1 typo from 5 letters, 2 from 9; shows: no typos on nations), so after a deploy nothing changes on any index until someone saves. On an environment that already ran `wp lwtv meili settings --type=shows`, `wp lwtv meili status --type=all` shows no drift with nothing saved. If a save can't be applied (a job running, the server down, or the index not set up), it's still saved, and the Status tab shows that index's typo tolerance as differing: use **Apply settings** when it can run. A wrong first letter counts as two typos, so "alex canvers" finds Alex Danvers only with two typos allowed at 7 letters or fewer.
 
@@ -292,11 +294,11 @@ wp-admin → **Search → Settings** (admins only).
 - `<setting>: the default changed since this was customised. Review it in Search → Settings → Ranking & fields.` The override still applies; use **Keep mine** or **Reset to default** on the tab (above).
 - `<setting>: the saved value isn't in use. Review it in Search → Settings → Ranking & fields.` The default is in force for that setting; fix or reset it on the tab.
 
-Emptying an index first (`--fresh`) is CLI-only on purpose. Jobs run in Action Scheduler (Tools → Scheduled Actions, hook `lwtv_meili_job_task`). While one runs on an index, the CLI's `reindex`, `settings` and `synonyms apply` refuse to touch that index ("A reindex job is running on …"): cancel it on the page or wait.
+Emptying an index first (`--fresh`) is CLI-only on purpose. Jobs run in Action Scheduler (Tools → Scheduled Actions, hook `lwtv_meili_job_task`). While one runs on an index, the CLI's `reindex` and `settings` refuse to touch that index ("A reindex job is running on …"); so do `synonyms apply` and `dictionary apply`: cancel it on the page or wait.
 
 ## Search rules (synonyms)
 
-wp-admin → **Search → Rules** (admins only). One list applies to all four indexes.
+wp-admin → **Search → Rules** (admins only). One list applies to all four indexes. The page has two columns: **Save and apply** (with its "Applied to N of N set-up indexes" line), **Test a search** and **Export and import** on the left, the synonyms on the right. On a narrow screen they stack, the actions first.
 
 - **Two-way groups:** every word means the same thing ("nonbinary, non-binary, non binary, enby").
 - **One-way:** typing the first word also finds the others, not the reverse ("tlw" → "the l word").
@@ -309,16 +311,26 @@ wp-admin → **Search → Rules** (admins only). One list applies to all four in
 
 **Starter list.** On an empty list the page offers **Load starter list** (built into the plugin: the abbreviations and spellings found in testing). It loads into the editor unsaved, so review it, then save.
 
-**Staging → production.** On staging: **Export** downloads `lwtv-search-rules-<host>-<date>.json` (just the list: no status, no keys). On production: **Import a file**, check the counts in the dialog ("This replaces the current list"), then **Replace and save**. It goes through the same checks as a normal save.
+**Staging → production.** On staging: **Export** downloads `lwtv-search-rules-<host>-<date>.json` (`{ version, synonyms }`: no status, no keys). On production: **Import…**, check the counts in the dialog ("This replaces the current list"), then **Replace and save**. The file goes through the same checks as a normal save; if it has an error, nothing is imported.
+
+**An older export with a dictionary.** Files exported before the dictionary moved to Settings are `{ version, synonyms, dictionary }`. Importing one on Rules takes the synonyms only. The dialog and the notice afterwards list the file's dictionary terms on one comma-separated line: to keep them, copy that line, open **Search → Settings → Dictionary** (the notice's button goes there), paste it into the terms box, and save.
+
+## Dictionary
+
+wp-admin → **Search → Settings → Dictionary** (admins only; `admin.php?page=lwtv_meili_settings&tab=dictionary`). Terms Meilisearch should keep whole even though they contain spaces or punctuation ("9-1-1", "sci-fi", "J. R. R."), for all four indexes. Up to 100 terms of up to 64 characters. Type a term and press Enter, or paste a comma-separated list. Then **Save and apply** and confirm. **Every dictionary change makes Meilisearch reprocess all four indexes**: search keeps working, but the change takes a few minutes to show. The save starts the Apply job on each index (the Indexes card beside the list shows each one's last job; Search → MS Logs shows the reprocessing tasks). An index with a job already running, or that isn't set up, or a server that can't be reached, is named in the notice: use **Apply settings** on the Status tab once it's clear. A single word ("Supercorp", "WayHaught") gets a warning that the dictionary won't change it: those already match as one word. To make a ship name find its characters, add a synonym group on Search → Rules ("supercorp, kara danvers, lena luthor") instead.
+
+There's no export file for the dictionary: to copy it to another environment, `wp lwtv meili dictionary show` prints it, or retype it (it's short).
 
 **From the CLI:**
 
 ```bash
 wp lwtv meili synonyms show    # the saved list, as JSON
 wp lwtv meili synonyms apply   # re-send it to every index and wait (after a restore, or if status reports drift)
+wp lwtv meili dictionary show  # the saved dictionary, as JSON
+wp lwtv meili dictionary apply # re-send it to every index and wait; each index is reprocessed
 ```
 
-`wp lwtv meili settings` and `reindex --fresh` keep the synonyms: they send the defaults plus the saved list.
+`wp lwtv meili settings` and `reindex --fresh` keep the synonyms and dictionary: they send the defaults plus the saved lists. `status` prints "Dictionary matches Search > Settings > Dictionary." per index, or a warning to run `wp lwtv meili dictionary apply`.
 
 ## Search analytics
 
@@ -388,6 +400,7 @@ Start with `wp lwtv meili status`. It answers most of the questions below.
 | A job says `Task … failed: …` | Meilisearch rejected one of the job's batches (the message is Meilisearch's own) | Fix what it names, then Reindex again. `wp lwtv meili reindex --type=<type>` stops on the same error. |
 | `A reindex job is running on …` from the CLI | A Search → Settings job holds that index | Cancel it on the Status tab, or wait for it to finish. |
 | A synonym doesn't work | The index didn't take the list (status says `Settings differ from the Search Rules page: synonyms`), or a word in it is a stop word | `wp lwtv meili synonyms apply`; if it still doesn't work, check the page for a stop-word warning on that row. Synonyms only match words in the index's searchable fields (shows: names, alternate names, characters, actors, years and nations, not genres or stations). |
+| A term with a hyphen or dot is still split | The index didn't take the dictionary (status says `Settings differ from Search > Settings > Dictionary`), or it's still reprocessing | `wp lwtv meili dictionary apply`, then check Search → MS Logs until the `settingsUpdate` tasks succeed. |
 | `Settings differ from the saved settings: …` | The defaults changed (for example after pulling a code update), a Ranking & fields change wasn't applied, or the server was reset | `wp lwtv meili settings --type=<type>` (the warning names the type). |
 | An actor marked Hide All is still findable | Their sync failed (server down) and their status hasn't caught up | `wp lwtv meili reindex --type=actors`: it prunes every document it didn't build, Hide All actors included. |
 | `reindex` stops at "Stale-document cleanup" saying `id` isn't filterable | Settings are older than the code | `wp lwtv meili settings --type=<type>`, then `reindex` again. |

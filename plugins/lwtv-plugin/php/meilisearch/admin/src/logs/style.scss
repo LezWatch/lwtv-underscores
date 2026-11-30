@@ -1,0 +1,136 @@
+// Search → MS Logs. Colours are the WP admin palette, as on Settings.
+.lwtv-logs {
+	max-width: 60rem;
+	font-size: 0.8125rem;
+
+	.components-notice {
+		margin: 0 0 1rem;
+	}
+
+	&__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+		margin: 0.5rem 0 1rem;
+	}
+
+	&__hint {
+		flex: 1 1 20rem;
+		margin: 0;
+		color: #50575e;
+	}
+
+	&__table {
+		width: 100%;
+		border-collapse: collapse;
+		background: #fff;
+		border: 1px solid #c3c4c7;
+		box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+		color: #1d2327;
+
+		th,
+		td {
+			padding: 8px 10px;
+			text-align: start;
+			vertical-align: top;
+			border-top: 1px solid #f0f0f1;
+		}
+
+		th {
+			font-weight: 600;
+			color: #50575e;
+			border-top: 0;
+		}
+
+		code {
+			font-size: 0.75rem;
+			background: transparent;
+			padding: 0;
+		}
+	}
+
+	&__status {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.5rem;
+	}
+
+	&__pill {
+		display: inline-block;
+		padding: 0.125rem 0.5rem;
+		font-size: 0.75rem;
+		font-weight: 600;
+
+		&.is-applied {
+			color: #007017;
+			background: #edfaef;
+		}
+
+		&.is-pending {
+			color: #6e4e00;
+			background: #fcf9e8;
+		}
+
+		&.is-failed {
+			color: #b32d2e;
+			background: #fcf0f1;
+		}
+	}
+
+	&__error-toggle {
+		font-size: 0.75rem;
+	}
+
+	&__error td {
+		color: #b32d2e;
+		background: #fcf0f1;
+		overflow-wrap: anywhere;
+	}
+
+	// Phones: each task becomes a labelled block.
+	@media (max-width: 600px) {
+
+		&__table {
+
+			thead {
+				display: none;
+			}
+
+			tr {
+				display: block;
+				padding: 6px 10px;
+				border-top: 1px solid #dcdcde;
+			}
+
+			tr[hidden] {
+				display: none;
+			}
+
+			td {
+				display: grid;
+				grid-template-columns: 6rem minmax(0, 1fr);
+				gap: 0.5rem;
+				padding: 2px 0;
+				border: 0;
+			}
+
+			td::before {
+				content: attr(data-label);
+				font-weight: 600;
+				color: #50575e;
+			}
+		}
+
+		&__error td {
+			display: block;
+			padding: 6px 8px;
+		}
+
+		&__error td::before {
+			content: none;
+		}
+	}
+}

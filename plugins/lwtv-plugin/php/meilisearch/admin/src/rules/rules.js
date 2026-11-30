@@ -1,6 +1,29 @@
 /**
  * Pure helpers for the Search Rules app: rows in, payloads out.
  */
+import { _n, sprintf } from '@wordpress/i18n';
+
+// Where the dictionary is edited now. Relative, like the admin menu's links.
+export const DICTIONARY_URL =
+	'admin.php?page=lwtv_meili_settings&tab=dictionary';
+
+/**
+ * What happens to an older file's dictionary, in words.
+ *
+ * @param {number} count Terms the file's dictionary had.
+ * @return {string} Text.
+ */
+export const ignoredText = ( count ) =>
+	sprintf(
+		/* translators: %d: number of dictionary terms in the file. */
+		_n(
+			'This file also has %d dictionary term. It isn’t imported here: the dictionary is on Search → Settings → Dictionary now. To keep it, copy the term below and paste it there.',
+			'This file also has %d dictionary terms. They aren’t imported here: the dictionary is on Search → Settings → Dictionary now. To keep them, copy the list below and paste it there.',
+			count,
+			'lwtv-underscores'
+		),
+		count
+	);
 
 let nextKey = 0;
 
@@ -64,11 +87,16 @@ export function toSynonyms( twoWay, oneWay ) {
 }
 
 /**
- * Parse an exported file. Accepts { version, synonyms } or bare synonyms.
- * The server validates everything again on save; this only checks shape.
+ * Parse an exported file, to preview it. Accepts { version, synonyms } or
+ * bare synonyms. The server parses and validates it again on import
+ * (Build\Rules_Export); this only checks the shape.
+ *
+ * Files from before the dictionary moved to Search → Settings also have a
+ * dictionary. It isn't imported here; its terms come back as `ignoredTerms`
+ * so the page can show them, ready to paste into the Dictionary tab.
  *
  * @param {string} text File contents.
- * @return {Object|null} Synonyms, or null when the file isn't a rules file.
+ * @return {Object|null} { synonyms, ignoredTerms, file }: file is what to send. Null when it isn't a rules file.
  */
 export function parseImport( text ) {
 	let data;
@@ -77,15 +105,16 @@ export function parseImport( text ) {
 	} catch {
 		return null;
 	}
+	if ( ! data || typeof data !== 'object' || Array.isArray( data ) ) {
+		return null;
+	}
 
 	const synonyms =
-		data && typeof data === 'object' && data.synonyms
+		data.synonyms && typeof data.synonyms === 'object'
 			? data.synonyms
 			: data;
 
 	if (
-		! synonyms ||
-		typeof synonyms !== 'object' ||
 		Array.isArray( synonyms ) ||
 		( synonyms.two_way !== undefined &&
 			! Array.isArray( synonyms.two_way ) ) ||
@@ -97,8 +126,14 @@ export function parseImport( text ) {
 	}
 
 	return {
-		two_way: synonyms.two_way || [],
-		one_way: synonyms.one_way || [],
+		synonyms: {
+			two_way: synonyms.two_way || [],
+			one_way: synonyms.one_way || [],
+		},
+		ignoredTerms: Array.isArray( data.dictionary )
+			? data.dictionary.filter( ( t ) => typeof t === 'string' )
+			: [],
+		file: data,
 	};
 }
 

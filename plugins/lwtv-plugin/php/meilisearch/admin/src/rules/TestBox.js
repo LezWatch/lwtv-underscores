@@ -35,7 +35,7 @@ export default function TestBox( { restPath } ) {
 
 	return (
 		<form className="lwtv-rules__test" onSubmit={ run }>
-			<h3>{ __( 'Test a search', 'lwtv-underscores' ) }</h3>
+			<h2>{ __( 'Test a search', 'lwtv-underscores' ) }</h2>
 			<p>
 				{ __(
 					'Searches the saved, applied list.',
