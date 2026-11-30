@@ -87,12 +87,14 @@ class ServiceReportTest extends TestCase {
 					'name'     => 'Netflix',
 					'reason'   => 'automatic',
 					'reseller' => false,
+					'stale'    => false,
 				),
 				array(
 					'id'       => 1796,
 					'name'     => 'Netflix Standard with Ads',
 					'reason'   => 'ad_tier',
 					'reseller' => false,
+					'stale'    => false,
 				),
 			),
 			$row['providers']
@@ -116,6 +118,8 @@ class ServiceReportTest extends TestCase {
 		$this->assertSame( 42, $row['term_id'] );
 		$this->assertSame( array(), $row['flags'] );
 		$this->assertSame( 'override', $row['providers'][0]['reason'] );
+		$this->assertFalse( $row['providers'][0]['stale'] );
+		$this->assertSame( 0, $report['totals']['stale'] );
 	}
 
 	public function test_reseller_marked(): void {
@@ -264,6 +268,7 @@ class ServiceReportTest extends TestCase {
 				'providers'  => 0,
 				'regions'    => 0,
 				'unassigned' => 0,
+				'stale'      => 0,
 			),
 			$report['totals']
 		);
@@ -314,8 +319,58 @@ class ServiceReportTest extends TestCase {
 				'providers'  => 3,
 				'regions'    => 2,
 				'unassigned' => 0,
+				'stale'      => 0,
 			),
 			$report['totals']
 		);
+	}
+
+	public function test_override_added_after_cache_is_marked_stale(): void {
+		$report = Service_Report::build(
+			$this->payload( array( 1 => array( 'US' => $this->region( array( 'flatrate' => array( $this->provider( 15, 'Hulu' ) ) ) ) ) ) ),
+			array(
+				15 => array(
+					'slug' => 'hulu-tv',
+					'name' => 'Hulu TV',
+				),
+			),
+			array( 'hulu-tv' => 42 )
+		);
+
+		$row = $this->row( $report, 'hulu' );
+		$this->assertSame( 'override', $row['providers'][0]['reason'] );
+		$this->assertTrue( $row['providers'][0]['stale'] );
+		$this->assertNull( $row['term_id'] );
+		$this->assertSame( array( 'no_term' ), $row['flags'] );
+		$this->assertSame( 1, $report['totals']['stale'] );
+	}
+
+	public function test_override_removed_after_cache_is_marked_stale(): void {
+		$cached = array(
+			15 => array(
+				'slug' => 'hulu-tv',
+				'name' => 'Hulu TV',
+			),
+		);
+		$report = Service_Report::build(
+			$this->payload( array( 1 => array( 'US' => $this->region( array( 'flatrate' => array( $this->provider( 15, 'Hulu' ) ) ) ) ) ), $cached ),
+			array(),
+			array()
+		);
+
+		$row = $this->row( $report, 'hulu-tv' );
+		$this->assertSame( 'automatic', $row['providers'][0]['reason'] );
+		$this->assertTrue( $row['providers'][0]['stale'] );
+		$this->assertSame( 1, $report['totals']['stale'] );
+	}
+
+	public function test_term_link_needs_an_override_the_app_has(): void {
+		$report = Service_Report::build(
+			$this->payload( array( 1 => array( 'US' => $this->region( array( 'flatrate' => array( $this->provider( 8, 'Netflix' ) ) ) ) ) ) ),
+			array(),
+			array( 'netflix' => 42 )
+		);
+
+		$this->assertNull( $this->row( $report, 'netflix' )['term_id'] );
 	}
 }

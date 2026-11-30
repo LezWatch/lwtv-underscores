@@ -21,6 +21,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php else : ?>
 		<p><?php echo esc_html( (string) $view['summary'] ); ?></p>
 
+		<?php if ( '' !== $view['stale'] ) : ?>
+			<div class="notice notice-warning inline"><p><?php echo esc_html( (string) $view['stale'] ); ?></p></div>
+		<?php endif; ?>
+
 		<p><?php esc_html_e( 'What the companion app shows for where to watch. To fix a grouping, list the TMDB provider IDs on the Ways to Watch term for that service.', 'lwtv-underscores' ); ?></p>
 
 		<ul class="subsubsub">

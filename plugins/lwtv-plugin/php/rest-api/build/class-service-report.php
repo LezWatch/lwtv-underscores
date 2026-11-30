@@ -37,7 +37,7 @@ class Service_Report {
 	 * @param array<int, array{slug: string, name: string}> $overrides      Provider id => the service an editor assigned.
 	 * @param array<string, int>                            $override_terms Service slug => the term that claims it.
 	 *
-	 * @return array{generated_at: string, totals: array{services: int, providers: int, regions: int, unassigned: int}, rows: list<array{slug: string, name: string, shows: int, regions: int, term_id: ?int, flags: list<string>, providers: list<array{id: int, name: string, reason: string, reseller: bool}>}>}
+	 * @return array{generated_at: string, totals: array{services: int, providers: int, regions: int, unassigned: int, stale: int}, rows: list<array{slug: string, name: string, shows: int, regions: int, term_id: ?int, flags: list<string>, providers: list<array{id: int, name: string, reason: string, reseller: bool, stale: bool}>}>}
 	 */
 	public static function build( array $payload, array $overrides, array $override_terms ): array {
 		$services  = self::dict( $payload['services'] ?? null );
@@ -47,13 +47,23 @@ class Service_Report {
 
 		$names = array();
 		foreach ( $providers as $id => $provider ) {
-			$names[ (int) $id ] = array( 'name' => (string) ( is_array( $provider ) ? ( $provider['name'] ?? '' ) : '' ) );
+			$names[ (int) $id ] = array(
+				'name' => (string) ( is_array( $provider ) ? ( $provider['name'] ?? '' ) : '' ),
+				'logo' => '',
+			);
 		}
 		$reasons = Service_Map::reasons( $names, $overrides );
 
-		// Service slug => provider rows, and the count of providers with no service.
+		// The same providers grouped with today's term overrides. Where that
+		// differs from the payload, a term changed after the app's cache was
+		// built (meta written without a term save doesn't flush it).
+		$live = Service_Map::build( $names, $overrides )['providers'];
+
+		// Service slug => provider rows, and the counts of providers with no
+		// service and of providers whose grouping the app hasn't picked up yet.
 		$by_service = array();
 		$unassigned = 0;
+		$stale      = 0;
 		foreach ( $names as $id => $name ) {
 			$slug = is_array( $providers[ $id ] ?? null ) ? ( $providers[ $id ]['service'] ?? null ) : null;
 
@@ -62,11 +72,17 @@ class Service_Report {
 				continue;
 			}
 
+			$is_stale = ( $live[ $id ]['service'] ?? null ) !== $slug;
+			if ( $is_stale ) {
+				++$stale;
+			}
+
 			$by_service[ $slug ][] = array(
 				'id'       => $id,
 				'name'     => $name['name'],
 				'reason'   => $reasons[ $id ],
 				'reseller' => 1 === preg_match( Tmdb_Providers::RESELLER_PATTERN, $name['name'] ),
+				'stale'    => $is_stale,
 			);
 		}
 
@@ -81,9 +97,16 @@ class Service_Report {
 
 		$rows = array();
 		foreach ( $services as $slug => $service ) {
-			$slug    = (string) $slug;
-			$name    = (string) ( is_array( $service ) ? ( $service['name'] ?? '' ) : '' );
-			$term_id = isset( $override_terms[ $slug ] ) ? (int) $override_terms[ $slug ] : null;
+			$slug  = (string) $slug;
+			$name  = (string) ( is_array( $service ) ? ( $service['name'] ?? '' ) : '' );
+			$items = $by_service[ $slug ] ?? array();
+
+			// Link the term only when the app already has its override, so the
+			// link always opens the term behind what the app shows.
+			$term_id = null;
+			if ( isset( $override_terms[ $slug ] ) && self::has_live_override( $items ) ) {
+				$term_id = (int) $override_terms[ $slug ];
+			}
 
 			$rows[] = array(
 				'slug'      => $slug,
@@ -92,7 +115,7 @@ class Service_Report {
 				'regions'   => $region_counts[ $slug ] ?? 0,
 				'term_id'   => $term_id,
 				'flags'     => self::flags( $slug, $name, $term_id ),
-				'providers' => $by_service[ $slug ] ?? array(),
+				'providers' => $items,
 			);
 		}
 
@@ -112,9 +135,27 @@ class Service_Report {
 				'providers'  => count( $names ),
 				'regions'    => count( $regions ),
 				'unassigned' => $unassigned,
+				'stale'      => $stale,
 			),
 			'rows'         => $rows,
 		);
+	}
+
+	/**
+	 * Whether any provider in a row is an editor override the app already reflects.
+	 *
+	 * @param list<array{id: int, name: string, reason: string, reseller: bool, stale: bool}> $items Provider rows.
+	 *
+	 * @return bool
+	 */
+	private static function has_live_override( array $items ): bool {
+		foreach ( $items as $item ) {
+			if ( Service_Map::REASON_OVERRIDE === $item['reason'] && ! $item['stale'] ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

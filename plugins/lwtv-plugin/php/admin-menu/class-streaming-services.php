@@ -49,8 +49,9 @@ class Streaming_Services {
 	/**
 	 * Page content.
 	 *
-	 * Decoding the availability JSON costs about 90 MB, which is fine here and
-	 * nowhere else: never call this outside the admin page.
+	 * Decoding the availability JSON adds about 67 MB, and on a cold cache the
+	 * build adds about 131 MB first. That's fine here and nowhere else: never
+	 * call this outside the admin page.
 	 *
 	 * @return void
 	 */
@@ -76,13 +77,14 @@ class Streaming_Services {
 	/**
 	 * Everything the template prints, already labelled and linked.
 	 *
-	 * @param array{generated_at: string, totals: array{services: int, providers: int, regions: int, unassigned: int}, rows: list<array{slug: string, name: string, shows: int, regions: int, term_id: ?int, flags: list<string>, providers: list<array{id: int, name: string, reason: string, reseller: bool}>}>} $report Service_Report::build() output.
+	 * @param array{generated_at: string, totals: array{services: int, providers: int, regions: int, unassigned: int, stale: int}, rows: list<array{slug: string, name: string, shows: int, regions: int, term_id: ?int, flags: list<string>, providers: list<array{id: int, name: string, reason: string, reseller: bool, stale: bool}>}>} $report Service_Report::build() output.
 	 *
 	 * @return array<string, mixed>
 	 */
 	private function view( array $report ): array {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view filter.
-		$flagged_only = 1 === absint( wp_unslash( $_GET[ self::FILTER_ARG ] ?? 0 ) );
+		$filter       = $_GET[ self::FILTER_ARG ] ?? 0;
+		$flagged_only = is_scalar( $filter ) && 1 === absint( wp_unslash( $filter ) );
 
 		$all     = array();
 		$flagged = array();
@@ -117,8 +119,23 @@ class Streaming_Services {
 
 		$base = admin_url( 'admin.php?page=' . self::SLUG );
 
+		$stale = '';
+		if ( $totals['stale'] > 0 ) {
+			$stale = sprintf(
+				/* translators: %s: number of providers */
+				_n(
+					'%s provider is grouped differently by the Ways to Watch terms than in the app’s cached data. The app catches up when its cache rebuilds: the next time a Ways to Watch term is saved, or within a day.',
+					'%s providers are grouped differently by the Ways to Watch terms than in the app’s cached data. The app catches up when its cache rebuilds: the next time a Ways to Watch term is saved, or within a day.',
+					$totals['stale'],
+					'lwtv-underscores'
+				),
+				number_format_i18n( $totals['stale'] )
+			);
+		}
+
 		return array(
 			'summary'      => $summary,
+			'stale'        => $stale,
 			'flagged_only' => $flagged_only,
 			'rows'         => $flagged_only ? $flagged : $all,
 			'filters'      => array(
@@ -159,7 +176,7 @@ class Streaming_Services {
 	/**
 	 * One table row, labelled and linked.
 	 *
-	 * @param array{slug: string, name: string, shows: int, regions: int, term_id: ?int, flags: list<string>, providers: list<array{id: int, name: string, reason: string, reseller: bool}>} $row Report row.
+	 * @param array{slug: string, name: string, shows: int, regions: int, term_id: ?int, flags: list<string>, providers: list<array{id: int, name: string, reason: string, reseller: bool, stale: bool}>} $row Report row.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -181,6 +198,9 @@ class Streaming_Services {
 			$how = $reasons[ $provider['reason'] ] ?? $provider['reason'];
 			if ( $provider['reseller'] ) {
 				$how .= ', ' . __( 'reseller', 'lwtv-underscores' );
+			}
+			if ( $provider['stale'] ) {
+				$how .= ' ' . __( '(not in the app yet)', 'lwtv-underscores' );
 			}
 
 			$providers[] = sprintf( '%1$s (%2$d) — %3$s', $provider['name'], $provider['id'], $how );

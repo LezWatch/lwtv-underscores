@@ -124,6 +124,8 @@ The page is read-only. Fixes happen on the term's **TMDB provider IDs** field ([
 | name collision | Two groups slugged alike; this one got the `-<id>` suffix |
 | no term | No Ways to Watch term claims it. This is normal for an automatic service, so **Flagged** ignores it |
 
+**When the terms and the app's cache disagree.** The grouping reasons come from today's term meta, but the payload can be up to a day old. Term meta written without a term save (for example `wp term meta update`) doesn't flush the cache. So `Service_Report` regroups the payload's providers with today's overrides through `Service_Map::build()`. Any provider whose service differs from the payload is marked **(not in the app yet)**, and the page shows a notice with the count. A term link only appears when the app already has that term's override.
+
 **Memory.** Decoding the availability JSON costs about 67 MB on top of the page (measured on lwtv.local, 471 providers in 139 regions). On a cold cache the page first pays the build, about 131 MB, before the decode. That's fine for an admin page under `WP_MAX_MEMORY_LIMIT`, but never decode this payload on the front end or in a loop.
 
 `App_JSON` registers its hooks in `register()`, called once by the `Rest_API` component, so the page can make its own instance without hooking anything twice.
