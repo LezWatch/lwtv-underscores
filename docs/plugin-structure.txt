@@ -136,7 +136,11 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   ├── class-api-usage-report.php - Pure: aggregates parsed usage rows into the admin page's tables, with status buckets and error rates
     │   │   ├── class-health-report.php - Pure: turns validation-check counts into the Data Health widget's severity tiers
     │   │   └── class-site-pulse.php - Pure transforms behind the Site Pulse dashboard widget
-    │   └── class-api-usage.php - LezWatch.TV > API Usage admin page: who calls lwtv/v1, what they call, and what's broken (see docs/operations/api-usage.md)
+    │   ├── class-api-usage.php - LezWatch.TV > API Usage admin page: who calls lwtv/v1, what they call, and what's broken (see docs/operations/api-usage.md)
+    │   ├── class-pwa-menu.php - Top-level PWA Management admin menu for the companion app's screens; opens Streaming Services
+    │   ├── class-streaming-services.php - PWA Management > Streaming Services: read-only list of the services the app sees, their TMDB providers and how each was grouped, with Ways to Watch term links (see docs/architecture/app-api.md#streaming-services-page)
+    │   └── templates/ - Markup-only admin page templates
+    │       └── streaming-services.php - Streaming Services page markup and escaping
     ├── blocks/ - Gutenberg blocks
     │   ├── class-serverside.php - Server-side Renders: Run PHP code in JS blocks
     │   ├── package.json - npm workspace for the block build
@@ -370,9 +374,16 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── templates/
     │   │   └── export-json.php - uses var query data to determine what to show.
     │   ├── class-actor-name-check.php - Private REST route for the actor dupe-check block: candidate matches and a tier, never a verdict
-    │   └── build/ - Pure payload shapes, no WordPress calls
-    │       ├── class-death-years.php - The documented `/stats/years/` shape, built from death-year rows
-    │       └── class-export-rows.php - Formatting for the `/export/full/characters/` rows
+    │   ├── build/ - Pure payload shapes, no WordPress calls
+    │   │   ├── class-death-years.php - The documented `/stats/years/` shape, built from death-year rows
+    │   │   ├── class-export-rows.php - Formatting for the `/export/full/characters/` rows
+    │   │   ├── class-app-availability.php - Pure: the `/app/availability` body (provider ids per show and region, plus provider, service and region dictionaries)
+    │   │   ├── class-app-catalogue.php - Pure: the `/app/catalogue` body (show records sorted by id, used-terms-only dictionaries)
+    │   │   ├── class-app-envelope.php - Pure: the app envelope (`schema_version`, `generated_at`, `data_version`) and plain-text helpers
+    │   │   ├── class-app-show-record.php - Pure: one catalogue show record in contract field order
+    │   │   ├── class-service-map.php - Pure: groups TMDB providers into services (override, ad-tier fold, service key) and says how each was grouped
+    │   │   └── class-service-report.php - Pure: rows for the Streaming Services admin page, read from the decoded availability payload
+    │   └── class-app-json.php - `lwtv/v2/app/catalogue` and `/availability` routes for the companion app: queries, cached JSON, invalidation and raw serving (see docs/architecture/app-api.md)
     ├── statistics/ - Statistics and graphs (build → format → templates)
     │   ├── class-csv-download.php - Intercepts `?download=csv` on template_redirect and streams a whitelisted view's chart data as CSV, reading only through the cached builders
     │   ├── class-gutenberg-ssr.php - Server-side renderer for the `[statistics page=…]` shortcode/block
@@ -616,7 +627,8 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │       │   ├── StatusTab.js - Status tab: server, keys and the index table, with Apply settings / Reindex / Set up / Cancel jobs and their progress
     │   │       │   ├── style.scss - Settings screen styles (status table stacks on phones)
     │   │       │   ├── TypoBlock.js - One index's typo form: Save and apply, Reset to defaults, the applied message and a test search
-    │   │       │   └── TypoTab.js - Typo tolerance tab: index tablist, loads on first view, polls while an apply runs, warns on unsaved edits
+    │   │       │   ├── TypoTab.js - Typo tolerance tab: index tablist, loads on first view, polls while an apply runs, warns on unsaved edits
+    │   │       │   └── WordChips.js - Word list as removable chips (Enter or comma adds, Backspace removes the last); reports the whole list through onChange
     │   │       └── shared/ - Pieces every Search screen uses
     │   │           ├── style.scss - Shared styles: tabs
     │   │           ├── Tabs.js - Accessible tabs (WAI-ARIA tablist, arrow keys), controlled so a screen can switch tabs before moving focus; panels stay mounted

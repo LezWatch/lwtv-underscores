@@ -225,4 +225,58 @@ class ServiceMapTest extends TestCase {
 		$this->assertSame( 'max', $map['providers'][1899]['service'] );
 		$this->assertSame( array( 'max' => array( 'name' => 'Max' ) ), $map['services'] );
 	}
+
+	public function test_reasons_name_how_each_provider_was_grouped(): void {
+		$reasons = Service_Map::reasons(
+			array(
+				8    => $this->provider( 'Netflix' ),
+				1796 => $this->provider( 'Netflix Standard with Ads' ),
+				10   => $this->provider( 'AMC+ Amazon Channel' ),
+				30   => $this->provider( 'AMC+' ),
+				99   => $this->provider( 'Hulu' ),
+			),
+			array(
+				99 => array(
+					'slug' => 'hulu',
+					'name' => 'Hulu',
+				),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				8    => Service_Map::REASON_AUTOMATIC,
+				10   => Service_Map::REASON_AUTOMATIC,
+				30   => Service_Map::REASON_AUTOMATIC,
+				99   => Service_Map::REASON_OVERRIDE,
+				1796 => Service_Map::REASON_AD_TIER,
+			),
+			$reasons
+		);
+		$this->assertSame( array( 'override', 'ad_tier', 'automatic' ), array( Service_Map::REASON_OVERRIDE, Service_Map::REASON_AD_TIER, Service_Map::REASON_AUTOMATIC ) );
+	}
+
+	public function test_override_beats_ad_tier_fold(): void {
+		$reasons = Service_Map::reasons(
+			array(
+				8    => $this->provider( 'Netflix' ),
+				1796 => $this->provider( 'Netflix Standard with Ads' ),
+			),
+			array(
+				1796 => array(
+					'slug' => 'netflix-ads',
+					'name' => 'Netflix Ads',
+				),
+			)
+		);
+
+		$this->assertSame( 'override', $reasons[1796] );
+		$this->assertSame( 'automatic', $reasons[8] );
+	}
+
+	public function test_reasons_accept_name_only_providers(): void {
+		$reasons = Service_Map::reasons( array( 5 => array( 'name' => 'Max' ) ), array() );
+
+		$this->assertSame( array( 5 => 'automatic' ), $reasons );
+	}
 }

@@ -28,6 +28,7 @@ Conventions the builders enforce: missing values are `null` (never `""`, `0` or 
 | `App_Catalogue` | Records sorted by id, similar ids that point at no catalogue show dropped, and the used-terms-only dictionaries |
 | `Service_Map` | Provider-to-service grouping (see [Grouping](#grouping-providers-into-services)) |
 | `App_Availability` | Stored provider meta compacted into ids, with provider, service and region dictionaries; empty types, regions and shows left out; ranks each region's services by streamable shows (`flatrate`, `free`, `ads` only) |
+| `Service_Report` | Rows for the [Streaming Services page](#streaming-services-page), read from the decoded availability payload |
 
 Each region's `services` list is uncapped: every service with at least one streamable show there, ranked by LWTV show count. The app truncates it for its A1 grid.
 
@@ -103,11 +104,36 @@ Open the term for the service in **Watch URLs** (`lez_watch_urls`) and put every
 
 **Caveat.** The override slug comes from the term's name. If that slug differs from the slug a provider group would get automatically, the service can split: the listed ids move to the override service while an unlisted sibling stays in the automatic one. List all of the service's provider ids on the one term to avoid this.
 
+## Streaming Services page
+
+**PWA Management → Streaming Services** (labelled **PWA Mgmt.** in the sidebar; `admin.php?page=lwtv_pwa_services`, `manage_categories`, so editors and up) shows what the app shows for where to watch. For each service it lists:
+
+- the TMDB providers grouped into it, with their ids;
+- how each provider got there: editor override, ad tier or automatic, marked "reseller" for a reseller channel;
+- how many LWTV shows it carries (`flatrate`, `free` and `ads` only, any region) and in how many regions;
+- the Ways to Watch term that claims it, linked to that term's edit screen. With no term, a **find** link searches the term list by the service name.
+
+The page is read-only. Fixes happen on the term's **TMDB provider IDs** field ([Fixing a wrong grouping](#fixing-a-wrong-grouping)).
+
+**Where the data comes from.** The page reads the app's own cached availability JSON through `App_JSON::availability_json()`, the same method the route uses, so it shows exactly what the app downloads. A term save flushes that cache, so the page reflects a fix on its next load. `Rest_API\Build\Service_Report` (pure, unit-tested) turns the decoded payload, `service_overrides()` and `override_terms()` into rows. It asks `Service_Map::reasons()` how each provider was grouped. Neither changes the app's output.
+
+| Flag | Meaning |
+|---|---|
+| fallback slug | An automatic service whose name has nothing slug-able, so it's `service-<id>` |
+| term fallback slug | The same, for an override term: `service-term-<term id>` |
+| name collision | Two groups slugged alike; this one got the `-<id>` suffix |
+| no term | No Ways to Watch term claims it. This is normal for an automatic service, so **Flagged** ignores it |
+
+**When the terms and the app's cache disagree.** The grouping reasons come from today's term meta, but the payload can be up to a day old. Term meta written without a term save (for example `wp term meta update`) doesn't flush the cache. So `Service_Report` regroups the payload's providers with today's overrides through `Service_Map::build()`. Any provider whose service differs from the payload is marked **(not in the app yet)**, and the page shows a notice with the count. A term link only appears when the app already has that term's override.
+
+**Memory.** Decoding the availability JSON costs about 67 MB on top of the page (measured on lwtv.local, 471 providers in 139 regions). On a cold cache the page first pays the build, about 131 MB, before the decode. That's fine for an admin page under `WP_MAX_MEMORY_LIMIT`, but never decode this payload on the front end or in a loop.
+
+`App_JSON` registers its hooks in `register()`, called once by the `Rest_API` component, so the page can make its own instance without hooking anything twice.
+
 ## Deferred
 
 Not in 8.1.0:
 
-- The unmapped and suspect providers admin report (lwtv-underscores#755 comment). `Service_Map` output has the data it needs.
 - Characters per show (#755 item 4).
 - Viewer score and votes (#757); both fields are `null` until then.
 - Per-region availability files, only if the single availability file proves too large.

@@ -27,6 +27,13 @@ class Service_Map {
 	const AD_TIER = '/^(?:(?:standard|basic|essential|premium|ad[\s-]supported)\s+)?with\s+ads$/u';
 
 	/**
+	 * How a provider reached its service, as reasons() reports it.
+	 */
+	const REASON_OVERRIDE  = 'override';
+	const REASON_AD_TIER   = 'ad_tier';
+	const REASON_AUTOMATIC = 'automatic';
+
+	/**
 	 * Latin diacritics to ASCII. Fixed and locale-independent, so a service's
 	 * slug (the app's stable key) is the same on every server. Latin-1
 	 * Supplement and Latin Extended-A; anything else is dropped by slug().
@@ -279,6 +286,80 @@ class Service_Map {
 	}
 
 	/**
+	 * Which providers fold into a base provider as one of its ad tiers.
+	 *
+	 * An overridden provider never folds. When several bases match, the
+	 * longest base name wins.
+	 *
+	 * @param array<int, string>                            $spaced    Provider id => spaced name, ksorted.
+	 * @param array<int, array{slug: string, name: string}> $overrides Provider id => the service an editor assigned.
+	 *
+	 * @return array<int, int> Provider id => base provider id.
+	 */
+	private static function ad_tier_bases( array $spaced, array $overrides ): array {
+		$base_of = array();
+		foreach ( $spaced as $id => $name ) {
+			if ( isset( $overrides[ $id ] ) ) {
+				continue;
+			}
+
+			$best = 0;
+			foreach ( $spaced as $other => $other_name ) {
+				if ( $other === $id || '' === $other_name || ! str_starts_with( $name, $other_name . ' ' ) ) {
+					continue;
+				}
+
+				$remainder = substr( $name, strlen( $other_name ) + 1 );
+
+				if ( 1 === preg_match( self::AD_TIER, $remainder ) && ( 0 === $best || strlen( $other_name ) > strlen( $spaced[ $best ] ) ) ) {
+					$best = $other;
+				}
+			}
+
+			if ( $best > 0 ) {
+				$base_of[ $id ] = $best;
+			}
+		}
+
+		return $base_of;
+	}
+
+	/**
+	 * How each provider reached its service: an editor override, an ad-tier
+	 * fold into its base provider, or the automatic grouping.
+	 *
+	 * Uses the same precedence as build(), which it does not change.
+	 *
+	 * @param array<int, array{name: string}>               $providers Provider id => at least its name.
+	 * @param array<int, array{slug: string, name: string}> $overrides Provider id => the service an editor assigned.
+	 *
+	 * @return array<int, string> Provider id => a REASON_* constant, ksorted.
+	 */
+	public static function reasons( array $providers, array $overrides ): array {
+		ksort( $providers );
+
+		$spaced = array();
+		foreach ( $providers as $id => $provider ) {
+			$spaced[ $id ] = Tmdb_Providers::spaced_name( (string) $provider['name'] );
+		}
+
+		$base_of = self::ad_tier_bases( $spaced, $overrides );
+
+		$reasons = array();
+		foreach ( $providers as $id => $unused ) {
+			if ( isset( $overrides[ $id ] ) ) {
+				$reasons[ $id ] = self::REASON_OVERRIDE;
+			} elseif ( isset( $base_of[ $id ] ) ) {
+				$reasons[ $id ] = self::REASON_AD_TIER;
+			} else {
+				$reasons[ $id ] = self::REASON_AUTOMATIC;
+			}
+		}
+
+		return $reasons;
+	}
+
+	/**
 	 * Map every provider to a service.
 	 *
 	 * @param array<int, array{name: string, logo: string}>  $providers Provider id => name and stored logo path.
@@ -296,29 +377,7 @@ class Service_Map {
 		}
 
 		// Ad-tier folds: provider id => the base provider id it folds into.
-		$base_of = array();
-		foreach ( $providers as $id => $provider ) {
-			if ( isset( $overrides[ $id ] ) ) {
-				continue;
-			}
-
-			$best = 0;
-			foreach ( $providers as $other => $unused ) {
-				if ( $other === $id || '' === $spaced[ $other ] || ! str_starts_with( $spaced[ $id ], $spaced[ $other ] . ' ' ) ) {
-					continue;
-				}
-
-				$remainder = substr( $spaced[ $id ], strlen( $spaced[ $other ] ) + 1 );
-
-				if ( 1 === preg_match( self::AD_TIER, $remainder ) && ( 0 === $best || strlen( $spaced[ $other ] ) > strlen( $spaced[ $best ] ) ) ) {
-					$best = $other;
-				}
-			}
-
-			if ( $best > 0 ) {
-				$base_of[ $id ] = $best;
-			}
-		}
+		$base_of = self::ad_tier_bases( $spaced, $overrides );
 
 		// Automatic groups for everything that is neither overridden nor folded.
 		$groups = array();

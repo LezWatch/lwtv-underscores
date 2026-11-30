@@ -350,5 +350,4 @@ heartbeat UUID on success or failure.
 ├── scoring/ - Show score, character score, and score calibration
 ├── statistics/ - Statistics data model, page build/layout, and presentation rules
 ├── testing.md - PHPUnit setup, what belongs in it, and the bootstrap shim policy
-├── servers/ - Server-side config and database notes: nginx security headers for cached pages (`nginx-security-headers.conf`) and SQL optimization for taxonomy character counts (`sql-optimization.md`)
-└── runbooks/ - Step-by-step procedures: Meilisearch setup and fixes, retiring SearchWP (index in `docs/README.md`)
+└── servers/ - Server-side config and database notes: nginx security headers for cached pages (`nginx-security-headers.conf`) and SQL optimization for taxonomy character counts (`sql-optimization.md`)
