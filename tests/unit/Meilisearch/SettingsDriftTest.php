@@ -122,4 +122,11 @@ class SettingsDriftTest extends TestCase {
 		$this->assertSame( array( 'stopWords' ), Settings_Drift::differs( $repo, array( 'stopWords' => 'from' ) ) );
 		$this->assertSame( array( 'stopWords' ), Settings_Drift::differs( $repo, array() ) );
 	}
+
+	public function test_pagination_drift_is_reported(): void {
+		$want = array( 'pagination' => array( 'maxTotalHits' => 10000 ) );
+
+		$this->assertSame( array( 'pagination' ), Settings_Drift::differs( $want, array( 'pagination' => array( 'maxTotalHits' => 1000 ) ) ) );
+		$this->assertSame( array(), Settings_Drift::differs( $want, array( 'pagination' => array( 'maxTotalHits' => 10000 ) ) ) );
+	}
 }

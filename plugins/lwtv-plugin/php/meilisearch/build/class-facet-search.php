@@ -9,7 +9,7 @@
  * FacetWP's other facets keep narrowing and "order by relevance" works.
  *
  * A response that isn't shaped as expected throws, and the caller falls
- * back to SearchWP.
+ * back to FacetWP's own WordPress search.
  *
  * @package LWTV
  */
@@ -23,9 +23,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Facet_Search {
 
 	/**
-	 * Most hits asked for: Meilisearch's default maxTotalHits.
+	 * The index types the archive keyword facets search.
 	 */
-	const LIMIT = 1000;
+	const TYPES = array( 'shows', 'characters', 'actors' );
+
+	/**
+	 * Most hits asked for. It covers the largest archive (characters, about
+	 * 7,400) with room to grow. Meilisearch stops at the index's
+	 * `pagination.maxTotalHits` (1000 by default), so Index_Defaults::fixed()
+	 * sets that to this on every type in TYPES. Raise both together by
+	 * changing this one value.
+	 */
+	const LIMIT = 10000;
 
 	/**
 	 * The /multi-search body for one keyword.

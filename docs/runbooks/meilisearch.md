@@ -251,7 +251,8 @@ The keyword boxes on the shows, characters and actors archives are FacetWP searc
 
 - **Who gets Meilisearch:** only the people `LWTV_MEILI_MODAL` covers. Everyone else keeps getting the matching SearchWP engine, so with `'editors'` it's safe to switch a facet on production and test while logged in.
 - **Every word must match.** "alex danvers" finds Alex Danvers, not every Alex. Words under 5 letters get no typo tolerance (a Meilisearch default), so "alx" won't find "alex".
-- **If Meilisearch is down,** the box uses SearchWP for that type (or WordPress search, once SearchWP is gone), and the failure is logged under the **meilisearch** debug topic.
+- **If Meilisearch is down,** the box uses FacetWP's own WordPress search (SearchWP's engine for that type only if SearchWP were active again), and the failure is logged under the **meilisearch** debug topic.
+- **Up to 10,000 matches.** The box asks for at most 10,000 hits, and each archive index has `pagination.maxTotalHits` 10,000 to match (Meilisearch's default is 1,000). If `wp lwtv meili status` says `Settings differ from the saved settings: pagination`, the server is still on the old limit: run `wp lwtv meili settings --type=<type>` (a settings update, not a reindex). Check: actors archive, search "mar", sort A–Z, the count should be the full number of matches, not 1,000.
 - **To switch back:** set the engine to "SearchWP – Characters" (and so on) again.
 
 ## Search settings

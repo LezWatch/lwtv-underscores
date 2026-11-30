@@ -40,7 +40,8 @@ class Index_Settings_Store {
 	/**
 	 * Everything about one index's settings, from a single read of the option.
 	 *
-	 * `settings` is the defaults with every valid override laid over them.
+	 * `settings` is the defaults with every valid override laid over them,
+	 * plus the fixed settings no admin can change (Index_Defaults::fixed()).
 	 * `stale` is limited to keys that are stored and valid.
 	 *
 	 * @param Index $index Index.
@@ -54,7 +55,7 @@ class Index_Settings_Store {
 		$read     = Index_Overrides::effective( $type, $stored, Index_Defaults::fields( $type ), $defaults );
 
 		return array(
-			'settings'   => Index_Overrides::merge( $defaults, $read['overrides'] ),
+			'settings'   => Index_Overrides::merge( $defaults, $read['overrides'] ) + Index_Defaults::fixed( $type ),
 			'overrides'  => $read['overrides'],
 			'customised' => Index_Overrides::customised( $defaults, $read['overrides'] ),
 			'stale'      => Index_Overrides::stale( $defaults, $read['stored'] ),
@@ -63,7 +64,7 @@ class Index_Settings_Store {
 	}
 
 	/**
-	 * The settings in effect: the defaults plus the saved overrides.
+	 * The settings in effect: the defaults plus the saved overrides and the fixed settings.
 	 *
 	 * @param Index $index Index.
 	 * @return array

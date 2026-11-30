@@ -184,6 +184,38 @@ class IndexDefaultsTest extends TestCase {
 		Index_Defaults::for( 'posts' );
 	}
 
+	/**
+	 * @return array<string, array{string}>
+	 */
+	public static function facet_types(): array {
+		return array(
+			'shows'      => array( 'shows' ),
+			'characters' => array( 'characters' ),
+			'actors'     => array( 'actors' ),
+		);
+	}
+
+	#[DataProvider( 'facet_types' )]
+	public function test_facet_indexes_allow_the_facet_limit( string $type ): void {
+		$this->assertSame( array( 'pagination' => array( 'maxTotalHits' => 10000 ) ), Index_Defaults::fixed( $type ) );
+	}
+
+	public function test_content_has_no_fixed_settings(): void {
+		$this->assertSame( array(), Index_Defaults::fixed( 'content' ) );
+	}
+
+	public function test_fixed_settings_are_never_editable(): void {
+		foreach ( Index_Defaults::TYPES as $type ) {
+			$this->assertSame( array(), array_intersect( array_keys( Index_Defaults::fixed( $type ) ), Index_Defaults::EDITABLE ), $type );
+			$this->assertSame( array(), array_intersect_key( Index_Defaults::fixed( $type ), Index_Defaults::for( $type ) ), $type );
+		}
+	}
+
+	public function test_fixed_rejects_unknown_type(): void {
+		$this->expectException( \InvalidArgumentException::class );
+		Index_Defaults::fixed( 'posts' );
+	}
+
 	public function test_starter_synonyms_match_the_8_0_1_json(): void {
 		$this->assertSame(
 			array(

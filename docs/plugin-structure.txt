@@ -562,7 +562,7 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   ├── class-search-params.php - Results page ?type= (known tab or null) and ?paged= (at least 1)
     │   │   ├── class-search-request.php - Results page /multi-search body: IDs only, 20 per page on the selected tab, 1 elsewhere; last-page retry
     │   │   ├── class-search-results.php - Reads the results page response: counts, strongest-match tab, IDs in order, page clamp; throws on a bad shape
-    │   │   ├── class-facet-search.php - Pure: the FacetWP keyword-facet query (every word required, IDs only) and limiting hits to the archive's posts in order
+    │   │   ├── class-facet-search.php - Pure: the FacetWP keyword-facet query (every word required, IDs only, up to LIMIT 10,000 hits) and limiting hits to the archive's posts in order
     │   │   ├── class-alt-names.php - Pure matcher for the search "also known as" line (results page, SearchWP live results), from a show's alternate-name rows and the search term
     │   │   ├── class-search-rules.php - Search Rules: normalize/validate synonyms (errors, stop-word warnings, limits), convert to Meilisearch's map, compare maps
     │   │   ├── class-index-job.php - Index Job: the pure state machine for Search Settings jobs (apply, setup, reindex): can_start, start, advance
@@ -571,7 +571,7 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   ├── class-job-checks.php - Job Checks: pure checks before a job says done (its own failed tasks) and the prune keep-set (spares posts published mid-job)
     │   │   ├── class-connection.php - Connection: pure URL/prefix defaults, checks and define → saved → default resolution
     │   │   ├── class-typo-tolerance.php - Typo Tolerance: pure per-index defaults, checks, Meilisearch payload and live comparison
-    │   │   ├── class-index-defaults.php - Index Defaults: pure per-index Meilisearch settings (searchable, ranking, filterable, sortable, stop words, displayed), replacing config/*.json
+    │   │   ├── class-index-defaults.php - Index Defaults: pure per-index Meilisearch settings (searchable, ranking, filterable, sortable, stop words, displayed), replacing config/*.json, plus fixed() settings no admin can change (pagination.maxTotalHits for the facet indexes)
     │   │   └── class-index-overrides.php - Index Overrides: pure checks for an admin's per-index settings (private fields never filterable, sortable or a tie-breaker; `id` stays filterable), merge over the defaults, fingerprints and stale flags
     │   ├── class-client.php - The only HTTP client for Meilisearch
     │   ├── class-compare-page.php - Admin "Search Compare" page (Characters / Shows / Actors / Content) and its SearchWP REST route

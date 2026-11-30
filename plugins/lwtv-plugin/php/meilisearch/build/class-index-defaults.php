@@ -7,6 +7,9 @@
  * all five editable keys, with an empty list where the type has none
  * (Meilisearch's own default), so a reset always reaches the server.
  *
+ * fixed() holds the settings the site needs that no admin can change, kept
+ * apart from the defaults so the Index settings tab never sees them.
+ *
  * @package LWTV
  */
 
@@ -91,6 +94,28 @@ class Index_Defaults {
 		}
 
 		throw new \InvalidArgumentException( 'Unknown index type.' );
+	}
+
+	/**
+	 * Settings an index always gets, outside the editable defaults.
+	 *
+	 * The archive keyword facets ask for up to Facet_Search::LIMIT hits, and
+	 * Meilisearch never returns more than `pagination.maxTotalHits`.
+	 *
+	 * @param string $type shows, characters, actors or content.
+	 * @return array<string, array<string, int>> Empty when the type has none.
+	 * @throws \InvalidArgumentException For an unknown type.
+	 */
+	public static function fixed( string $type ): array {
+		if ( ! in_array( $type, self::TYPES, true ) ) {
+			throw new \InvalidArgumentException( 'Unknown index type.' );
+		}
+
+		if ( ! in_array( $type, Facet_Search::TYPES, true ) ) {
+			return array();
+		}
+
+		return array( 'pagination' => array( 'maxTotalHits' => Facet_Search::LIMIT ) );
 	}
 
 	/**

@@ -21,8 +21,12 @@ class FacetSearchTest extends TestCase {
 		$this->assertSame( 'alex danvers', $query['q'] );
 		$this->assertSame( 'all', $query['matchingStrategy'] );
 		$this->assertSame( array( 'id' ), $query['attributesToRetrieve'] );
-		$this->assertSame( 1000, $query['limit'] );
-		$this->assertSame( 1000, json_decode( (string) json_encode( $body ), true )['queries'][0]['limit'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- pure test.
+		$this->assertSame( 10000, $query['limit'] );
+		$this->assertSame( 10000, json_decode( (string) json_encode( $body ), true )['queries'][0]['limit'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- pure test.
+	}
+
+	public function test_types_are_the_archive_indexes(): void {
+		$this->assertSame( array( 'shows', 'characters', 'actors' ), Facet_Search::TYPES );
 	}
 
 	public function test_ids_in_hit_order(): void {
