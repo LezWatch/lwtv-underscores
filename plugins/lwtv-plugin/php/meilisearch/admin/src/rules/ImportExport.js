@@ -1,12 +1,13 @@
 /**
- * Export the saved list as JSON, and import one through the same save.
+ * Export the saved synonyms as JSON, and import a file through the same save.
+ * An older file's dictionary isn't imported: the preview lists its terms,
+ * ready to paste into Search → Settings → Dictionary.
  */
 import { Button, Modal, Notice } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
-import { REPROCESS } from './Dictionary';
-import { parseImport } from './rules';
+import { DICTIONARY_URL, ignoredText, parseImport } from './rules';
 
 export default function ImportExport( { exportFile, busy, onImport } ) {
 	const input = useRef();
@@ -52,7 +53,7 @@ export default function ImportExport( { exportFile, busy, onImport } ) {
 
 	return (
 		<div className="lwtv-rules__import-export">
-			<h3>{ __( 'Export and import', 'lwtv-underscores' ) }</h3>
+			<h2>{ __( 'Export and import', 'lwtv-underscores' ) }</h2>
 			<div className="lwtv-rules__file">
 				<Button variant="secondary" onClick={ exportList }>
 					{ __( 'Export', 'lwtv-underscores' ) }
@@ -78,7 +79,7 @@ export default function ImportExport( { exportFile, busy, onImport } ) {
 			</div>
 			<p className="lwtv-rules__hint">
 				{ __(
-					'Export downloads the saved synonyms and dictionary as JSON. Import replaces them with a file’s, after you confirm.',
+					'Export downloads the saved synonyms as JSON. Import replaces them with a file’s, after you confirm.',
 					'lwtv-underscores'
 				) }
 			</p>
@@ -121,24 +122,26 @@ export default function ImportExport( { exportFile, busy, onImport } ) {
 							)
 						) }
 					</p>
-					<p>
-						{ null === pending.dictionary
-							? __(
-									'No dictionary in this file; the current dictionary is kept.',
-									'lwtv-underscores'
-								)
-							: sprintf(
-									/* translators: %d: number of dictionary terms. */
-									_n(
-										'%d dictionary term. This replaces the current dictionary.',
-										'%d dictionary terms. This replaces the current dictionary.',
-										pending.dictionary.length,
+					{ pending.ignoredTerms.length > 0 && (
+						<>
+							<p>
+								{ ignoredText( pending.ignoredTerms.length ) }
+							</p>
+							<p>
+								<code className="lwtv-rules__ignored">
+									{ pending.ignoredTerms.join( ', ' ) }
+								</code>
+							</p>
+							<p>
+								<a href={ DICTIONARY_URL }>
+									{ __(
+										'Open Search → Settings → Dictionary',
 										'lwtv-underscores'
-									),
-									pending.dictionary.length
-								) }
-					</p>
-					{ null !== pending.dictionary && <p>{ REPROCESS }</p> }
+									) }
+								</a>
+							</p>
+						</>
+					) }
 					<div className="lwtv-rules__modal-actions">
 						<Button
 							variant="tertiary"

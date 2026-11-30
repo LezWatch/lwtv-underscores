@@ -1,5 +1,5 @@
 /**
- * The Search Settings screen: Status (opens first), General (connection, switch, fallback), Typo tolerance, then Ranking & fields.
+ * The Search Settings screen: Status (opens first), General (connection, switch, fallback), Typo tolerance, Ranking & fields, then Dictionary.
  * The chosen tab is kept in the URL (&tab=), so a reload or a link opens it.
  */
 import apiFetch from '@wordpress/api-fetch';
@@ -9,6 +9,7 @@ import { __ } from '@wordpress/i18n';
 
 import Tabs from '../shared/Tabs';
 import useAnnounce, { LiveRegion } from '../shared/useAnnounce';
+import DictionaryTab from './DictionaryTab';
 import General from './General';
 import RankingTab from './RankingTab';
 import StatusTab from './StatusTab';
@@ -16,7 +17,7 @@ import TypoTab from './TypoTab';
 import { REST } from './config';
 import './style.scss';
 
-const TABS = [ 'status', 'general', 'typo', 'ranking' ];
+const TABS = [ 'status', 'general', 'typo', 'ranking', 'dictionary' ];
 
 /**
  * The tab named in the URL, or Status.
@@ -124,6 +125,16 @@ export default function SettingsApp() {
 						content: (
 							<RankingTab
 								active={ 'ranking' === tab }
+								say={ say }
+							/>
+						),
+					},
+					{
+						name: 'dictionary',
+						title: __( 'Dictionary', 'lwtv-underscores' ),
+						content: (
+							<DictionaryTab
+								active={ 'dictionary' === tab }
 								say={ say }
 							/>
 						),

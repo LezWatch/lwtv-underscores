@@ -12,9 +12,11 @@
  *       applied: { at: <unix>, indexes: { <type>: { status, task } } },
  *       applied_dictionary: { … the same, for the dictionary … } }
  *
- * The dictionary has its own applied block: its tasks reprocess each index
- * and can take minutes, so a quick synonyms save after it must not hide
- * the dictionary task (or its failure). Apply again writes both.
+ * The dictionary is edited on Search → Settings → Dictionary, which saves
+ * it with store_dictionary() and applies it through each index's Apply job
+ * (settings_payload() sends it). Its applied block is written only by
+ * `wp lwtv meili dictionary apply`; it's kept apart from the synonyms one
+ * because those tasks reprocess each index and can take minutes.
  *
  * Applying never blocks: each index gets one settings update (only the keys
  * asked for: saving synonyms doesn't resend the dictionary, which would
@@ -141,95 +143,55 @@ class Search_Rules_Store {
 	}
 
 	/**
-	 * Validate and save the dictionary, then apply it (only it).
+	 * Validate and save the dictionary, without applying it. Search →
+	 * Settings → Dictionary applies it through each index's Apply job.
 	 *
 	 * @param mixed $raw Raw list from the app.
-	 * @return array{ok: bool, errors: array, warnings: array, applied: array}
+	 * @return array{ok: bool, errors: array, warnings: array}
 	 */
-	public function save_dictionary( $raw ): array {
+	public function store_dictionary( $raw ): array {
 		$result = Dictionary::normalize( $raw );
 
-		if ( ! empty( $result['errors'] ) ) {
-			return array(
-				'ok'       => false,
-				'errors'   => $result['errors'],
-				'warnings' => $result['warnings'],
-				'applied'  => $this->get()['applied_dictionary'],
-			);
+		if ( empty( $result['errors'] ) ) {
+			$rules               = $this->get();
+			$rules['dictionary'] = $result['terms'];
+			update_option( self::OPTION, $rules, false );
 		}
 
-		$rules               = $this->get();
-		$rules['dictionary'] = $result['terms'];
-		update_option( self::OPTION, $rules, false );
-
 		return array(
-			'ok'       => true,
-			'errors'   => array(),
+			'ok'       => empty( $result['errors'] ),
+			'errors'   => $result['errors'],
 			'warnings' => $result['warnings'],
-			'applied'  => $this->apply( array( 'dictionary' ) ),
 		);
 	}
 
 	/**
-	 * Import an export file: both parts are validated, both or neither are
-	 * saved, and they're applied once. A file with no dictionary (an older
-	 * export) keeps the saved one.
+	 * Import a synonyms export: validated, saved and applied like a save.
+	 * A file from before the dictionary moved also has a dictionary; it
+	 * isn't imported, and `ignored` says how many terms it had.
 	 *
 	 * @param mixed $data The decoded file.
-	 * @return array{ok: bool, errors: array, dictionary_errors: array, warnings: array, dictionary_warnings: array, applied: array, applied_dictionary: array}
+	 * @return array{ok: bool, errors: array, warnings: array, applied: array, ignored: array<string, int>}
 	 */
 	public function import( $data ): array {
 		$file = Rules_Export::parse( $data );
 		if ( null === $file ) {
 			return array(
-				'ok'                  => false,
-				'errors'              => array(
+				'ok'       => false,
+				'errors'   => array(
 					array(
 						'kind'    => 'file',
 						'row'     => -1,
 						'message' => __( "That file isn't a search rules export.", 'lwtv-underscores' ),
 					),
 				),
-				'dictionary_errors'   => array(),
-				'warnings'            => array(),
-				'dictionary_warnings' => array(),
-				'applied'             => $this->get()['applied'],
-				'applied_dictionary'  => $this->get()['applied_dictionary'],
+				'warnings' => array(),
+				'applied'  => $this->get()['applied'],
+				'ignored'  => array(),
 			);
 		}
 
-		$synonyms   = Search_Rules::normalize( $file['synonyms'], $this->stop_words() );
-		$dictionary = Dictionary::normalize( $file['dictionary'] ?? $this->dictionary() );
-
-		if ( ! empty( $synonyms['errors'] ) || ! empty( $dictionary['errors'] ) ) {
-			return array(
-				'ok'                  => false,
-				'errors'              => $synonyms['errors'],
-				'dictionary_errors'   => $dictionary['errors'],
-				'warnings'            => $synonyms['warnings'],
-				'dictionary_warnings' => $dictionary['warnings'],
-				'applied'             => $this->get()['applied'],
-				'applied_dictionary'  => $this->get()['applied_dictionary'],
-			);
-		}
-
-		$rules               = $this->get();
-		$rules['synonyms']   = $synonyms['synonyms'];
-		$rules['dictionary'] = $dictionary['terms'];
-		update_option( self::OPTION, $rules, false );
-
-		$this->apply( null === $file['dictionary'] ? array( 'synonyms' ) : array( 'synonyms', 'dictionary' ) );
-		$now = $this->get();
-
-		return array(
-			'ok'                  => true,
-			'errors'              => array(),
-			'dictionary_errors'   => array(),
-			'warnings'            => $this->warnings(),
-			'dictionary_warnings' => $dictionary['warnings'],
-			'applied'             => $now['applied'],
-			'applied_dictionary'  => $now['applied_dictionary'],
-		);
+		return array( 'ignored' => $file['ignored'] ) + $this->save( $file['synonyms'] );
 	}
 
 	/**

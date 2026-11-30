@@ -6,12 +6,12 @@
  * global key, and the indexing key is scoped to this environment's indexes),
  * settings applies the default settings, reindex builds an index, and
  * sync re-syncs everything one post affects, and synonyms and dictionary
- * apply or show the Search Rules page's synonyms and dictionary. status, settings and reindex take
+ * apply or show the saved synonyms and dictionary. status, settings and reindex take
  * --type=characters|shows|actors|content|all (default characters). Every command names the
  * index and host before it touches anything.
  *
- * The synonyms and dictionary live in an option (edited on Search > Rules in
- * wp-admin), not in the defaults, so settings and reindex --fresh merge them
+ * The synonyms and dictionary live in an option (edited on Search > Rules and
+ * Search > Settings > Dictionary in wp-admin), not in the defaults, so settings and reindex --fresh merge them
  * in, and status checks them against the option.
  */
 
@@ -128,9 +128,9 @@ class WP_CLI_LWTV_Meili {
 
 			$live_dictionary = is_array( $live['dictionary'] ?? null ) ? $live['dictionary'] : array();
 			if ( Dictionary::same( $live_dictionary, $this->store->dictionary() ) ) {
-				\WP_CLI::success( 'Dictionary matches the Search Rules page.' );
+				\WP_CLI::success( 'Dictionary matches Search > Settings > Dictionary.' );
 			} else {
-				\WP_CLI::warning( 'Settings differ from the Search Rules page: dictionary. Run `wp lwtv meili dictionary apply`.' );
+				\WP_CLI::warning( 'Settings differ from Search > Settings > Dictionary. Run `wp lwtv meili dictionary apply`.' );
 			}
 		}
 	}
@@ -307,7 +307,7 @@ class WP_CLI_LWTV_Meili {
 	}
 
 	/**
-	 * Apply or show the Search Rules page's dictionary.
+	 * Apply or show the saved dictionary (Search > Settings > Dictionary).
 	 *
 	 * apply re-sends the saved dictionary to every index that exists and
 	 * waits for each. Meilisearch reprocesses each index when its dictionary

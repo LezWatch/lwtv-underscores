@@ -3,10 +3,14 @@
  * Name: Rules Export
  * Description: The Search Rules export file: its shape, and reading one back.
  *
- * Pure. The file is { version, synonyms, dictionary }. Reading only checks
- * the shape; Search_Rules::normalize() and Dictionary::normalize() validate
- * the contents on save. Older exports have no dictionary, and bare synonyms
+ * Pure. The file is { version, synonyms }. Reading only checks the shape;
+ * Search_Rules::normalize() validates the contents on save. Bare synonyms
  * ({ two_way, one_way }) are accepted too, as the import always has.
+ *
+ * Files exported before the dictionary moved to Search → Settings are
+ * { version, synonyms, dictionary }. Their synonyms import as usual; the
+ * dictionary isn't imported, and `ignored` says how many terms it had so
+ * the page can say so.
  *
  * @package LWTV
  */
@@ -24,15 +28,13 @@ class Rules_Export {
 	/**
 	 * The file to download.
 	 *
-	 * @param array    $synonyms   Saved synonyms { two_way, one_way }.
-	 * @param string[] $dictionary Saved dictionary.
-	 * @return array{version: int, synonyms: array, dictionary: string[]}
+	 * @param array $synonyms Saved synonyms { two_way, one_way }.
+	 * @return array{version: int, synonyms: array}
 	 */
-	public static function export( array $synonyms, array $dictionary ): array {
+	public static function export( array $synonyms ): array {
 		return array(
-			'version'    => self::VERSION,
-			'synonyms'   => $synonyms,
-			'dictionary' => array_values( $dictionary ),
+			'version'  => self::VERSION,
+			'synonyms' => $synonyms,
 		);
 	}
 
@@ -40,7 +42,7 @@ class Rules_Export {
 	 * Read a decoded file.
 	 *
 	 * @param mixed $data Decoded JSON.
-	 * @return array{synonyms: array{two_way: array, one_way: array}, dictionary: array|null}|null Null when it isn't a rules file; dictionary null when the file has none.
+	 * @return array{synonyms: array{two_way: array, one_way: array}, ignored: array<string, int>}|null Null when it isn't a rules file; ignored maps a part the file had but Rules doesn't import to its entry count.
 	 */
 	public static function parse( mixed $data ): ?array {
 		if ( ! is_array( $data ) || array_is_list( $data ) ) {
@@ -55,20 +57,19 @@ class Rules_Export {
 			return null;
 		}
 
-		$dictionary = null;
-		if ( array_key_exists( 'dictionary', $data ) ) {
-			if ( ! is_array( $data['dictionary'] ) || ! array_is_list( $data['dictionary'] ) ) {
-				return null;
-			}
-			$dictionary = $data['dictionary'];
+		// Only a dictionary that held terms is worth mentioning.
+		$ignored    = array();
+		$dictionary = $data['dictionary'] ?? null;
+		if ( is_array( $dictionary ) && array_is_list( $dictionary ) && ! empty( $dictionary ) ) {
+			$ignored['dictionary'] = count( $dictionary );
 		}
 
 		return array(
-			'synonyms'   => array(
+			'synonyms' => array(
 				'two_way' => $two_way ?? array(),
 				'one_way' => $one_way ?? array(),
 			),
-			'dictionary' => $dictionary,
+			'ignored'  => $ignored,
 		);
 	}
 }

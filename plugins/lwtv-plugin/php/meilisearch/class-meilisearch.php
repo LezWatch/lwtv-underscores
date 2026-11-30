@@ -56,6 +56,7 @@ class Meilisearch {
 		$jobs->register();
 		( new Search_Settings_Rest( $this->config, $this->client, $this->indexes, new Search_Settings_Store(), $store, $jobs, $typo, $index_settings ) )->register();
 		( new Typo_Rest( $this->indexes, $typo, $jobs ) )->register();
+		( new Dictionary_Rest( $this->indexes, $store, $jobs ) )->register();
 		( new Index_Settings_Rest( $this->indexes, $index_settings, $jobs ) )->register();
 
 		( new Compare_Page( $this->config, $this->indexes ) )->register();
