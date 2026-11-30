@@ -150,7 +150,7 @@ Do this once per index: characters, then shows, then actors (actors have extra s
 wp lwtv meili status --type=shows            # server up? right index? (expect an index_not_found warning)
 wp lwtv meili reindex --type=shows --dry-run # builds every document, sends nothing; count should match published shows
 wp lwtv meili reindex --type=shows --fresh   # creates the index, applies settings, sends everything
-wp lwtv meili status --type=shows            # document count, and "Settings match the repo file"
+wp lwtv meili status --type=shows            # document count, and "Settings match the defaults"
 ```
 
 Swap `--type=shows` for `--type=characters` (or leave it off: characters is the default) for the characters index, or `--type=content` for posts and pages. `--type=all` does every index.
@@ -267,7 +267,7 @@ wp-admin → **Search → Settings** (admins only).
 
 **Status tab.** The server, keys (set or not, never their values), and each index: whether it's set up, its documents, and whether its settings and synonyms match. The buttons per index:
 
-- **Apply settings** (when something differs): re-sends the repo settings and the synonyms. Takes a few seconds.
+- **Apply settings** (when something differs): re-sends the default settings and the synonyms. Takes a few seconds.
 - **Reindex**: the same repair as `wp lwtv meili reindex`, in the background, with progress ("500 of 930 sent"). Search keeps working while it runs.
 - **Set up** (when the index isn't set up here): creates it, applies its settings and fills it. Same as `wp lwtv meili reindex --type=<type> --fresh` on an index that doesn't exist.
 - **Cancel**: stops a running job after its current batch. What was already sent stays; run Reindex again later.
@@ -289,7 +289,7 @@ wp-admin → **Search → Rules** (admins only). One list applies to all four in
 
 **"not applied (…)"** means the search server didn't take the list. The list is saved anyway. Fix the server, then **Apply again** (or `wp lwtv meili synonyms apply`).
 
-**Starter list.** On an empty list the page offers **Load starter list** (`config/synonyms-starter.json`: the abbreviations and spellings found in testing). It loads into the editor unsaved, so review it, then save.
+**Starter list.** On an empty list the page offers **Load starter list** (built into the plugin: the abbreviations and spellings found in testing). It loads into the editor unsaved, so review it, then save.
 
 **Staging → production.** On staging: **Export** downloads `lwtv-search-rules-<host>-<date>.json` (just the list: no status, no keys). On production: **Import a file**, check the counts in the dialog ("This replaces the current list"), then **Replace and save**. It goes through the same checks as a normal save.
 
@@ -300,7 +300,7 @@ wp lwtv meili synonyms show    # the saved list, as JSON
 wp lwtv meili synonyms apply   # re-send it to every index and wait (after a restore, or if status reports drift)
 ```
 
-`wp lwtv meili settings` and `reindex --fresh` keep the synonyms: they send the repo file plus the saved list.
+`wp lwtv meili settings` and `reindex --fresh` keep the synonyms: they send the defaults plus the saved list.
 
 ## When something's wrong
 
@@ -321,7 +321,7 @@ Start with `wp lwtv meili status`. It answers most of the questions below.
 | A job says `Task … failed: …` | Meilisearch rejected one of the job's batches (the message is Meilisearch's own) | Fix what it names, then Reindex again. `wp lwtv meili reindex --type=<type>` stops on the same error. |
 | `A reindex job is running on …` from the CLI | A Search → Settings job holds that index | Cancel it on the Status tab, or wait for it to finish. |
 | A synonym doesn't work | The index didn't take the list (status says `Settings differ from the Search Rules page: synonyms`), or a word in it is a stop word | `wp lwtv meili synonyms apply`; if it still doesn't work, check the page for a stop-word warning on that row. Synonyms only match words in the index's searchable fields (shows: names, alternate names, characters, actors, years and nations, not genres or stations). |
-| `Settings differ from the repo file` | Someone changed `config/{type}.json` (for example after pulling a code update), or the server was reset | `wp lwtv meili settings --type=<type>` (the warning names the type). |
+| `Settings differ from the defaults` | The defaults changed (for example after pulling a code update), or the server was reset | `wp lwtv meili settings --type=<type>` (the warning names the type). |
 | An actor marked Hide All is still findable | Their sync failed (server down) and their status hasn't caught up | `wp lwtv meili reindex --type=actors`: it prunes every document it didn't build, Hide All actors included. |
 | `reindex` stops at "Stale-document cleanup" saying `id` isn't filterable | Settings are older than the code | `wp lwtv meili settings --type=<type>`, then `reindex` again. |
 | A post's new tag or category name isn't searchable | Renaming a term doesn't re-sync the posts that carry it | `wp lwtv meili reindex --type=content` (about 5 seconds). |

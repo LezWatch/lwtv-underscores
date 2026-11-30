@@ -263,15 +263,10 @@ class Search_Rules_Rest {
 	/**
 	 * The bundled starter list, normalized.
 	 *
-	 * @return array|null
+	 * @return array
 	 */
-	private function starter(): ?array {
-		$json = file_get_contents( __DIR__ . '/config/synonyms-starter.json' );
-		if ( false === $json ) {
-			return null;
-		}
-
-		return Search_Rules::normalize( json_decode( $json, true ), array() )['synonyms'];
+	private function starter(): array {
+		return Search_Rules::normalize( Search_Rules::STARTER, array() )['synonyms'];
 	}
 
 	/**

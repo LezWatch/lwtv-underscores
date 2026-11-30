@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use LWTV\Meilisearch\Build\Index_Settings;
+use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Index_State;
 use LWTV\Meilisearch\Build\Search_Rules;
 
@@ -82,7 +82,7 @@ class Search_Rules_Store {
 	}
 
 	/**
-	 * Every index's stop words, from the repo settings files.
+	 * Every index's stop words, from the defaults.
 	 *
 	 * @return string[]
 	 */
@@ -90,7 +90,7 @@ class Search_Rules_Store {
 		$words = array();
 		foreach ( $this->indexes->all() as $index ) {
 			try {
-				$settings = Index_Settings::load( (string) file_get_contents( $index->settings_path() ) );
+				$settings = Index_Defaults::for( $index->type() );
 			} catch ( \InvalidArgumentException $e ) {
 				continue;
 			}

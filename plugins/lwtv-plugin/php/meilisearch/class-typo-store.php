@@ -12,7 +12,7 @@
 
 namespace LWTV\Meilisearch;
 
-use LWTV\Meilisearch\Build\Index_Settings;
+use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Typo_Tolerance;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,14 +25,14 @@ class Typo_Store {
 	const VERSION = 1;
 
 	/**
-	 * The index's searchable attributes, from its repo file.
+	 * The index's searchable attributes, from its defaults.
 	 *
 	 * @param Index $index Index.
-	 * @return string[] Empty when the repo file can't be read.
+	 * @return string[] Empty for an unknown index type.
 	 */
 	public function searchable( Index $index ): array {
 		try {
-			$settings = Index_Settings::load( (string) file_get_contents( $index->settings_path() ) );
+			$settings = Index_Defaults::for( $index->type() );
 		} catch ( \InvalidArgumentException $e ) {
 			return array();
 		}

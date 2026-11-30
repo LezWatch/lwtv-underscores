@@ -546,7 +546,7 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── build/ - Pure logic, no WordPress calls
     │   │   ├── class-change-filter.php - When a post change must update the index
     │   │   ├── class-character-document.php - A character's search document
-    │   │   ├── class-index-settings.php - Loads and validates config/*.json
+    │   │   ├── class-index-settings.php - Index Settings: primary key and the displayedAttributes cut for documents shown outside Meilisearch
     │   │   ├── class-index-state.php - Whether an index is set up (exists / missing / unknown) and how long to cache it
     │   │   ├── class-prune-filter.php - The filter reindex uses to delete documents no longer published
     │   │   ├── class-show-group.php - Normalizes raw ACF show-group repeater rows
@@ -567,10 +567,11 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   ├── class-search-rules.php - Search Rules: normalize/validate synonyms (errors, stop-word warnings, limits), convert to Meilisearch's map, compare maps
     │   │   ├── class-index-job.php - Index Job: the pure state machine for Search Settings jobs (apply, setup, reindex): can_start, start, advance
     │   │   ├── class-search-settings.php - Search Settings: pure read/validate of the switch and timeout, the effective switch (LWTV_MEILI_MODAL wins), and seeding the option from it
-    │   │   ├── class-settings-drift.php - Settings Drift: which repo settings an index doesn't match (shared by `wp lwtv meili status` and the Status tab; skips synonyms)
+    │   │   ├── class-settings-drift.php - Settings Drift: which default settings an index doesn't match (shared by `wp lwtv meili status` and the Status tab; skips synonyms)
     │   │   ├── class-job-checks.php - Job Checks: pure checks before a job says done (its own failed tasks) and the prune keep-set (spares posts published mid-job)
     │   │   ├── class-connection.php - Connection: pure URL/prefix defaults, checks and define → saved → default resolution
-    │   │   └── class-typo-tolerance.php - Typo Tolerance: pure per-index defaults, checks, Meilisearch payload and live comparison
+    │   │   ├── class-typo-tolerance.php - Typo Tolerance: pure per-index defaults, checks, Meilisearch payload and live comparison
+    │   │   └── class-index-defaults.php - Index Defaults: pure per-index Meilisearch settings (searchable, ranking, filterable, sortable, stop words, displayed), replacing config/*.json
     │   ├── class-client.php - The only HTTP client for Meilisearch
     │   ├── class-compare-page.php - Admin "Search Compare" page (Characters / Shows / Actors / Content) and its SearchWP REST route
     │   ├── class-config.php - Reads the LWTV_MEILI_* constants
@@ -579,12 +580,6 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── class-sync.php - Save/rename/delete/score hooks that queue index updates
     │   ├── assets/ - Search Compare page script (`compare.js`, plain JS, no build step)
     │   │   └── compare.js - Search Compare page script (plain JS, no build step)
-    │   ├── config/ - Versioned index settings (`characters.json`, `shows.json`, `actors.json`, `content.json`), applied by `wp lwtv meili settings`
-    │   │   ├── characters.json - Versioned characters index settings
-    │   │   ├── shows.json - Versioned shows index settings
-    │   │   ├── actors.json - Versioned actors index settings
-    │   │   ├── content.json - Versioned content (posts + pages) index settings
-    │   │   └── synonyms-starter.json - Starter synonyms list (the abbreviations and spellings found in testing), offered on an empty Search Rules page
     │   ├── abstract-index.php - One index: post type, documents, affected_by(), the queued task, cached state
     │   ├── class-admin-notice.php - Warns admins when an index isn't set up on this site
     │   ├── class-characters-index.php - Gathers character data for documents

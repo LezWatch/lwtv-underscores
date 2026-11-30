@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use LWTV\Meilisearch\Build\Index_Job;
-use LWTV\Meilisearch\Build\Index_Settings;
+use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Index_State;
 use LWTV\Meilisearch\Build\Search_Rules;
 use LWTV\Meilisearch\Build\Search_Settings;
@@ -349,10 +349,10 @@ class Search_Settings_Rest {
 					$live = $this->client->get_settings( $index->uid() );
 					if ( is_array( $live ) ) {
 						try {
-							$repo                  = Index_Settings::load( (string) file_get_contents( $index->settings_path() ) );
-							$row['settings_drift'] = Settings_Drift::differs( $repo, $live, $this->typo->payload( $index ) );
+							$defaults              = Index_Defaults::for( $index->type() );
+							$row['settings_drift'] = Settings_Drift::differs( $defaults, $live, $this->typo->payload( $index ) );
 						} catch ( \InvalidArgumentException $e ) {
-							$row['settings_drift'] = array( 'repo file' );
+							$row['settings_drift'] = array( 'defaults' );
 						}
 						$row['synonyms_match'] = Search_Rules::same( is_array( $live['synonyms'] ?? null ) ? $live['synonyms'] : array(), $map );
 					}

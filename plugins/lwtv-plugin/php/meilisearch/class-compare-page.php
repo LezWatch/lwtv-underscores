@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Index_Settings;
 
 class Compare_Page {
@@ -239,7 +240,7 @@ class Compare_Page {
 	 */
 	private function displayed( Index $index, array $documents ): array {
 		try {
-			$settings = Index_Settings::load( (string) file_get_contents( $index->settings_path() ) );
+			$settings = Index_Defaults::for( $index->type() );
 		} catch ( \InvalidArgumentException $e ) {
 			return array();
 		}

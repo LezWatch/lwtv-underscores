@@ -1,7 +1,7 @@
 <?php
 /**
  * Name: Settings Drift
- * Description: Which repo settings an index on the server doesn't match.
+ * Description: Which default settings an index on the server doesn't match.
  *
  * Pure. Shared by `wp lwtv meili status` and the Search Settings dashboard,
  * so both report the same drift. `synonyms` is skipped: it comes from the
@@ -19,20 +19,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Settings_Drift {
 
 	/**
-	 * Repo keys whose live value differs, in repo order, then
+	 * Default keys whose live value differs, in the defaults' order, then
 	 * 'typoTolerance' when a typo payload is given and the live one differs.
 	 *
 	 * Synonyms (the Rules page) and typo tolerance (the Typo tolerance tab)
-	 * aren't repo settings, so a repo `typoTolerance` key is ignored.
+	 * aren't part of the defaults, so a `typoTolerance` key in them is ignored.
 	 *
-	 * @param array      $repo The repo settings file, loaded.
+	 * @param array      $defaults The index's defaults (Index_Defaults::for()).
 	 * @param array      $live The index's settings from the server.
 	 * @param array|null $typo The expected typoTolerance (Typo_Tolerance::payload()); null to skip it.
 	 * @return string[]
 	 */
-	public static function differs( array $repo, array $live, ?array $typo = null ): array {
+	public static function differs( array $defaults, array $live, ?array $typo = null ): array {
 		$drift = array();
-		foreach ( $repo as $key => $value ) {
+		foreach ( $defaults as $key => $value ) {
 			if ( 'synonyms' !== $key && 'typoTolerance' !== $key && ( $live[ $key ] ?? null ) !== $value ) {
 				$drift[] = (string) $key;
 			}

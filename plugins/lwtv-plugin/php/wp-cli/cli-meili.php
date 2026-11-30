@@ -4,14 +4,14 @@
  *
  * status reads the server and each index (not its version: /version needs a
  * global key, and the indexing key is scoped to this environment's indexes),
- * settings applies the versioned settings files, reindex builds an index, and
+ * settings applies the default settings, reindex builds an index, and
  * sync re-syncs everything one post affects, and synonyms applies or shows the
  * Search Rules page's synonyms. status, settings and reindex take
  * --type=characters|shows|actors|content|all (default characters). Every command names the
  * index and host before it touches anything.
  *
  * The synonyms live in an option (edited on Search > Rules in wp-admin), not
- * in the repo files, so settings and reindex --fresh merge them in, and status
+ * in the defaults, so settings and reindex --fresh merge them in, and status
  * checks them against the option.
  */
 
@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WP_CLI' ) ) {
 	die();
 }
 
+use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Index_Settings;
 use LWTV\Meilisearch\Build\Index_State;
 use LWTV\Meilisearch\Build\Search_Rules;
@@ -54,7 +55,7 @@ class WP_CLI_LWTV_Meili {
 
 	/**
 	 * Show server health and, per index, its document count and whether
-	 * its settings match the repo file.
+	 * its settings match the defaults.
 	 *
 	 * ## OPTIONS
 	 *
@@ -97,15 +98,15 @@ class WP_CLI_LWTV_Meili {
 			}
 
 			// Synonyms come from the option, checked below; typo tolerance from its own option.
-			$drift = Settings_Drift::differs( $this->repo_settings( $index ), $live, $this->typo->payload( $index ) );
+			$drift = Settings_Drift::differs( $this->defaults( $index ), $live, $this->typo->payload( $index ) );
 			$typo  = in_array( 'typoTolerance', $drift, true );
 			$drift = array_values( array_diff( $drift, array( 'typoTolerance' ) ) );
 
 			if ( empty( $drift ) && ! $typo ) {
-				\WP_CLI::success( 'Settings match the repo file.' );
+				\WP_CLI::success( 'Settings match the defaults.' );
 			}
 			if ( ! empty( $drift ) ) {
-				\WP_CLI::warning( sprintf( 'Settings differ from the repo file: %s. Run `wp lwtv meili settings --type=%s`.', implode( ', ', $drift ), $index->type() ) );
+				\WP_CLI::warning( sprintf( 'Settings differ from the defaults: %s. Run `wp lwtv meili settings --type=%s`.', implode( ', ', $drift ), $index->type() ) );
 			}
 			if ( $typo ) {
 				\WP_CLI::warning( sprintf( 'Typo tolerance differs from Search → Settings → Typo tolerance. Use Apply settings on the Status tab, or run `wp lwtv meili settings --type=%s`.', $index->type() ) );
@@ -121,7 +122,7 @@ class WP_CLI_LWTV_Meili {
 	}
 
 	/**
-	 * Create an index if it is missing and apply its repo settings file.
+	 * Create an index if it is missing and apply its default settings.
 	 *
 	 * This is also what switches an index on for an environment: sync never
 	 * creates an index.
@@ -398,7 +399,7 @@ class WP_CLI_LWTV_Meili {
 
 		if ( $dry_run ) {
 			// Only the fields the index returns: an actor's other names stay out of the terminal.
-			$shown = null === $sample ? null : ( Index_Settings::displayed( $this->repo_settings( $index ), array( $sample ) )[0] ?? null );
+			$shown = null === $sample ? null : ( Index_Settings::displayed( $this->defaults( $index ), array( $sample ) )[0] ?? null );
 			\WP_CLI::log( (string) wp_json_encode( $shown, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
 			\WP_CLI::success( sprintf( 'Dry run: built %d document(s) in %.1fs. Nothing was sent.', $built, $elapsed ) );
 			return;
@@ -506,14 +507,14 @@ class WP_CLI_LWTV_Meili {
 	}
 
 	/**
-	 * An index's repo settings file.
+	 * An index's built-in default settings.
 	 *
 	 * @param Index $index Index.
 	 * @return array
 	 */
-	private function repo_settings( Index $index ): array {
+	private function defaults( Index $index ): array {
 		try {
-			return Index_Settings::load( (string) file_get_contents( $index->settings_path() ) );
+			return Index_Defaults::for( $index->type() );
 		} catch ( \InvalidArgumentException $e ) {
 			\WP_CLI::error( $e->getMessage() );
 		}
@@ -523,7 +524,7 @@ class WP_CLI_LWTV_Meili {
 
 	/**
 	 * Optionally delete the index, create it if missing, and apply settings:
-	 * the repo file plus the Search Rules page's synonyms, so this never
+	 * the defaults plus the Search Rules page's synonyms, so this never
 	 * wipes them.
 	 *
 	 * @param Index $index Index.

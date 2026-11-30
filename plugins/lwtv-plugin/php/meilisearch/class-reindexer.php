@@ -4,7 +4,7 @@
  * Description: The reindex and settings steps the CLI and the Search Settings jobs share.
  *
  * One place for: which posts are in a page of an index, building and sending
- * their documents, the settings payload (repo file plus the Search Rules
+ * their documents, the settings payload (the defaults plus the Search Rules
  * synonyms) and the stale-document prune. Nothing here waits on a task: the
  * CLI waits around these calls, and the background jobs poll instead.
  *
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use LWTV\Meilisearch\Build\Index_Settings;
+use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Prune_Filter;
 
 class Reindexer {
@@ -165,15 +165,15 @@ class Reindexer {
 	}
 
 	/**
-	 * The settings an index should have: its repo file plus the saved
+	 * The settings an index should have: its defaults plus the saved
 	 * synonyms, so applying it never wipes them.
 	 *
 	 * @param Index $index Index.
 	 * @return array
-	 * @throws \InvalidArgumentException When the repo file is invalid.
+	 * @throws \InvalidArgumentException For an unknown index type.
 	 */
 	public function settings_payload( Index $index ): array {
-		$settings = Index_Settings::load( (string) file_get_contents( $index->settings_path() ) );
+		$settings = Index_Defaults::for( $index->type() );
 		$synonyms = $this->rules->synonyms_map();
 
 		// An empty map must go as an object ({}), not a list.

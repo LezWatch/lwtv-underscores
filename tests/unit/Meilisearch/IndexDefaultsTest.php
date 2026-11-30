@@ -1,0 +1,196 @@
+<?php
+/**
+ * Unit tests for the index defaults, pinned to the 8.0.1 config JSON.
+ *
+ * @package lwtv-underscores
+ */
+
+namespace LWTV\Tests\Meilisearch;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use LWTV\Meilisearch\Build\Index_Defaults;
+use LWTV\Meilisearch\Build\Search_Rules;
+
+class IndexDefaultsTest extends TestCase {
+
+	/**
+	 * The 8.0.1 JSON, key by key, for every key each file had.
+	 *
+	 * @return array
+	 */
+	public static function json_rows(): array {
+		return array(
+			'shows'      => array(
+				'shows',
+				array(
+					'searchableAttributes' => array( 'name', 'qualifier', 'alt_names', 'characters', 'actors', 'years', 'nations' ),
+					'rankingRules'         => array( 'words', 'typo', 'proximity', 'attributeRank', 'sort', 'wordPosition', 'exactness', 'worth_it_rank:desc', 'score:desc' ),
+					'filterableAttributes' => array( 'id', 'worth_it', 'stations', 'nations' ),
+					'stopWords'            => array( 'from', 'on', 'with' ),
+				),
+			),
+			'characters' => array(
+				'characters',
+				array(
+					'searchableAttributes' => array( 'name', 'shows', 'actors' ),
+					'rankingRules'         => array( 'words', 'typo', 'proximity', 'attributeRank', 'sort', 'wordPosition', 'exactness', 'role_rank:desc' ),
+					'filterableAttributes' => array( 'role', 'id' ),
+					'stopWords'            => array( 'from', 'on' ),
+				),
+			),
+			'actors'     => array(
+				'actors',
+				array(
+					'searchableAttributes' => array( 'name', 'other_names', 'characters', 'shows', 'years', 'bio' ),
+					'displayedAttributes'  => array( 'id', 'name', 'characters', 'shows', 'years', 'bio', 'queer', 'character_count', 'url', 'thumb' ),
+					'rankingRules'         => array( 'words', 'typo', 'proximity', 'attributeRank', 'sort', 'wordPosition', 'exactness', 'queer:desc', 'character_count:desc' ),
+					'filterableAttributes' => array( 'id', 'queer' ),
+					'stopWords'            => array( 'from', 'in', 'on' ),
+				),
+			),
+			'content'    => array(
+				'content',
+				array(
+					'searchableAttributes' => array( 'title', 'tags', 'excerpt', 'categories', 'body' ),
+					'displayedAttributes'  => array( 'id', 'type', 'title', 'excerpt', 'categories', 'tags', 'date', 'url', 'thumb' ),
+					'rankingRules'         => array( 'words', 'typo', 'proximity', 'attributeRank', 'sort', 'wordPosition', 'exactness', 'type_rank:desc', 'date:desc' ),
+					'filterableAttributes' => array( 'id', 'type', 'categories' ),
+					'sortableAttributes'   => array( 'date' ),
+				),
+			),
+		);
+	}
+
+	/**
+	 * @param string $type     Index type.
+	 * @param array  $expected Key => value from the JSON.
+	 */
+	#[DataProvider( 'json_rows' )]
+	public function test_matches_the_8_0_1_json( string $type, array $expected ): void {
+		$got = Index_Defaults::for( $type );
+
+		foreach ( $expected as $key => $value ) {
+			$this->assertSame( $value, $got[ $key ], $type . ' ' . $key );
+		}
+	}
+
+	/**
+	 * Keys the JSON left out get Meilisearch's own default. Every editable key
+	 * is always sent, so resetting a key really resets it on the server (a key
+	 * left unsent would keep an admin's old value). The default equals what the
+	 * server already holds, so status still matches.
+	 */
+	public function test_missing_keys_are_meilisearch_defaults(): void {
+		$this->assertSame( array( '*' ), Index_Defaults::for( 'shows' )['displayedAttributes'] );
+		$this->assertSame( array( '*' ), Index_Defaults::for( 'characters' )['displayedAttributes'] );
+		$this->assertSame( array(), Index_Defaults::for( 'shows' )['sortableAttributes'] );
+		$this->assertSame( array(), Index_Defaults::for( 'characters' )['sortableAttributes'] );
+		$this->assertSame( array(), Index_Defaults::for( 'actors' )['sortableAttributes'] );
+		$this->assertSame( array(), Index_Defaults::for( 'content' )['stopWords'] );
+	}
+
+	public function test_every_type_has_every_key(): void {
+		$this->assertSame( array( 'shows', 'characters', 'actors', 'content' ), Index_Defaults::TYPES );
+		$this->assertSame( array( 'searchableAttributes', 'rankingRules', 'filterableAttributes', 'sortableAttributes', 'stopWords' ), Index_Defaults::EDITABLE );
+		$this->assertSame( array( 'words', 'typo', 'proximity', 'attributeRank', 'sort', 'wordPosition', 'exactness' ), Index_Defaults::BUILT_IN_RULES );
+		$this->assertSame( array( 'id' ), Index_Defaults::REQUIRED_FILTERABLE );
+
+		foreach ( Index_Defaults::TYPES as $type ) {
+			$got = Index_Defaults::for( $type );
+			foreach ( array_merge( Index_Defaults::EDITABLE, array( 'displayedAttributes' ) ) as $key ) {
+				$this->assertArrayHasKey( $key, $got, $type . ' ' . $key );
+				$this->assertIsArray( $got[ $key ] );
+			}
+			$this->assertContains( 'id', $got['filterableAttributes'], $type );
+		}
+	}
+
+	public function test_unknown_type_throws(): void {
+		$this->expectException( \InvalidArgumentException::class );
+		Index_Defaults::for( 'posts' );
+	}
+
+	public function test_starter_synonyms_match_the_8_0_1_json(): void {
+		$this->assertSame(
+			array(
+				'two_way' => array(
+					array( 'nonbinary', 'non-binary', 'non binary', 'enby' ),
+					array( 'faq', 'frequently asked questions' ),
+					array( 'kdrama', 'k-drama', 'korean drama', 'south korea' ),
+					array( 'byg', 'bury your gays', 'dead lesbian syndrome' ),
+				),
+				'one_way' => array(
+					array(
+						'from' => 'tlw',
+						'to'   => array( 'the l word' ),
+					),
+					array(
+						'from' => 'oitnb',
+						'to'   => array( 'orange is the new black' ),
+					),
+					array(
+						'from' => 'pll',
+						'to'   => array( 'pretty little liars' ),
+					),
+					array(
+						'from' => 'svu',
+						'to'   => array( 'law & order special victims unit' ),
+					),
+					array(
+						'from' => 'ds9',
+						'to'   => array( 'star trek deep space nine' ),
+					),
+					array(
+						'from' => 'tng',
+						'to'   => array( 'star trek the next generation' ),
+					),
+					array(
+						'from' => 'snw',
+						'to'   => array( 'star trek strange new worlds' ),
+					),
+					array(
+						'from' => 'b99',
+						'to'   => array( 'brooklyn nine-nine' ),
+					),
+					array(
+						'from' => 'htgawm',
+						'to'   => array( 'how to get away with murder' ),
+					),
+					array(
+						'from' => 'ahs',
+						'to'   => array( 'american horror story' ),
+					),
+					array(
+						'from' => 'btvs',
+						'to'   => array( 'buffy the vampire slayer' ),
+					),
+					array(
+						'from' => 'the hundred',
+						'to'   => array( 'the 100' ),
+					),
+				),
+			),
+			Search_Rules::STARTER
+		);
+	}
+
+	public function test_starter_is_normalized_and_clean(): void {
+		$stops = array();
+		foreach ( Index_Defaults::TYPES as $type ) {
+			$stops = array_merge( $stops, Index_Defaults::for( $type )['stopWords'] );
+		}
+		$this->assertContains( 'from', $stops );
+
+		$starter = Search_Rules::STARTER;
+		$out     = Search_Rules::normalize( $starter, array_unique( $stops ) );
+
+		$this->assertSame( array(), $out['errors'] );
+		$this->assertSame( array(), $out['warnings'] );
+		$this->assertCount( 4, $out['synonyms']['two_way'] );
+		$this->assertCount( 12, $out['synonyms']['one_way'] );
+		$this->assertSame( $starter, $out['synonyms'], 'The starter list is stored already normalized.' );
+		// kdrama finds Korean shows through their nation (shows searches nations).
+		$this->assertContains( array( 'kdrama', 'k-drama', 'korean drama', 'south korea' ), $out['synonyms']['two_way'] );
+	}
+}
