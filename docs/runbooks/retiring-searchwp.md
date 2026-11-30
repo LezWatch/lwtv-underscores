@@ -2,7 +2,7 @@
 
 * Replaced by: Meilisearch (see [meilisearch.md](meilisearch.md))
 * Issue: [#749](https://github.com/LezWatch/lwtv-underscores/issues/749)
-* Status (2026-11-25): **SearchWP is live.** Meilisearch has a characters index and a shows index in progress. Nothing below the "Now" section should be done yet.
+* Status (2026-11-27): **Cut over.** Meilisearch has been the live search since 8.0.0, with the switch on for everyone, and SearchWP's plugins are deactivated on production. Next is [Cleanup](#cleanup-after-two-weeks-with-no-rollback), on or after 2026-12-11.
 
 SearchWP indexes ~15,000 posts into its own MySQL tables (`wp_searchwp_index` alone is ~620,000 rows, 175 MB on a copy of production). Its documented comfortable ceiling is around 20,000 posts, and the site adds 10 to 50 a day. This runbook is the order of operations for getting off it without breaking search for a single visitor.
 
@@ -48,7 +48,7 @@ Don't switch anything off until every line here is done and checked on lwtv.loca
 
 - [ ] **All four indexes** (`characters`, `shows`, `actors`, `content` for posts and pages) built and syncing on each environment. See [meilisearch.md](meilisearch.md).
 - [ ] **Search UI replacement** for the modal and live search: Meilisearch's browser search with the search key, the same Shows / Characters / Actors scope picker, highlighting, and the "also known as" line for alternate show names. Search requests use `matchingStrategy: "frequency"` (decided in the characters design).
-- [ ] **Full results page**: `search.php` needs results from Meilisearch (or a deliberate fallback to native WordPress search). Built behind `LWTV_MEILI_MODAL`: see [meilisearch.md](meilisearch.md#search-results-page). It falls back to SearchWP when Meilisearch fails.
+- [ ] **Full results page**: `search.php` needs results from Meilisearch (or a deliberate fallback to native WordPress search). Built behind `LWTV_MEILI_MODAL`: see [meilisearch.md](meilisearch.md#search-results-page). It falls back to whatever runs the main search query when Meilisearch fails: SearchWP while it's active, WordPress's own search after.
 - [ ] **FacetWP search facets**: switch `search_shows`, `search_characters` and `search_actors` to their Meilisearch engines ("Meilisearch – Shows" and so on) in FacetWP → Facets. The engines exist in code: see [meilisearch.md](meilisearch.md#facetwp-keyword-facets). Check every archive that shows those facets. Until `LWTV_MEILI_MODAL` covers everyone, visitors still get SearchWP through them.
 - [ ] **While `LWTV_MEILI_MODAL` is on**, the redirect and the pins below no longer apply to the results page or the header modal for the people it covers: both only run inside SearchWP's own query, which the Meilisearch page and modal skip. That's why the switch stays at `'editors'` until the next two steps are done (Mika, 2026-11-26). The pins and redirects are now settled (both dropped), so nothing in this list blocks `'everyone'` any more.
 - [x] **Pinned results**: **dropped, nothing to port** (Mika, 2026-11-26). The 22 pins covered four searches on the default engine, all set to exact match (the terms are in the `searchwp_cro_settings` option; the pins are post meta `searchwp_cro_<md5(query . engine)>`):

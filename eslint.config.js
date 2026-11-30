@@ -33,7 +33,11 @@ module.exports = [
 		// Theme and plugin scripts are plain browser files loaded via
 		// wp_enqueue_script, not ES modules, and they lean on globals provided
 		// by other enqueued libraries.
-		files: [ 'inc/js/**/*.js', 'plugins/lwtv-plugin/assets/js/**/*.js' ],
+		files: [
+			'inc/js/**/*.js',
+			'plugins/lwtv-plugin/assets/js/**/*.js',
+			'plugins/lwtv-plugin/php/meilisearch/assets/**/*.js',
+		],
 		languageOptions: {
 			globals: {
 				...globals.browser,
