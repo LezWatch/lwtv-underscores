@@ -91,7 +91,8 @@ const changes = ( draft, saved ) => {
  * @param {string} w Word.
  * @return {string} Word.
  */
-const cleanWord = ( w ) => w.replace( /\s+/gu, ' ' ).trim().toLowerCase();
+export const cleanWord = ( w ) =>
+	w.replace( /\s+/gu, ' ' ).trim().toLowerCase();
 
 /**
  * The server's checks on the two lengths, run as you type.
@@ -170,7 +171,7 @@ export function exampleText( one, two ) {
  * @param {string} reason  Why it wasn't applied (not_applied only).
  * @return {{status: string, message: string}} Notice.
  */
-function appliedNotice( applied, label, reason ) {
+export function appliedNotice( applied, label, reason ) {
 	switch ( applied ) {
 		case 'started':
 			return {
@@ -229,7 +230,7 @@ function appliedNotice( applied, label, reason ) {
  * @param {?Object} job Last job.
  * @return {?{className: string, text: string}} Pill, or null.
  */
-function pill( job ) {
+export function pill( job ) {
 	if ( isRunning( job ) ) {
 		const text =
 			{

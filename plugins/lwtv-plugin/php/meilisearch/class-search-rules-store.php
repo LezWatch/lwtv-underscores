@@ -25,7 +25,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Index_State;
 use LWTV\Meilisearch\Build\Search_Rules;
 
@@ -44,14 +43,17 @@ class Search_Rules_Store {
 
 	private Indexes $indexes;
 	private Client $client;
+	private Index_Settings_Store $settings;
 
 	/**
 	 * @param Indexes $indexes Every index.
 	 * @param Client  $client  Meilisearch client.
+	 * @param Index_Settings_Store $settings Index settings, defaults plus overrides.
 	 */
-	public function __construct( Indexes $indexes, Client $client ) {
-		$this->indexes = $indexes;
-		$this->client  = $client;
+	public function __construct( Indexes $indexes, Client $client, Index_Settings_Store $settings ) {
+		$this->indexes  = $indexes;
+		$this->client   = $client;
+		$this->settings = $settings;
 	}
 
 	/**
@@ -82,7 +84,7 @@ class Search_Rules_Store {
 	}
 
 	/**
-	 * Every index's stop words, from the defaults.
+	 * Every index's stop words: the defaults plus any saved override.
 	 *
 	 * @return string[]
 	 */
@@ -90,7 +92,7 @@ class Search_Rules_Store {
 		$words = array();
 		foreach ( $this->indexes->all() as $index ) {
 			try {
-				$settings = Index_Defaults::for( $index->type() );
+				$settings = $this->settings->settings( $index );
 			} catch ( \InvalidArgumentException $e ) {
 				continue;
 			}

@@ -201,6 +201,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-face
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-alt-names.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-rules.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-defaults.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-overrides.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-connection.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-settings.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-typo-tolerance.php';

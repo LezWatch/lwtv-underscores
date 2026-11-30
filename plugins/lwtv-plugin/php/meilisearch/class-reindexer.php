@@ -17,7 +17,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Prune_Filter;
 
 class Reindexer {
@@ -30,16 +29,19 @@ class Reindexer {
 	private Client $client;
 	private Search_Rules_Store $rules;
 	private Typo_Store $typo;
+	private Index_Settings_Store $settings;
 
 	/**
 	 * @param Client             $client Meilisearch client.
 	 * @param Search_Rules_Store $rules  Saved synonyms.
 	 * @param Typo_Store         $typo   Saved typo tolerance.
+	 * @param Index_Settings_Store $settings Index settings, defaults plus overrides.
 	 */
-	public function __construct( Client $client, Search_Rules_Store $rules, Typo_Store $typo ) {
-		$this->client = $client;
-		$this->rules  = $rules;
-		$this->typo   = $typo;
+	public function __construct( Client $client, Search_Rules_Store $rules, Typo_Store $typo, Index_Settings_Store $settings ) {
+		$this->client   = $client;
+		$this->rules    = $rules;
+		$this->typo     = $typo;
+		$this->settings = $settings;
 	}
 
 	/**
@@ -165,7 +167,7 @@ class Reindexer {
 	}
 
 	/**
-	 * The settings an index should have: its defaults plus the saved
+	 * The settings an index should have: its defaults and saved overrides, plus the saved
 	 * synonyms, so applying it never wipes them.
 	 *
 	 * @param Index $index Index.
@@ -173,7 +175,7 @@ class Reindexer {
 	 * @throws \InvalidArgumentException For an unknown index type.
 	 */
 	public function settings_payload( Index $index ): array {
-		$settings = Index_Defaults::for( $index->type() );
+		$settings = $this->settings->settings( $index );
 		$synonyms = $this->rules->synonyms_map();
 
 		// An empty map must go as an object ({}), not a list.

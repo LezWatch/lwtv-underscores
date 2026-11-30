@@ -9,26 +9,6 @@
  * If Meilisearch fails or is slow, the SearchWP modal takes over.
  */
 
-/**
- * Fields each row needs, per index type.
- */
-const FIELDS = {
-	shows: [
-		'id',
-		'name',
-		'qualifier',
-		'years',
-		'characters',
-		'character_count',
-		'alt_names',
-		'url',
-		'thumb',
-	],
-	characters: [ 'id', 'name', 'shows', 'actors', 'url', 'thumb' ],
-	actors: [ 'id', 'name', 'characters', 'character_count', 'url', 'thumb' ],
-	content: [ 'id', 'type', 'title', 'date', 'url', 'thumb' ],
-};
-
 const SEP = ' · ';
 
 /**
@@ -720,7 +700,7 @@ function start( cfg ) {
 						limit: cfg.limit,
 						matchingStrategy: 'frequency',
 						showRankingScore: true,
-						attributesToRetrieve: FIELDS[ t.type ],
+						attributesToRetrieve: t.fields,
 					} ) ),
 				} ),
 				signal: ctrl.signal,
@@ -1008,7 +988,7 @@ function start( cfg ) {
 							limit: LIMIT,
 							matchingStrategy: 'frequency',
 							showRankingScore: true,
-							attributesToRetrieve: FIELDS[ t.type ],
+							attributesToRetrieve: t.fields,
 						} ) ),
 					} ),
 					signal: c.signal,

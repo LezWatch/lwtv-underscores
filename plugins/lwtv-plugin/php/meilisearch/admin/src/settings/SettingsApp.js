@@ -1,5 +1,5 @@
 /**
- * The Search Settings screen: Status (opens first), General (connection, switch, fallback), then Typo tolerance.
+ * The Search Settings screen: Status (opens first), General (connection, switch, fallback), Typo tolerance, then Ranking & fields.
  * The chosen tab is kept in the URL (&tab=), so a reload or a link opens it.
  */
 import apiFetch from '@wordpress/api-fetch';
@@ -10,12 +10,13 @@ import { __ } from '@wordpress/i18n';
 import Tabs from '../shared/Tabs';
 import useAnnounce, { LiveRegion } from '../shared/useAnnounce';
 import General from './General';
+import RankingTab from './RankingTab';
 import StatusTab from './StatusTab';
 import TypoTab from './TypoTab';
 import { REST } from './config';
 import './style.scss';
 
-const TABS = [ 'status', 'general', 'typo' ];
+const TABS = [ 'status', 'general', 'typo', 'ranking' ];
 
 /**
  * The tab named in the URL, or Status.
@@ -115,6 +116,16 @@ export default function SettingsApp() {
 						title: __( 'Typo tolerance', 'lwtv-underscores' ),
 						content: (
 							<TypoTab active={ 'typo' === tab } say={ say } />
+						),
+					},
+					{
+						name: 'ranking',
+						title: __( 'Ranking & fields', 'lwtv-underscores' ),
+						content: (
+							<RankingTab
+								active={ 'ranking' === tab }
+								say={ say }
+							/>
 						),
 					},
 				] }

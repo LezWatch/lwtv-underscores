@@ -531,6 +531,7 @@ function IndexRow( {
 			<div className="lwtv-settings__bar" aria-hidden="true">
 				{ width > 0 && <span style={ { width: `${ width }%` } } /> }
 			</div>
+			<Customised row={ row } />
 			<div className="lwtv-settings__index-foot">
 				<ul className="lwtv-settings__facts">
 					{ facts.map( ( [ className, text ] ) => (
@@ -603,6 +604,91 @@ function IndexRow( {
 				</div>
 			</div>
 		</li>
+	);
+}
+
+/**
+ * The index settings an admin has changed from the defaults, as words.
+ *
+ * @return {Object<string, string>} Lower-case names by setting key.
+ */
+const customisedNames = () => ( {
+	searchableAttributes: __( 'searchable fields', 'lwtv-underscores' ),
+	rankingRules: __( 'ranking', 'lwtv-underscores' ),
+	filterableAttributes: __( 'filterable fields', 'lwtv-underscores' ),
+	sortableAttributes: __( 'sortable fields', 'lwtv-underscores' ),
+	stopWords: __( 'stop words', 'lwtv-underscores' ),
+} );
+
+/**
+ * The Ranking & fields tab with this index chosen. A plain link: the tab and
+ * the index both live in the URL, and the Ranking tab reads them on load.
+ *
+ * @param {string} type Index type.
+ * @return {string} URL.
+ */
+function rankingUrl( type ) {
+	try {
+		const url = new URL( window.location.href );
+		url.searchParams.set( 'tab', 'ranking' );
+		url.searchParams.set( 'ranking_index', type );
+		return url.toString();
+	} catch {
+		return '#';
+	}
+}
+
+/**
+ * What is customised on one index, with a link to change it.
+ *
+ * @param {Object} props     Props.
+ * @param {Object} props.row The index row from the status response.
+ * @return {Element} Line.
+ */
+function Customised( { row } ) {
+	const names = customisedNames();
+	const name = ( key ) => names[ key ] || key;
+	const customised = row.customised || [];
+	const stale = row.stale || [];
+	const invalid = row.invalid || [];
+
+	return (
+		<p className="lwtv-settings__customised">
+			{ customised.length
+				? sprintf(
+						/* translators: %s: setting names, such as "ranking, stop words". */
+						__( 'Customised: %s', 'lwtv-underscores' ),
+						customised.map( name ).join( ', ' )
+					)
+				: __( 'Customised: none', 'lwtv-underscores' ) }
+			{ stale.map( ( key ) => (
+				<span key={ `stale-${ key }` } className="is-warn">
+					{ ' ' }
+					{ sprintf(
+						/* translators: %s: setting name. */
+						__( '%s (default changed since)', 'lwtv-underscores' ),
+						name( key )
+					) }
+				</span>
+			) ) }
+			{ invalid.map( ( key ) => (
+				<span key={ `invalid-${ key }` } className="is-warn">
+					{ ' ' }
+					{ sprintf(
+						/* translators: %s: setting name. */
+						__( '%s (saved value not in use)', 'lwtv-underscores' ),
+						name( key )
+					) }
+				</span>
+			) ) }{ ' ' }
+			<a href={ rankingUrl( row.type ) }>
+				{ sprintf(
+					/* translators: %s: index name. */
+					__( 'Ranking & fields for %s', 'lwtv-underscores' ),
+					row.label
+				) }
+			</a>
+		</p>
 	);
 }
 

@@ -106,6 +106,79 @@ class IndexDefaultsTest extends TestCase {
 		}
 	}
 
+	/**
+	 * The field a ranking rule names: built-ins have no colon and name none.
+	 *
+	 * @param string $rule A ranking rule.
+	 * @return string The field, or '' for a built-in.
+	 */
+	private function rule_field( string $rule ): string {
+		return false === strpos( $rule, ':' ) ? '' : explode( ':', $rule )[0];
+	}
+
+	public function test_defaults_only_name_known_fields(): void {
+		foreach ( Index_Defaults::TYPES as $type ) {
+			$got    = Index_Defaults::for( $type );
+			$fields = Index_Defaults::fields( $type );
+
+			foreach ( array( 'searchableAttributes', 'filterableAttributes', 'sortableAttributes' ) as $key ) {
+				foreach ( $got[ $key ] as $field ) {
+					$this->assertContains( $field, $fields, $type . ' ' . $key );
+				}
+			}
+			foreach ( $got['rankingRules'] as $rule ) {
+				$field = $this->rule_field( $rule );
+				if ( '' !== $field ) {
+					$this->assertContains( $field, $fields, $type . ' rule ' . $rule );
+				}
+			}
+		}
+	}
+
+	public function test_defaults_never_expose_private_fields(): void {
+		foreach ( Index_Defaults::TYPES as $type ) {
+			$got     = Index_Defaults::for( $type );
+			$private = Index_Defaults::private_fields( $type );
+
+			foreach ( $private as $field ) {
+				$this->assertNotContains( $field, $got['filterableAttributes'], $type );
+				$this->assertNotContains( $field, $got['sortableAttributes'], $type );
+				$this->assertNotContains( $field, $got['displayedAttributes'], $type );
+				foreach ( $got['rankingRules'] as $rule ) {
+					$this->assertNotSame( $field, $this->rule_field( $rule ), $type . ' ' . $rule );
+				}
+			}
+			if ( in_array( '*', $got['displayedAttributes'], true ) ) {
+				$this->assertSame( array(), $private, $type . ' shows everything, so it can have no private fields.' );
+			}
+		}
+	}
+
+	public function test_id_is_filterable(): void {
+		foreach ( Index_Defaults::TYPES as $type ) {
+			$this->assertContains( 'id', Index_Defaults::for( $type )['filterableAttributes'], $type );
+			$this->assertContains( 'id', Index_Defaults::fields( $type ), $type );
+		}
+	}
+
+	public function test_private_fields(): void {
+		$this->assertSame( array(), Index_Defaults::private_fields( 'shows' ) );
+		$this->assertSame( array(), Index_Defaults::private_fields( 'characters' ) );
+		$this->assertSame( array( 'other_names' ), Index_Defaults::private_fields( 'actors' ) );
+		$this->assertSame( array( 'body' ), Index_Defaults::private_fields( 'content' ) );
+	}
+
+	public function test_fields_and_private_fields_reject_unknown_type(): void {
+		foreach ( array( 'fields', 'private_fields' ) as $method ) {
+			try {
+				Index_Defaults::$method( 'posts' );
+				$this->fail( $method . ' accepted an unknown type.' );
+			} catch ( \InvalidArgumentException $e ) {
+				$this->assertSame( 'Unknown index type.', $e->getMessage() );
+			}
+		}
+	}
+
 	public function test_unknown_type_throws(): void {
 		$this->expectException( \InvalidArgumentException::class );
 		Index_Defaults::for( 'posts' );
@@ -192,5 +265,11 @@ class IndexDefaultsTest extends TestCase {
 		$this->assertSame( $starter, $out['synonyms'], 'The starter list is stored already normalized.' );
 		// kdrama finds Korean shows through their nation (shows searches nations).
 		$this->assertContains( array( 'kdrama', 'k-drama', 'korean drama', 'south korea' ), $out['synonyms']['two_way'] );
+	}
+
+	public function test_private_fields_are_document_fields(): void {
+		foreach ( Index_Defaults::TYPES as $type ) {
+			$this->assertSame( array(), array_diff( Index_Defaults::private_fields( $type ), Index_Defaults::fields( $type ) ), $type );
+		}
 	}
 }

@@ -21,6 +21,7 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WP_CLI' ) ) {
 }
 
 use LWTV\Meilisearch\Build\Index_Defaults;
+use LWTV\Meilisearch\Build\Index_Overrides;
 use LWTV\Meilisearch\Build\Index_Settings;
 use LWTV\Meilisearch\Build\Index_State;
 use LWTV\Meilisearch\Build\Search_Rules;
@@ -30,6 +31,7 @@ use LWTV\Meilisearch\Client;
 use LWTV\Meilisearch\Config;
 use LWTV\Meilisearch\Index;
 use LWTV\Meilisearch\Index_Jobs;
+use LWTV\Meilisearch\Index_Settings_Store;
 use LWTV\Meilisearch\Indexes;
 use LWTV\Meilisearch\Reindexer;
 use LWTV\Meilisearch\Search_Rules_Store;
@@ -50,6 +52,7 @@ class WP_CLI_LWTV_Meili {
 	private Indexes $indexes;
 	private Search_Rules_Store $store;
 	private Reindexer $reindexer;
+	private Index_Settings_Store $index_settings;
 	private Typo_Store $typo;
 	private Index_Jobs $jobs;
 
@@ -98,19 +101,22 @@ class WP_CLI_LWTV_Meili {
 			}
 
 			// Synonyms come from the option, checked below; typo tolerance from its own option.
-			$drift = Settings_Drift::differs( $this->defaults( $index ), $live, $this->typo->payload( $index ) );
+			$state = $this->index_state( $index );
+			$drift = Settings_Drift::differs( $state['settings'], $live, $this->typo->payload( $index ) );
 			$typo  = in_array( 'typoTolerance', $drift, true );
 			$drift = array_values( array_diff( $drift, array( 'typoTolerance' ) ) );
 
 			if ( empty( $drift ) && ! $typo ) {
-				\WP_CLI::success( 'Settings match the defaults.' );
+				\WP_CLI::success( 'Settings match the saved settings.' );
 			}
 			if ( ! empty( $drift ) ) {
-				\WP_CLI::warning( sprintf( 'Settings differ from the defaults: %s. Run `wp lwtv meili settings --type=%s`.', implode( ', ', $drift ), $index->type() ) );
+				\WP_CLI::warning( sprintf( 'Settings differ from the saved settings: %s. Run `wp lwtv meili settings --type=%s`.', implode( ', ', $drift ), $index->type() ) );
 			}
 			if ( $typo ) {
 				\WP_CLI::warning( sprintf( 'Typo tolerance differs from Search → Settings → Typo tolerance. Use Apply settings on the Status tab, or run `wp lwtv meili settings --type=%s`.', $index->type() ) );
 			}
+
+			$this->report_customised( $state );
 
 			$live_synonyms = is_array( $live['synonyms'] ?? null ) ? $live['synonyms'] : array();
 			if ( Search_Rules::same( $live_synonyms, $this->store->synonyms_map() ) ) {
@@ -454,12 +460,13 @@ class WP_CLI_LWTV_Meili {
 			\WP_CLI::error( 'Meilisearch is not configured. Missing in wp-config.php: ' . implode( ', ', $this->config->missing() ) );
 		}
 
-		$this->client    = new Client( $this->config );
-		$this->indexes   = new Indexes( $this->client, $this->config );
-		$this->store     = new Search_Rules_Store( $this->indexes, $this->client );
-		$this->typo      = new Typo_Store();
-		$this->reindexer = new Reindexer( $this->client, $this->store, $this->typo );
-		$this->jobs      = new Index_Jobs( $this->indexes, $this->client, $this->reindexer );
+		$this->client         = new Client( $this->config );
+		$this->indexes        = new Indexes( $this->client, $this->config );
+		$this->index_settings = new Index_Settings_Store();
+		$this->store          = new Search_Rules_Store( $this->indexes, $this->client, $this->index_settings );
+		$this->typo           = new Typo_Store( $this->index_settings );
+		$this->reindexer      = new Reindexer( $this->client, $this->store, $this->typo, $this->index_settings );
+		$this->jobs           = new Index_Jobs( $this->indexes, $this->client, $this->reindexer );
 	}
 
 	/**
@@ -504,6 +511,41 @@ class WP_CLI_LWTV_Meili {
 	 */
 	private function name( Index $index ): void {
 		\WP_CLI::log( sprintf( 'Index: %s on %s', $index->uid(), $this->config->host() ) );
+	}
+
+	/**
+	 * An index's settings in effect (defaults plus saved overrides), and what is customised.
+	 *
+	 * @param Index $index Index.
+	 * @return array An Index_Settings_Store::state() result.
+	 */
+	private function index_state( Index $index ): array {
+		try {
+			return $this->index_settings->state( $index );
+		} catch ( \InvalidArgumentException $e ) {
+			\WP_CLI::error( $e->getMessage() );
+		}
+
+		return array();
+	}
+
+	/**
+	 * Print which settings an admin has customised, and warn about stale or unused ones.
+	 *
+	 * @param array $state An Index_Settings_Store::state() result.
+	 * @return void
+	 */
+	private function report_customised( array $state ): void {
+		$label = static fn( string $key ): string => Index_Overrides::LABELS[ $key ] ?? $key;
+
+		\WP_CLI::log( 'Customised: ' . ( empty( $state['customised'] ) ? 'none' : implode( ', ', array_map( $label, $state['customised'] ) ) ) );
+
+		foreach ( $state['stale'] as $key ) {
+			\WP_CLI::warning( sprintf( '%s: the default changed since this was customised. Review it in Search → Settings → Ranking & fields.', $label( $key ) ) );
+		}
+		foreach ( $state['invalid'] as $key ) {
+			\WP_CLI::warning( sprintf( '%s: the saved value isn\'t in use. Review it in Search → Settings → Ranking & fields.', $label( $key ) ) );
+		}
 	}
 
 	/**

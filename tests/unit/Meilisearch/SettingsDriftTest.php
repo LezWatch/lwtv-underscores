@@ -82,4 +82,44 @@ class SettingsDriftTest extends TestCase {
 
 		$this->assertSame( array(), Settings_Drift::differs( $repo, $live ) );
 	}
+
+	public function test_set_keys_compare_without_order(): void {
+		$repo = array(
+			'stopWords'          => array( 'from', 'on', 'with', 'the' ),
+			'sortableAttributes' => array( 'name', 'score' ),
+		);
+		$live = array(
+			'stopWords'          => array( 'from', 'on', 'the', 'with' ),
+			'sortableAttributes' => array( 'score', 'name' ),
+		);
+
+		$this->assertSame( array(), Settings_Drift::differs( $repo, $live ) );
+	}
+
+	public function test_a_real_stop_word_difference_is_drift(): void {
+		$repo = array( 'stopWords' => array( 'from', 'the' ) );
+		$live = array( 'stopWords' => array( 'from', 'with' ) );
+
+		$this->assertSame( array( 'stopWords' ), Settings_Drift::differs( $repo, $live ) );
+	}
+
+	public function test_ordered_keys_still_drift_when_reordered(): void {
+		$repo = array(
+			'searchableAttributes' => array( 'name', 'shows' ),
+			'rankingRules'         => array( 'words', 'typo' ),
+		);
+		$live = array(
+			'searchableAttributes' => array( 'shows', 'name' ),
+			'rankingRules'         => array( 'typo', 'words' ),
+		);
+
+		$this->assertSame( array( 'searchableAttributes', 'rankingRules' ), Settings_Drift::differs( $repo, $live ) );
+	}
+
+	public function test_a_non_array_live_set_value_is_drift(): void {
+		$repo = array( 'stopWords' => array( 'from' ) );
+
+		$this->assertSame( array( 'stopWords' ), Settings_Drift::differs( $repo, array( 'stopWords' => 'from' ) ) );
+		$this->assertSame( array( 'stopWords' ), Settings_Drift::differs( $repo, array() ) );
+	}
 }

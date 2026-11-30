@@ -3,9 +3,9 @@
  * Name: Index Defaults
  * Description: The default Meilisearch settings for each index type.
  *
- * Pure. These are the values the site ships with. for() always returns every editable key plus
- * displayedAttributes; a key a type never set gets Meilisearch's own default,
- * so sending it resets the server to what it already holds.
+ * Pure. These are the values the site ships with. Each type's constant carries
+ * all five editable keys, with an empty list where the type has none
+ * (Meilisearch's own default), so a reset always reaches the server.
  *
  * @package LWTV
  */
@@ -88,6 +88,50 @@ class Index_Defaults {
 				return self::ACTORS;
 			case 'content':
 				return self::CONTENT;
+		}
+
+		throw new \InvalidArgumentException( 'Unknown index type.' );
+	}
+
+	/**
+	 * Every field a type's documents carry, in document order.
+	 *
+	 * @param string $type shows, characters, actors or content.
+	 * @return string[]
+	 * @throws \InvalidArgumentException For an unknown type.
+	 */
+	public static function fields( string $type ): array {
+		switch ( $type ) {
+			case 'shows':
+				return Show_Document::FIELDS;
+			case 'characters':
+				return Character_Document::FIELDS;
+			case 'actors':
+				return Actor_Document::FIELDS;
+			case 'content':
+				return Content_Document::FIELDS;
+		}
+
+		throw new \InvalidArgumentException( 'Unknown index type.' );
+	}
+
+	/**
+	 * The fields of a type that are searchable but never displayed, filterable, sortable or a tie-breaker.
+	 *
+	 * @param string $type shows, characters, actors or content.
+	 * @return string[]
+	 * @throws \InvalidArgumentException For an unknown type.
+	 */
+	public static function private_fields( string $type ): array {
+		switch ( $type ) {
+			case 'shows':
+				return Show_Document::PRIVATE;
+			case 'characters':
+				return Character_Document::PRIVATE;
+			case 'actors':
+				return Actor_Document::PRIVATE;
+			case 'content':
+				return Content_Document::PRIVATE;
 		}
 
 		throw new \InvalidArgumentException( 'Unknown index type.' );

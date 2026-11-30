@@ -53,6 +53,10 @@ class ActorDocumentTest extends TestCase {
 		);
 	}
 
+	public function test_keys_match_fields(): void {
+		$this->assertSame( Actor_Document::FIELDS, array_keys( $this->build() ) );
+	}
+
 	public function test_shape(): void {
 		$doc = $this->build();
 

@@ -9,6 +9,7 @@ namespace LWTV\Tests\Meilisearch;
 
 use PHPUnit\Framework\TestCase;
 use LWTV\Meilisearch\Build\Modal_Config;
+use LWTV\Meilisearch\Build\Index_Defaults;
 
 class ModalConfigTest extends TestCase {
 
@@ -79,11 +80,12 @@ class ModalConfigTest extends TestCase {
 		$tab = $this->build()['tabs'][1];
 		$this->assertSame(
 			array(
-				'type'  => 'characters',
-				'uid'   => 'staging_characters',
-				'label' => 'Characters',
-				'one'   => '%d characters',
-				'many'  => '%d characterss',
+				'type'   => 'characters',
+				'uid'    => 'staging_characters',
+				'label'  => 'Characters',
+				'one'    => '%d characters',
+				'many'   => '%d characterss',
+				'fields' => Modal_Config::RESULT_FIELDS['characters'],
 			),
 			$tab
 		);
@@ -127,5 +129,33 @@ class ModalConfigTest extends TestCase {
 		$this->assertSame( '', Modal_Config::origin( 'search.example' ) );
 		$this->assertSame( '', Modal_Config::origin( 'javascript:alert(1)' ) );
 		$this->assertSame( '', Modal_Config::origin( 'ftp://search.example' ) );
+	}
+
+	public function test_tabs_carry_result_fields(): void {
+		foreach ( $this->build()['tabs'] as $tab ) {
+			$this->assertSame( Modal_Config::RESULT_FIELDS[ $tab['type'] ], $tab['fields'] );
+		}
+		$this->assertSame(
+			array( 'id', 'name', 'shows', 'actors', 'url', 'thumb' ),
+			$this->build()['tabs'][1]['fields']
+		);
+	}
+
+	public function test_result_fields_are_displayed(): void {
+		foreach ( Modal_Config::TABS as $type ) {
+			$displayed = Index_Defaults::for( $type )['displayedAttributes'] ?? array( '*' );
+			foreach ( Modal_Config::RESULT_FIELDS[ $type ] as $field ) {
+				$this->assertContains( $field, Index_Defaults::fields( $type ), "$type.$field is not a document key" );
+				if ( array( '*' ) !== $displayed ) {
+					$this->assertContains( $field, $displayed, "$type.$field is not displayed" );
+				}
+			}
+		}
+	}
+
+	public function test_result_fields_never_private(): void {
+		foreach ( Modal_Config::TABS as $type ) {
+			$this->assertSame( array(), array_intersect( Modal_Config::RESULT_FIELDS[ $type ], Index_Defaults::private_fields( $type ) ), $type );
+		}
 	}
 }

@@ -19,6 +19,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Character_Document {
 
 	/**
+	 * Every key build() returns, in order.
+	 */
+	const FIELDS = array( 'id', 'name', 'shows', 'actors', 'role', 'role_rank', 'url', 'thumb' );
+
+	/**
+	 * Fields that are searchable but must never be displayed, filtered, sorted or used as a tie-breaker.
+	 */
+	const PRIVATE = array();
+
+	/**
 	 * Role tie-breaker: higher ranks first.
 	 */
 	const ROLE_RANKS = array(

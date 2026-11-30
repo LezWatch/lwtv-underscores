@@ -22,7 +22,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use LWTV\Meilisearch\Build\Index_Job;
-use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Index_State;
 use LWTV\Meilisearch\Build\Search_Rules;
 use LWTV\Meilisearch\Build\Search_Settings;
@@ -41,6 +40,7 @@ class Search_Settings_Rest {
 	private Search_Rules_Store $rules;
 	private Index_Jobs $jobs;
 	private Typo_Store $typo;
+	private Index_Settings_Store $index_settings;
 
 	/**
 	 * @param Config                $config   Connection settings.
@@ -50,15 +50,17 @@ class Search_Settings_Rest {
 	 * @param Search_Rules_Store    $rules    Saved synonyms.
 	 * @param Index_Jobs            $jobs     Background jobs.
 	 * @param Typo_Store            $typo     Saved typo tolerance.
+	 * @param Index_Settings_Store  $index_settings Index settings, defaults plus overrides.
 	 */
-	public function __construct( Config $config, Client $client, Indexes $indexes, Search_Settings_Store $settings, Search_Rules_Store $rules, Index_Jobs $jobs, Typo_Store $typo ) {
-		$this->config   = $config;
-		$this->client   = $client;
-		$this->indexes  = $indexes;
-		$this->settings = $settings;
-		$this->rules    = $rules;
-		$this->jobs     = $jobs;
-		$this->typo     = $typo;
+	public function __construct( Config $config, Client $client, Indexes $indexes, Search_Settings_Store $settings, Search_Rules_Store $rules, Index_Jobs $jobs, Typo_Store $typo, Index_Settings_Store $index_settings ) {
+		$this->index_settings = $index_settings;
+		$this->config         = $config;
+		$this->client         = $client;
+		$this->indexes        = $indexes;
+		$this->settings       = $settings;
+		$this->rules          = $rules;
+		$this->jobs           = $jobs;
+		$this->typo           = $typo;
 	}
 
 	/**
@@ -333,9 +335,23 @@ class Search_Settings_Rest {
 				'documents'      => null,
 				'indexing'       => false,
 				'settings_drift' => array(),
+				'customised'     => array(),
+				'stale'          => array(),
+				'invalid'        => array(),
 				'synonyms_match' => null,
 				'job'            => $job,
 			);
+
+			// One read of the saved overrides serves the drift check and the new fields.
+			$stored = null;
+			try {
+				$stored            = $this->index_settings->state( $index );
+				$row['customised'] = $stored['customised'];
+				$row['stale']      = $stored['stale'];
+				$row['invalid']    = $stored['invalid'];
+			} catch ( \InvalidArgumentException $e ) {
+				$stored = null;
+			}
 
 			if ( $up ) {
 				$stats        = $this->client->index_stats( $index->uid() );
@@ -348,12 +364,9 @@ class Search_Settings_Rest {
 
 					$live = $this->client->get_settings( $index->uid() );
 					if ( is_array( $live ) ) {
-						try {
-							$defaults              = Index_Defaults::for( $index->type() );
-							$row['settings_drift'] = Settings_Drift::differs( $defaults, $live, $this->typo->payload( $index ) );
-						} catch ( \InvalidArgumentException $e ) {
-							$row['settings_drift'] = array( 'defaults' );
-						}
+						$row['settings_drift'] = null === $stored
+							? array( 'defaults' )
+							: Settings_Drift::differs( $stored['settings'], $live, $this->typo->payload( $index ) );
 						$row['synonyms_match'] = Search_Rules::same( is_array( $live['synonyms'] ?? null ) ? $live['synonyms'] : array(), $map );
 					}
 				}

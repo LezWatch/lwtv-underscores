@@ -46,14 +46,16 @@ class Meilisearch {
 		$settings_page->register();
 		( new Search_Rules_Page() )->register();
 
-		$store = new Search_Rules_Store( $this->indexes, $this->client );
+		$index_settings = new Index_Settings_Store();
+		$store          = new Search_Rules_Store( $this->indexes, $this->client, $index_settings );
 		( new Search_Rules_Rest( $store, $this->indexes, $this->client ) )->register();
 
-		$typo = new Typo_Store();
-		$jobs = new Index_Jobs( $this->indexes, $this->client, new Reindexer( $this->client, $store, $typo ) );
+		$typo = new Typo_Store( $index_settings );
+		$jobs = new Index_Jobs( $this->indexes, $this->client, new Reindexer( $this->client, $store, $typo, $index_settings ) );
 		$jobs->register();
-		( new Search_Settings_Rest( $this->config, $this->client, $this->indexes, new Search_Settings_Store(), $store, $jobs, $typo ) )->register();
+		( new Search_Settings_Rest( $this->config, $this->client, $this->indexes, new Search_Settings_Store(), $store, $jobs, $typo, $index_settings ) )->register();
 		( new Typo_Rest( $this->indexes, $typo, $jobs ) )->register();
+		( new Index_Settings_Rest( $this->indexes, $index_settings, $jobs ) )->register();
 
 		( new Compare_Page( $this->config, $this->indexes ) )->register();
 	}

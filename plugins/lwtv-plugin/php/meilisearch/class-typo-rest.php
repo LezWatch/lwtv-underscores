@@ -17,8 +17,6 @@
 
 namespace LWTV\Meilisearch;
 
-use LWTV\Meilisearch\Build\Index_Job;
-use LWTV\Meilisearch\Build\Index_State;
 use LWTV\Meilisearch\Build\Typo_Tolerance;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -31,11 +29,11 @@ class Typo_Rest {
 	const ROUTE      = '/meili-settings/typo';
 	const CAPABILITY = 'manage_options';
 
-	const STARTED     = 'started';
-	const JOB_RUNNING = 'job_running';
-	const UNREACHABLE = 'unreachable';
-	const NOT_SET_UP  = 'not_set_up';
-	const NOT_APPLIED = 'not_applied';
+	const STARTED     = Index_Jobs::APPLY_STARTED;
+	const JOB_RUNNING = Index_Jobs::APPLY_JOB_RUNNING;
+	const UNREACHABLE = Index_Jobs::APPLY_UNREACHABLE;
+	const NOT_SET_UP  = Index_Jobs::APPLY_NOT_SET_UP;
+	const NOT_APPLIED = Index_Jobs::APPLY_NOT_APPLIED;
 
 	private Indexes $indexes;
 	private Typo_Store $typo;
@@ -263,38 +261,13 @@ class Typo_Rest {
 	 * @return \WP_REST_Response
 	 */
 	private function applied( Index $index ): \WP_REST_Response {
-		$type   = $index->type();
-		$reason = '';
-
-		if ( null !== $this->jobs->running( $type ) ) {
-			$applied = self::JOB_RUNNING;
-		} else {
-			$index->forget_state();
-			$state = $index->state();
-
-			if ( Index_State::UNKNOWN === $state ) {
-				$applied = self::UNREACHABLE;
-			} elseif ( Index_State::MISSING === $state ) {
-				$applied = self::NOT_SET_UP;
-			} else {
-				$started = $this->jobs->start( $type, Index_Job::APPLY );
-				if ( ! is_wp_error( $started ) ) {
-					$applied = self::STARTED;
-				} elseif ( Index_Job::is_running( $this->jobs->get( $type ) ) ) {
-					// Read again: a job may have started since the check above.
-					$applied = self::JOB_RUNNING;
-				} else {
-					$applied = self::NOT_APPLIED;
-					$reason  = $started->get_error_message();
-				}
-			}
-		}
+		$result = $this->jobs->apply_now( $index );
 
 		return rest_ensure_response(
 			array(
 				'index'   => $this->row( $index ),
-				'applied' => $applied,
-				'reason'  => $reason,
+				'applied' => $result['applied'],
+				'reason'  => $result['reason'],
 			)
 		);
 	}
@@ -314,8 +287,8 @@ class Typo_Rest {
 			'label'      => $index->label(),
 			'settings'   => $values['values'],
 			'removed'    => $values['removed'],
-			'defaults'   => Typo_Tolerance::defaults( $type ),
-			'is_default' => Typo_Tolerance::is_default( $type, $values['values'] ),
+			'defaults'   => Typo_Tolerance::defaults_for( $type, $this->typo->searchable( $index ) ),
+			'is_default' => Typo_Tolerance::is_default( $type, $values['values'], $this->typo->searchable( $index ) ),
 			'attributes' => $this->typo->searchable( $index ),
 			'job'        => $this->jobs->refresh( $type ),
 		);

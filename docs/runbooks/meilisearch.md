@@ -150,7 +150,7 @@ Do this once per index: characters, then shows, then actors (actors have extra s
 wp lwtv meili status --type=shows            # server up? right index? (expect an index_not_found warning)
 wp lwtv meili reindex --type=shows --dry-run # builds every document, sends nothing; count should match published shows
 wp lwtv meili reindex --type=shows --fresh   # creates the index, applies settings, sends everything
-wp lwtv meili status --type=shows            # document count, and "Settings match the defaults"
+wp lwtv meili status --type=shows            # document count, and "Settings match the saved settings"
 ```
 
 Swap `--type=shows` for `--type=characters` (or leave it off: characters is the default) for the characters index, or `--type=content` for posts and pages. `--type=all` does every index.
@@ -265,14 +265,31 @@ wp-admin → **Search → Settings** (admins only).
 - **Fallback timeout:** how long search waits for Meilisearch before falling back (500–5000 ms, default 2000). The line under it says what it falls back to: SearchWP while it's active, WordPress search after that.
 - **Page cache:** logged-out visitors get pages cached by nginx (Redis). A change to or from **Everyone**, or a timeout change while it's Everyone, reaches them only as those pages expire. To apply it now, purge the page cache yourself; the page never does.
 
-**Status tab.** The server, keys (set or not, never their values), and each index: whether it's set up, its documents, and whether its settings and synonyms match. The buttons per index:
+**Status tab.** The server, keys (set or not, never their values), and each index: whether it's set up, its documents, and whether its settings and synonyms match. "Settings match" compares the server with the defaults plus whatever you customised, so a change made on the Ranking & fields tab is not a difference. The buttons per index:
 
-- **Apply settings** (when something differs): re-sends the default settings and the synonyms. Takes a few seconds.
+- **Apply settings** (when something differs): re-sends the saved settings (the defaults plus any Ranking & fields changes), the synonyms and typo tolerance. Takes a few seconds.
 - **Reindex**: the same repair as `wp lwtv meili reindex`, in the background, with progress ("500 of 930 sent"). Search keeps working while it runs.
 - **Set up** (when the index isn't set up here): creates it, applies its settings and fills it. Same as `wp lwtv meili reindex --type=<type> --fresh` on an index that doesn't exist.
 - **Cancel**: stops a running job after its current batch. What was already sent stays; run Reindex again later.
 
 **Typo tolerance tab.** One block per index: allow typos, the word lengths for one and two typos, fields and words that must match exactly, and numbers. **Save and apply** stores it and applies it to that index in the background; **Reset to defaults** goes back. The defaults are what search did before this tab existed (1 typo from 5 letters, 2 from 9; shows: no typos on nations), so after a deploy nothing changes on any index until someone saves. On an environment that already ran `wp lwtv meili settings --type=shows`, `wp lwtv meili status --type=all` shows no drift with nothing saved. If a save can't be applied (a job running, the server down, or the index not set up), it's still saved, and the Status tab shows that index's typo tolerance as differing: use **Apply settings** when it can run. A wrong first letter counts as two typos, so "alex canvers" finds Alex Danvers only with two typos allowed at 7 letters or fewer.
+
+**Ranking & fields tab.** One block per index, for the five settings behind how search finds and orders results: searchable fields (their order is their priority), ranking (Meilisearch's built-in rules plus tie-breakers), filterable fields, sortable fields and stop words. Admins only. **Save and apply** stores the change and applies it to that index in the background; the index then shows **Customised** with the settings it differs on.
+
+- **To customise:** pick the index in the rail, change a setting, **Save and apply**. Nothing is sent to the server until you save. Search keeps working while it applies.
+- **What it won't let you do:** the actors' Other Names and a post's body can be searched, but never made filterable or sortable or used as a tie-breaker (anyone with the public key could use that to confirm a hidden name), and `id` always stays filterable (reindex needs it). The tab says why when it refuses; nothing is saved until every setting passes.
+- **To go back:** **Reset to default** on one setting puts the default back in the form; review it, then **Save and apply** to use it. **Reset all** resets the whole index and saves and applies at once.
+- **Typo tolerance link:** the "no typos on these fields" list only offers fields that are still searchable. If you switch a field off as searchable, it's dropped from that list and the Typo tolerance tab shows it as "(removed: no longer searchable)".
+- **If a save can't be applied** (a job running, the server down, or the index not set up), it's still saved. Status shows the settings as differing, and **Apply settings** catches the server up when it can run.
+
+**"The default changed since" (Keep mine or Reset).** If a release changes the built-in default for a setting you customised, your choice keeps applying, but the tab flags it. Read what the new default is, then choose **Keep mine** (your value stays, the flag clears, nothing is sent) or **Reset to default** (puts the new default in the form; **Save and apply** to use it). Nothing is dropped unless you reset it.
+
+**"Saved value isn't in use".** A saved setting no longer passes the checks (usually it names a field the documents no longer have), so search is using the default for it and ignoring your value. Open the tab, review it, then save a valid value, or choose **Clear the saved value** (or Reset to default). Other settings on that index still apply.
+
+**Reading `wp lwtv meili status`.** After the document count it prints one of two settings lines: "Settings match the saved settings." (the server equals the defaults plus any Ranking & fields changes) or a warning naming the keys that differ, with the command to fix it (`wp lwtv meili settings --type=<type>`). Then `Customised: none`, or `Customised: ranking, stop words` (the labels are searchable fields, ranking, filterable fields, sortable fields, stop words). Two more warnings can follow, one per setting:
+
+- `<setting>: the default changed since this was customised. Review it in Search → Settings → Ranking & fields.` The override still applies; use **Keep mine** or **Reset to default** on the tab (above).
+- `<setting>: the saved value isn't in use. Review it in Search → Settings → Ranking & fields.` The default is in force for that setting; fix or reset it on the tab.
 
 Emptying an index first (`--fresh`) is CLI-only on purpose. Jobs run in Action Scheduler (Tools → Scheduled Actions, hook `lwtv_meili_job_task`). While one runs on an index, the CLI's `reindex`, `settings` and `synonyms apply` refuse to touch that index ("A reindex job is running on …"): cancel it on the page or wait.
 
@@ -321,7 +338,7 @@ Start with `wp lwtv meili status`. It answers most of the questions below.
 | A job says `Task … failed: …` | Meilisearch rejected one of the job's batches (the message is Meilisearch's own) | Fix what it names, then Reindex again. `wp lwtv meili reindex --type=<type>` stops on the same error. |
 | `A reindex job is running on …` from the CLI | A Search → Settings job holds that index | Cancel it on the Status tab, or wait for it to finish. |
 | A synonym doesn't work | The index didn't take the list (status says `Settings differ from the Search Rules page: synonyms`), or a word in it is a stop word | `wp lwtv meili synonyms apply`; if it still doesn't work, check the page for a stop-word warning on that row. Synonyms only match words in the index's searchable fields (shows: names, alternate names, characters, actors, years and nations, not genres or stations). |
-| `Settings differ from the defaults` | The defaults changed (for example after pulling a code update), or the server was reset | `wp lwtv meili settings --type=<type>` (the warning names the type). |
+| `Settings differ from the saved settings: …` | The defaults changed (for example after pulling a code update), a Ranking & fields change wasn't applied, or the server was reset | `wp lwtv meili settings --type=<type>` (the warning names the type). |
 | An actor marked Hide All is still findable | Their sync failed (server down) and their status hasn't caught up | `wp lwtv meili reindex --type=actors`: it prunes every document it didn't build, Hide All actors included. |
 | `reindex` stops at "Stale-document cleanup" saying `id` isn't filterable | Settings are older than the code | `wp lwtv meili settings --type=<type>`, then `reindex` again. |
 | A post's new tag or category name isn't searchable | Renaming a term doesn't re-sync the posts that carry it | `wp lwtv meili reindex --type=content` (about 5 seconds). |
