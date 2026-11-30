@@ -1,0 +1,63 @@
+<?php
+/**
+ * PWA Management: the top-level admin menu for the companion app's screens.
+ *
+ * Streaming Services is its first page, and the menu opens it. Later app
+ * screens (viewer score review, #757) add submenus to PARENT.
+ *
+ * @package LWTV
+ */
+
+namespace LWTV\Admin_Menu;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Pwa_Menu {
+
+	/**
+	 * Parent slug for every app page: the page the menu opens.
+	 */
+	const PARENT = Streaming_Services::SLUG;
+
+	/**
+	 * Editors and up: the same right needed to fix a grouping on a term.
+	 */
+	const CAPABILITY = 'manage_categories';
+
+	/**
+	 * Right after the Search menu (position 3).
+	 */
+	const POSITION = 4;
+
+	private Streaming_Services $services;
+
+	/**
+	 * @param Streaming_Services $services The page the menu opens.
+	 */
+	public function __construct( Streaming_Services $services ) {
+		$this->services = $services;
+	}
+
+	/**
+	 * Add the menu and its pages. Called from Admin_Menu on `admin_menu`.
+	 *
+	 * @return void
+	 */
+	public function init(): void {
+		$title = __( 'PWA Management', 'lwtv-underscores' );
+
+		add_menu_page(
+			$title,
+			$title,
+			self::CAPABILITY,
+			self::PARENT,
+			array( $this->services, 'render' ),
+			lwtv_plugin()->get_menu_icon( 'phone', 'dashicons-smartphone' ),
+			self::POSITION
+		);
+
+		$this->services->init();
+	}
+}

@@ -28,7 +28,7 @@ class Rest_API implements Component, Templater {
 	 */
 	public function init(): void {
 		new Actor_Name_Check();
-		new App_JSON();
+		( new App_JSON() )->register();
 		new BYQ();
 		new Export_JSON();
 		new IMDb_JSON();

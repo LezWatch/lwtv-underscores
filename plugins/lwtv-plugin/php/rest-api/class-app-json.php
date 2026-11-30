@@ -113,9 +113,15 @@ class App_JSON {
 	private $pending = null;
 
 	/**
-	 * Constructor
+	 * Register the routes, the raw serve filter and the cache flush hooks.
+	 *
+	 * Kept out of the constructor so the Streaming Services admin page can make
+	 * its own instance to read the cached JSON without hooking everything twice.
+	 * The Rest_API component calls this once.
+	 *
+	 * @return void
 	 */
-	public function __construct() {
+	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'rest_api_init' ) );
 		add_filter( 'rest_pre_serve_request', array( $this, 'serve_cached' ), 10, 3 );
 
@@ -198,6 +204,18 @@ class App_JSON {
 	 * @return WP_REST_Response
 	 */
 	public function availability( WP_REST_Request $request ): WP_REST_Response {
+		return $this->respond( $this->availability_json(), $request );
+	}
+
+	/**
+	 * The availability response as encoded JSON: cached, or built and cached.
+	 *
+	 * Shared by the route and the Streaming Services admin page, so the page
+	 * shows exactly what the app downloads.
+	 *
+	 * @return string
+	 */
+	public function availability_json(): string {
 		$json = lwtv_plugin()->get_transient( self::CACHE_AVAILABILITY );
 
 		if ( ! is_string( $json ) || '' === $json ) {
@@ -211,7 +229,7 @@ class App_JSON {
 			lwtv_plugin()->set_transient( self::CACHE_AVAILABILITY, $json, DAY_IN_SECONDS );
 		}
 
-		return $this->respond( $json, $request );
+		return $json;
 	}
 
 	/**
@@ -223,6 +241,59 @@ class App_JSON {
 	 * @return array<int, array{slug: string, name: string}> Provider id => service.
 	 */
 	public function service_overrides(): array {
+		$overrides = array();
+
+		foreach ( $this->override_term_rows() as $row ) {
+			foreach ( $row['ids'] as $id ) {
+				if ( ! isset( $overrides[ $id ] ) ) {
+					$overrides[ $id ] = array(
+						'slug' => $row['slug'],
+						'name' => $row['name'],
+					);
+				}
+			}
+		}
+
+		return $overrides;
+	}
+
+	/**
+	 * The watch URL term behind each editor-assigned service.
+	 *
+	 * Follows service_overrides(): a term counts only if it wins at least one
+	 * provider id, so a term with no parseable ids, or whose ids a lower term
+	 * already claimed, never takes the link from the term doing the grouping.
+	 * Among winning terms with the same slug, the lower term id wins.
+	 *
+	 * @return array<string, int> Service slug => term id.
+	 */
+	public function override_terms(): array {
+		$terms   = array();
+		$claimed = array();
+
+		foreach ( $this->override_term_rows() as $row ) {
+			$wins = false;
+			foreach ( $row['ids'] as $id ) {
+				if ( ! isset( $claimed[ $id ] ) ) {
+					$claimed[ $id ] = true;
+					$wins           = true;
+				}
+			}
+
+			if ( $wins && ! isset( $terms[ $row['slug'] ] ) ) {
+				$terms[ $row['slug'] ] = $row['term_id'];
+			}
+		}
+
+		return $terms;
+	}
+
+	/**
+	 * Every watch URL term that lists TMDB provider ids, by ascending term id.
+	 *
+	 * @return list<array{term_id: int, slug: string, name: string, ids: array<int, int>}>
+	 */
+	private function override_term_rows(): array {
 		$terms = get_terms(
 			array(
 				'taxonomy'   => self::AVAILABILITY_TAXONOMY,
@@ -240,10 +311,10 @@ class App_JSON {
 			)
 		);
 
-		$overrides = array();
+		$rows = array();
 
 		if ( ! is_array( $terms ) ) {
-			return $overrides;
+			return $rows;
 		}
 
 		foreach ( $terms as $term ) {
@@ -260,17 +331,15 @@ class App_JSON {
 
 			$raw = get_term_meta( $term->term_id, 'lezwatchurls_tmdb_providers', true );
 
-			foreach ( Service_Map::parse_ids( is_string( $raw ) ? $raw : '' ) as $id ) {
-				if ( ! isset( $overrides[ $id ] ) ) {
-					$overrides[ $id ] = array(
-						'slug' => $slug,
-						'name' => $name,
-					);
-				}
-			}
+			$rows[] = array(
+				'term_id' => (int) $term->term_id,
+				'slug'    => $slug,
+				'name'    => $name,
+				'ids'     => Service_Map::parse_ids( is_string( $raw ) ? $raw : '' ),
+			);
 		}
 
-		return $overrides;
+		return $rows;
 	}
 
 	/**
