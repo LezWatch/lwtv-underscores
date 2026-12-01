@@ -382,7 +382,8 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   ├── class-app-envelope.php - Pure: the app envelope (`schema_version`, `generated_at`, `data_version`) and plain-text helpers
     │   │   ├── class-app-show-record.php - Pure: one catalogue show record in contract field order
     │   │   ├── class-service-map.php - Pure: groups TMDB providers into services (override, ad-tier fold, service key) and says how each was grouped
-    │   │   └── class-service-report.php - Pure: rows for the Streaming Services admin page, read from the decoded availability payload
+    │   │   ├── class-service-report.php - Pure: rows for the Streaming Services admin page, read from the decoded availability payload
+    │   │   └── class-app-purge.php - Pure: the page-cache URLs to purge for one app route (bare URL plus each valid ?schema= value)
     │   └── class-app-json.php - `lwtv/v2/app/catalogue` and `/availability` routes for the companion app: queries, cached JSON, invalidation and raw serving (see docs/architecture/app-api.md)
     ├── statistics/ - Statistics and graphs (build → format → templates)
     │   ├── class-csv-download.php - Intercepts `?download=csv` on template_redirect and streams a whitelisted view's chart data as CSV, reading only through the cached builders
