@@ -12,7 +12,6 @@
 
 namespace LWTV\Meilisearch;
 
-use LWTV\Meilisearch\Build\Index_Settings;
 use LWTV\Meilisearch\Build\Typo_Tolerance;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -24,15 +23,24 @@ class Typo_Store {
 	const OPTION  = 'lwtv_meili_typo';
 	const VERSION = 1;
 
+	private Index_Settings_Store $settings;
+
 	/**
-	 * The index's searchable attributes, from its repo file.
+	 * @param Index_Settings_Store $settings Index settings, defaults plus overrides.
+	 */
+	public function __construct( Index_Settings_Store $settings ) {
+		$this->settings = $settings;
+	}
+
+	/**
+	 * The index's searchable attributes: its defaults plus any saved override.
 	 *
 	 * @param Index $index Index.
-	 * @return string[] Empty when the repo file can't be read.
+	 * @return string[] Empty for an unknown index type.
 	 */
 	public function searchable( Index $index ): array {
 		try {
-			$settings = Index_Settings::load( (string) file_get_contents( $index->settings_path() ) );
+			$settings = $this->settings->settings( $index );
 		} catch ( \InvalidArgumentException $e ) {
 			return array();
 		}
@@ -88,7 +96,7 @@ class Typo_Store {
 		}
 
 		$indexes = $this->indexes();
-		if ( Typo_Tolerance::is_default( $type, $checked['values'] ) ) {
+		if ( Typo_Tolerance::is_default( $type, $checked['values'], $this->searchable( $index ) ) ) {
 			unset( $indexes[ $type ] );
 		} else {
 			$indexes[ $type ] = $checked['values'];

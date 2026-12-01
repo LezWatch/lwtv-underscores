@@ -1,7 +1,7 @@
 <?php
 /**
  * Name: Search Rules REST
- * Description: The REST API behind the Search Rules admin page.
+ * Description: The REST API behind the Search Synonyms admin page.
  *
  * Admins only (manage_options), with the standard REST nonce that
  * @wordpress/api-fetch sends. WordPress talks to Meilisearch; the browser
@@ -10,7 +10,10 @@
  * - GET  lwtv/v1/meili-rules        the saved list, applied status (refreshed), warnings
  * - POST lwtv/v1/meili-rules        validate, save and apply { synonyms }; 400 on errors
  * - POST lwtv/v1/meili-rules/apply  re-apply the saved list
+ * - POST lwtv/v1/meili-rules/import  validate, save and apply an export { file }
  * - GET  lwtv/v1/meili-rules/test   top 3 hits per set-up index for ?q=
+ *
+ * Synonyms only: the dictionary is on Search → Settings (Dictionary_Rest).
  *
  * @package LWTV
  */
@@ -21,12 +24,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\_Components\Meilisearch;
 use LWTV\Meilisearch\Build\Index_State;
+use LWTV\Meilisearch\Build\Rules_Export;
 use LWTV\Meilisearch\Build\Search_Rules;
 
 class Search_Rules_Rest {
 
-	const APISPACE   = 'lwtv/v1';
 	const ROUTE      = '/meili-rules';
 	const CAPABILITY = 'manage_options';
 	const TEST_LIMIT = 3;
@@ -64,7 +68,7 @@ class Search_Rules_Rest {
 		$allowed = array( $this, 'allowed' );
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE,
 			array(
 				array(
@@ -87,7 +91,7 @@ class Search_Rules_Rest {
 		);
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE . '/apply',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -97,7 +101,23 @@ class Search_Rules_Rest {
 		);
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
+			self::ROUTE . '/import',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'import' ),
+				'permission_callback' => $allowed,
+				'args'                => array(
+					'file' => array(
+						'required' => true,
+						'type'     => 'object',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			Meilisearch::API_VERSION,
 			self::ROUTE . '/test',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -136,13 +156,38 @@ class Search_Rules_Rest {
 		return rest_ensure_response(
 			array(
 				'rules'      => array( 'synonyms' => $rules['synonyms'] ),
-				'applied'    => self::applied( $this->store->refresh() ),
+				'applied'    => self::applied( $this->store->refresh( 'synonyms' ) ),
 				'warnings'   => $this->store->warnings(),
+				'export'     => Rules_Export::export( $rules['synonyms'] ),
 				'stop_words' => $this->store->stop_words(),
 				'indexes'    => $this->describe_indexes(),
 				'starter'    => $is_empty ? $this->starter() : null,
 			)
 		);
+	}
+
+	/**
+	 * POST /import: validate, save and apply an export file's synonyms.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function import( \WP_REST_Request $request ) {
+		$result = $this->store->import( $request->get_param( 'file' ) );
+
+		if ( ! $result['ok'] ) {
+			return new \WP_Error(
+				'lwtv_meili_import_invalid',
+				__( 'The file has problems, so nothing was imported.', 'lwtv-underscores' ),
+				array(
+					'status'   => 400,
+					'errors'   => $result['errors'],
+					'warnings' => $result['warnings'],
+				)
+			);
+		}
+
+		return rest_ensure_response( $this->saved( $result ) );
 	}
 
 	/**
@@ -166,23 +211,35 @@ class Search_Rules_Rest {
 			);
 		}
 
-		return rest_ensure_response(
-			array(
-				'rules'    => array( 'synonyms' => $this->store->get()['synonyms'] ),
-				'applied'  => self::applied( $result['applied'] ),
-				'errors'   => array(),
-				'warnings' => $result['warnings'],
-			)
+		return rest_ensure_response( $this->saved( $result ) );
+	}
+
+	/**
+	 * The response to a save or import that went through.
+	 *
+	 * @param array $result The store's result.
+	 * @return array
+	 */
+	private function saved( array $result ): array {
+		$synonyms = $this->store->get()['synonyms'];
+
+		return array(
+			'rules'    => array( 'synonyms' => $synonyms ),
+			'export'   => Rules_Export::export( $synonyms ),
+			'applied'  => self::applied( $result['applied'] ),
+			'errors'   => array(),
+			'warnings' => $result['warnings'],
 		);
 	}
 
 	/**
-	 * POST /apply: re-apply the saved list.
+	 * POST /apply: re-apply the saved synonyms (not the dictionary, whose
+	 * change would reprocess every index).
 	 *
 	 * @return \WP_REST_Response
 	 */
 	public function apply(): \WP_REST_Response {
-		return rest_ensure_response( array( 'applied' => self::applied( $this->store->apply() ) ) );
+		return rest_ensure_response( array( 'applied' => self::applied( $this->store->apply( array( 'synonyms' ) ) ) ) );
 	}
 
 	/**
@@ -263,15 +320,10 @@ class Search_Rules_Rest {
 	/**
 	 * The bundled starter list, normalized.
 	 *
-	 * @return array|null
+	 * @return array
 	 */
-	private function starter(): ?array {
-		$json = file_get_contents( __DIR__ . '/config/synonyms-starter.json' );
-		if ( false === $json ) {
-			return null;
-		}
-
-		return Search_Rules::normalize( json_decode( $json, true ), array() )['synonyms'];
+	private function starter(): array {
+		return Search_Rules::normalize( Search_Rules::STARTER, array() )['synonyms'];
 	}
 
 	/**

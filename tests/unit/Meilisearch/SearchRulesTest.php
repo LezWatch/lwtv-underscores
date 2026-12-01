@@ -465,27 +465,4 @@ class SearchRulesTest extends TestCase {
 
 		$this->assertSame( '<img src=x onerror=alert(1)>', $out['synonyms']['two_way'][0][0] );
 	}
-
-	public function test_starter_list_is_valid(): void {
-		$dir   = dirname( __DIR__, 3 ) . '/plugins/lwtv-plugin/php/meilisearch/config';
-		$stops = array();
-		foreach ( glob( $dir . '/*.json' ) as $file ) {
-			$json = json_decode( (string) file_get_contents( $file ), true );
-			if ( is_array( $json ) && is_array( $json['stopWords'] ?? null ) ) {
-				$stops = array_merge( $stops, $json['stopWords'] );
-			}
-		}
-		$this->assertContains( 'from', $stops );
-
-		$starter = json_decode( (string) file_get_contents( $dir . '/synonyms-starter.json' ), true );
-		$out     = Search_Rules::normalize( $starter, array_unique( $stops ) );
-
-		$this->assertSame( array(), $out['errors'] );
-		$this->assertSame( array(), $out['warnings'] );
-		$this->assertCount( 4, $out['synonyms']['two_way'] );
-		$this->assertCount( 12, $out['synonyms']['one_way'] );
-		$this->assertSame( $starter, $out['synonyms'], 'The starter file is stored already normalized.' );
-		// kdrama finds Korean shows through their nation (shows.json searches nations).
-		$this->assertContains( array( 'kdrama', 'k-drama', 'korean drama', 'south korea' ), $out['synonyms']['two_way'] );
-	}
 }

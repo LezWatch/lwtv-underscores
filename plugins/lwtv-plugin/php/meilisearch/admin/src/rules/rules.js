@@ -1,7 +1,6 @@
 /**
- * Pure helpers for the Search Rules app: rows in, payloads out.
+ * Pure helpers for the Search Synonyms app: rows in, payloads out.
  */
-
 let nextKey = 0;
 
 /**
@@ -64,11 +63,12 @@ export function toSynonyms( twoWay, oneWay ) {
 }
 
 /**
- * Parse an exported file. Accepts { version, synonyms } or bare synonyms.
- * The server validates everything again on save; this only checks shape.
+ * Parse an exported file, to preview it. Accepts { version, synonyms } or
+ * bare synonyms. The server parses and validates it again on import
+ * (Build\Rules_Export); this only checks the shape.
  *
  * @param {string} text File contents.
- * @return {Object|null} Synonyms, or null when the file isn't a rules file.
+ * @return {Object|null} { synonyms, file }: file is what to send. Null when it isn't a rules file.
  */
 export function parseImport( text ) {
 	let data;
@@ -77,15 +77,16 @@ export function parseImport( text ) {
 	} catch {
 		return null;
 	}
+	if ( ! data || typeof data !== 'object' || Array.isArray( data ) ) {
+		return null;
+	}
 
 	const synonyms =
-		data && typeof data === 'object' && data.synonyms
+		data.synonyms && typeof data.synonyms === 'object'
 			? data.synonyms
 			: data;
 
 	if (
-		! synonyms ||
-		typeof synonyms !== 'object' ||
 		Array.isArray( synonyms ) ||
 		( synonyms.two_way !== undefined &&
 			! Array.isArray( synonyms.two_way ) ) ||
@@ -97,8 +98,11 @@ export function parseImport( text ) {
 	}
 
 	return {
-		two_way: synonyms.two_way || [],
-		one_way: synonyms.one_way || [],
+		synonyms: {
+			two_way: synonyms.two_way || [],
+			one_way: synonyms.one_way || [],
+		},
+		file: data,
 	};
 }
 

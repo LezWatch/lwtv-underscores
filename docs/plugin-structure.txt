@@ -557,7 +557,7 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── build/ - Pure logic, no WordPress calls
     │   │   ├── class-change-filter.php - When a post change must update the index
     │   │   ├── class-character-document.php - A character's search document
-    │   │   ├── class-index-settings.php - Loads and validates config/*.json
+    │   │   ├── class-index-settings.php - Index Settings: primary key and the displayedAttributes cut for documents shown outside Meilisearch
     │   │   ├── class-index-state.php - Whether an index is set up (exists / missing / unknown) and how long to cache it
     │   │   ├── class-prune-filter.php - The filter reindex uses to delete documents no longer published
     │   │   ├── class-show-group.php - Normalizes raw ACF show-group repeater rows
@@ -573,29 +573,36 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   ├── class-search-params.php - Results page ?type= (known tab or null) and ?paged= (at least 1)
     │   │   ├── class-search-request.php - Results page /multi-search body: IDs only, 20 per page on the selected tab, 1 elsewhere; last-page retry
     │   │   ├── class-search-results.php - Reads the results page response: counts, strongest-match tab, IDs in order, page clamp; throws on a bad shape
-    │   │   ├── class-facet-search.php - Pure: the FacetWP keyword-facet query (every word required, IDs only) and limiting hits to the archive's posts in order
+    │   │   ├── class-facet-search.php - Pure: the FacetWP keyword-facet query (every word required, IDs only, up to LIMIT 10,000 hits) and limiting hits to the archive's posts in order
     │   │   ├── class-alt-names.php - Pure matcher for the search "also known as" line (results page, SearchWP live results), from a show's alternate-name rows and the search term
-    │   │   ├── class-search-rules.php - Search Rules: normalize/validate synonyms (errors, stop-word warnings, limits), convert to Meilisearch's map, compare maps
+    │   │   ├── class-search-rules.php - Search Rules (synonyms): normalize/validate synonyms (errors, stop-word warnings, limits), convert to Meilisearch's map, compare maps
     │   │   ├── class-index-job.php - Index Job: the pure state machine for Search Settings jobs (apply, setup, reindex): can_start, start, advance
     │   │   ├── class-search-settings.php - Search Settings: pure read/validate of the switch and timeout, the effective switch (LWTV_MEILI_MODAL wins), and seeding the option from it
-    │   │   ├── class-settings-drift.php - Settings Drift: which repo settings an index doesn't match (shared by `wp lwtv meili status` and the Status tab; skips synonyms)
+    │   │   ├── class-settings-drift.php - Settings Drift: which default settings an index doesn't match (shared by `wp lwtv meili status` and the Status tab; skips synonyms)
     │   │   ├── class-job-checks.php - Job Checks: pure checks before a job says done (its own failed tasks) and the prune keep-set (spares posts published mid-job)
     │   │   ├── class-connection.php - Connection: pure URL/prefix defaults, checks and define → saved → default resolution
-    │   │   └── class-typo-tolerance.php - Typo Tolerance: pure per-index defaults, checks, Meilisearch payload and live comparison
+    │   │   ├── class-typo-tolerance.php - Typo Tolerance: pure per-index defaults, checks, Meilisearch payload and live comparison
+    │   │   ├── class-index-defaults.php - Index Defaults: pure per-index Meilisearch settings (searchable, ranking, filterable, sortable, stop words, displayed), replacing config/*.json, plus fixed() settings no admin can change (pagination.maxTotalHits for the facet indexes)
+    │   │   ├── class-index-overrides.php - Index Overrides: pure checks for an admin's per-index settings (private fields never filterable, sortable or a tie-breaker; `id` stays filterable), merge over the defaults, fingerprints and stale flags
+    │   │   ├── class-compare-search.php - Search Compare: which columns to draw, the WordPress column's WP_Query args, and the cut to fields the search key can read
+    │   │   ├── class-dictionary.php - Pure: the Search Rules dictionary (clean, limit to 100 terms of 64 characters, one-word warning, order-free compare)
+    │   │   ├── class-rules-export.php - Pure: the Search Rules export file { version, synonyms } and reading one back
+    │   │   ├── class-task-rows.php - Pure: /tasks results as Status tab rows, this site's indexes and whitelisted fields only
+    │   │   ├── class-search-log-cap.php - Search analytics: the per-minute cap (120 rows) and whether another row fits
+    │   │   ├── class-search-log-csv.php - Search analytics: the CSV rows, site-time dates and the formula guard
+    │   │   ├── class-search-log-dedupe.php - Search analytics: update the browser's last row or insert a new one (5-second window)
+    │   │   ├── class-search-log-entry.php - Search analytics: validates one incoming entry, and the same-site check
+    │   │   ├── class-search-log-mask.php - Search analytics: folds terms and decides whether one is an actor's other name (the placeholder)
+    │   │   ├── class-search-log-range.php - Search analytics: 7/30/90-day ranges as UTC bounds from site-time midnight
+    │   │   └── class-search-log-report.php - Search analytics: shapes the SQL aggregates into cards and table rows
     │   ├── class-client.php - The only HTTP client for Meilisearch
-    │   ├── class-compare-page.php - Admin "Search Compare" page (Characters / Shows / Actors / Content) and its SearchWP REST route
+    │   ├── class-compare-page.php - Admin "Search Compare" tool (Characters / Shows / Actors / Content): Meilisearch, WordPress and (while active) SearchWP side by side, with the WordPress and SearchWP REST routes
     │   ├── class-config.php - Reads the LWTV_MEILI_* constants
     │   ├── class-indexes.php - The registry: the only list of index types
     │   ├── class-meilisearch.php - Wires the module together
     │   ├── class-sync.php - Save/rename/delete/score hooks that queue index updates
     │   ├── assets/ - Search Compare page script (`compare.js`, plain JS, no build step)
     │   │   └── compare.js - Search Compare page script (plain JS, no build step)
-    │   ├── config/ - Versioned index settings (`characters.json`, `shows.json`, `actors.json`, `content.json`), applied by `wp lwtv meili settings`
-    │   │   ├── characters.json - Versioned characters index settings
-    │   │   ├── shows.json - Versioned shows index settings
-    │   │   ├── actors.json - Versioned actors index settings
-    │   │   ├── content.json - Versioned content (posts + pages) index settings
-    │   │   └── synonyms-starter.json - Starter synonyms list (the abbreviations and spellings found in testing), offered on an empty Search Rules page
     │   ├── abstract-index.php - One index: post type, documents, affected_by(), the queued task, cached state
     │   ├── class-admin-notice.php - Warns admins when an index isn't set up on this site
     │   ├── class-characters-index.php - Gathers character data for documents
@@ -605,40 +612,59 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── class-search-modal.php - Search modal glue: the switch for this request and the JSON config (lwtv_meili_modal_config filter)
     │   ├── class-search-page.php - Results page glue: serves the main search from Meilisearch, short-circuits SearchWP/FacetWP/core, falls back to SearchWP (lwtv_meili_search_request, lwtv_meili_search_ids filters)
     │   ├── class-facetwp-engine.php - Meilisearch engines for FacetWP search facets (meili_shows/characters/actors); SearchWP fallback and the LWTV_MEILI_MODAL switch
-    │   ├── admin/ - Search admin app (Rules and Settings screens, one bundle): its own npm workspace (`@lwtv/meili-admin`), React on WordPress's bundled packages
+    │   ├── admin/ - Search admin app (Synonyms and Settings screens, one bundle): its own npm workspace (`@lwtv/meili-admin`), React on WordPress's bundled packages
     │   │   ├── build/ - Built Search admin app (generated by @wordpress/scripts - never edit, not stored in GitHub)
     │   │   ├── package.json - npm workspace for the Search admin app build
     │   │   └── src/ - Search admin app source
-    │   │       ├── index.js - The router: mounts Rules on #lwtv-meili-rules-root or Settings on #lwtv-meili-settings-root (one bundle)
-    │   │       ├── rules/ - The Search Rules screen
-    │   │       │   ├── ImportExport.js - Export the saved list as JSON; Import… opens a file picker, then a confirm modal and the same save
+    │   │       ├── index.js - The router: mounts Synonyms on #lwtv-meili-rules-root or Settings on #lwtv-meili-settings-root (one bundle)
+    │   │       ├── rules/ - The Search Synonyms screen
+    │   │       │   ├── ImportExport.js - Export the saved synonyms as JSON; Import… opens a file picker, then a confirm modal and the same save
     │   │       │   ├── Messages.js - A row's errors and warnings, as plain text
     │   │       │   ├── OneWay.js - One-way entries editor (word typed → words also found)
     │   │       │   ├── rules.js - Pure helpers: rows ↔ synonyms payload, import parsing, per-row messages, applied-status summary
-    │   │       │   ├── RulesApp.js - The Rules screen: load, edit, save and apply, poll the applied status, tabs, live region, unsaved-changes prompt
+    │   │       │   ├── RulesApp.js - The Synonyms screen (synonyms only): actions and tools column beside the synonyms editor; load, edit, save and apply, poll the applied status, tabs, live region, unsaved-changes prompt
     │   │       │   ├── Status.js - Applied status line per index, with Apply again
-    │   │       │   ├── style.scss - Rules screen styles
+    │   │       │   ├── style.scss - Synonyms screen styles
     │   │       │   ├── TestBox.js - Test a search: top 3 hits per index through the REST test route
     │   │       │   └── TwoWay.js - Two-way groups editor (one token field per group)
     │   │       ├── settings/ - The Search Settings screen
     │   │       │   ├── config.js - The screen's start-up values (window.lwtvMeiliSettings): REST path, poll interval and limit
     │   │       │   ├── General.js - General tab: who gets Meilisearch search (greyed out while LWTV_MEILI_MODAL is defined), the fallback timeout and line, the page-cache note
-    │   │       │   ├── SettingsApp.js - The Settings screen: loads the settings, General and Status tabs, live region
+    │   │       │   ├── SettingsApp.js - The Settings screen: loads the settings; Status, General, Typo tolerance, Ranking & fields and Dictionary tabs; live region
     │   │       │   ├── StatusTab.js - Status tab: server, keys and the index table, with Apply settings / Reindex / Set up / Cancel jobs and their progress
     │   │       │   ├── style.scss - Settings screen styles (status table stacks on phones)
     │   │       │   ├── TypoBlock.js - One index's typo form: Save and apply, Reset to defaults, the applied message and a test search
     │   │       │   ├── TypoTab.js - Typo tolerance tab: index tablist, loads on first view, polls while an apply runs, warns on unsaved edits
-    │   │       │   └── WordChips.js - Word list as removable chips (Enter or comma adds, Backspace removes the last); reports the whole list through onChange
-    │   │       └── shared/ - Pieces every Search screen uses
-    │   │           ├── style.scss - Shared styles: tabs
-    │   │           ├── Tabs.js - Accessible tabs (WAI-ARIA tablist, arrow keys), controlled so a screen can switch tabs before moving focus; panels stay mounted
-    │   │           ├── useAnnounce.js - The one polite live region per screen, and say()
-    │   │           ├── usePoll.js - Polling while something runs: drops answers older than the last save or job start, retries a failed poll, stops at a time limit
-    │   │           └── jobText.js - Background jobs in words (kind, step, done/failed), shared by the Status and Typo tolerance tabs
-    │   ├── class-search-rules-page.php - Search > Rules (manage_options): submenu item, mount point, enqueues the built app on its screen only
-    │   ├── class-search-rules-rest.php - Search Rules REST API (lwtv/v1/meili-rules: GET, POST, /apply, /test), admins only
-    │   ├── class-search-rules-store.php - Search Rules option (lwtv_meili_search_rules): save, apply to existing indexes without waiting, refresh task status (lwtv_meili_search_rules_indexes filter)
-    │   ├── class-search-menu.php - Top-level Search admin menu (manage_options, after LezWatch.TV): opens Rules; Compare and later Settings are its submenus
+    │   │       │   ├── WordChips.js - Word list as removable chips: Enter, comma or paste adds, Backspace removes the last, each remove button named after its word
+    │   │       │   ├── OrderedList.js - Ordered list with real Move up / Move down buttons (optional Remove or on/off switch), focus kept and each move announced
+    │   │       │   ├── ranking.js - Ranking & fields helpers: the five setting keys, draft copy, change detection, validation and wording
+    │   │       │   ├── RankingBlock.js - One index's Ranking & fields form: five sections, each with Reset to default, then Save and apply and Reset all
+    │   │       │   ├── RankingLists.js - Ranking & fields lists: searchable fields (switch and order), ranking rules (move, remove, add a tie-breaker) and stop word chips
+    │   │       │   ├── RankingSection.js - One Ranking & fields setting's section (heading, Keep mine / default-changed notices, own reset, error) and the shared checkbox list
+    │   │       │   ├── RankingTab.js - Ranking & fields tab: index rail, one block per index, loads when shown, polls while an apply runs, choice kept in the URL (`ranking_index`)
+    │   │       │   └── DictionaryTab.js - Dictionary tab: word chips (100 terms of 64 characters), per-term messages, Save and apply after the reprocess confirm, each index's Apply job, polls while one runs
+    │   │       ├── shared/ - Pieces every Search screen uses
+    │   │       │   ├── style.scss - Shared styles: tabs
+    │   │       │   ├── Tabs.js - Accessible tabs (WAI-ARIA tablist, arrow keys), controlled so a screen can switch tabs before moving focus; panels stay mounted
+    │   │       │   ├── useAnnounce.js - The one polite live region per screen, and say()
+    │   │       │   ├── usePoll.js - Polling while something runs: drops answers older than the last save or job start, retries a failed poll, stops at a time limit
+    │   │       │   ├── jobText.js - Background jobs in words (kind, step, done/failed), shared by the Status and Typo tolerance tabs
+    │   │       │   └── IndexRail.js - The Indexes rail's parts shared by the Typo tolerance and Ranking & fields tabs: an index button and its last-job icon
+    │   │       ├── logs/ - Search → MS Logs
+    │   │       │   ├── LogsApp.js - The MS Logs page: the search server's last 15 tasks for this site's indexes, with failed tasks' errors
+    │   │       │   └── style.scss - MS Logs table, status pills and phone layout
+    │   │       └── analytics/ - Search → Analytics screen (the cards, range picker and three report tables)
+    │   │           ├── AnalyticsApp.js - The Analytics screen: range, CSV, Clear, and the report tables
+    │   │           ├── Cards.js - The four summary cards
+    │   │           ├── config.js - Reads the page config (REST path, CSV, Synonyms and Compare URLs)
+    │   │           ├── index.js - Mounts the Analytics screen
+    │   │           ├── RangePicker.js - The 7 / 30 / 90 day picker
+    │   │           ├── ReportTable.js - One report table: term, scope, counts, and an action link per row
+    │   │           └── style.scss - Analytics styles
+    │   ├── class-search-rules-page.php - Search > Synonyms (manage_options): submenu item, mount point, enqueues the built app on its screen only
+    │   ├── class-search-rules-rest.php - Search Rules REST API, synonyms only (lwtv/v1/meili-rules: GET, POST, /apply, /import, /test), admins only
+    │   ├── class-search-rules-store.php - Search Rules option (lwtv_meili_search_rules: synonyms and dictionary): save, apply to existing indexes without waiting, refresh task status (lwtv_meili_search_rules_indexes filter)
+    │   ├── class-search-menu.php - Top-level Search admin menu (manage_options, after LezWatch.TV): opens Synonyms; Compare and later Settings are its submenus
     │   ├── class-admin-app.php - Loads the one Search admin app bundle (lwtv-meili-admin) on a Search screen, with that screen's window config
     │   ├── class-index-jobs.php - Background index jobs for Search Settings on Action Scheduler (lwtv_meili_job_task): start, step, refresh, cancel, the CLI lock, nudge (lwtv_meili_job_index filter)
     │   ├── class-reindexer.php - The reindex steps the CLI and the jobs share: page of post IDs, build and send documents, settings payload (repo + synonyms), prune
@@ -646,7 +672,16 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── class-search-settings-rest.php - Search Settings REST API (lwtv/v1/meili-settings: GET, POST, /status, /jobs, DELETE /jobs/<type>), admins only
     │   ├── class-search-settings-store.php - The lwtv_meili_settings option (switch, timeout, url, prefix); defines win while defined; seed()
     │   ├── class-typo-rest.php - REST for Search → Settings → Typo tolerance: read, save (then apply) and reset per index
-    │   └── class-typo-store.php - The lwtv_meili_typo option (per-index typo tolerance blocks, overrides only; not autoloaded)
+    │   ├── class-typo-store.php - The lwtv_meili_typo option (per-index typo tolerance blocks, overrides only; not autoloaded)
+    │   ├── class-index-settings-rest.php - REST for Search > Settings > Ranking & fields (manage_options): read, save, reset and keep per-index settings, then apply
+    │   ├── class-index-settings-store.php - The `lwtv_meili_index_settings` option (not autoloaded): per-index overrides with the fingerprint of the default each replaced; effective settings, stale and invalid keys
+    │   ├── class-search-logs-page.php - Search > MS Logs submenu (third, before Compare): mount point and the admin build
+    │   ├── class-dictionary-rest.php - REST for Search > Settings > Dictionary (manage_options): read and save the dictionary, then apply it through each index's Apply job
+    │   ├── class-search-analytics-page.php - Search → Analytics: the submenu page, its mount point and the CSV download
+    │   ├── class-search-analytics-rest.php - Search → Analytics REST: the report (GET) and Clear (DELETE), admins only
+    │   ├── class-search-log-endpoint.php - Public `POST lwtv/v1/search-log`: always 204; same-site, editor, validate, mask, cap, dedupe, write
+    │   ├── class-search-log-masks.php - Search analytics: the folded list of actors' other names (option), rebuilt on actor save, status change and delete
+    │   └── class-search-log-store.php - Search analytics: the `lwtv_search_logs` table (install, insert, update, report queries, prune, clear, mask old rows)
     └── relationships/ - Character links: the `lwtv_char_links` table that replaced the shadow taxonomy for character ↔ show/actor/character links
         ├── build/ - Pure logic, no WordPress calls
         │   └── class-link-rows.php - Character link rows from ACF field values

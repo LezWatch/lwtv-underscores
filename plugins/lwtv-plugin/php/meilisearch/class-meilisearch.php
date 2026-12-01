@@ -32,8 +32,9 @@ class Meilisearch {
 	/**
 	 * Register the sync hooks, the Search admin menu and its pages.
 	 *
-	 * Menu order (Settings, Rules, Compare) comes from each page's admin_menu
-	 * priority (20, 21, 22), not from the order they're registered here.
+	 * Menu order (Settings, Synonyms, MS Logs, Compare, Analytics) comes from each
+	 * page's admin_menu priority (20, 21, 22, 23, 24), not from the order
+	 * they're registered here.
 	 *
 	 * @return void
 	 */
@@ -45,17 +46,27 @@ class Meilisearch {
 		( new Search_Menu( $settings_page ) )->register();
 		$settings_page->register();
 		( new Search_Rules_Page() )->register();
+		( new Search_Logs_Page() )->register();
 
-		$store = new Search_Rules_Store( $this->indexes, $this->client );
+		$index_settings = new Index_Settings_Store();
+		$store          = new Search_Rules_Store( $this->indexes, $this->client, $index_settings );
 		( new Search_Rules_Rest( $store, $this->indexes, $this->client ) )->register();
 
-		$typo = new Typo_Store();
-		$jobs = new Index_Jobs( $this->indexes, $this->client, new Reindexer( $this->client, $store, $typo ) );
+		$typo = new Typo_Store( $index_settings );
+		$jobs = new Index_Jobs( $this->indexes, $this->client, new Reindexer( $this->client, $store, $typo, $index_settings ) );
 		$jobs->register();
-		( new Search_Settings_Rest( $this->config, $this->client, $this->indexes, new Search_Settings_Store(), $store, $jobs, $typo ) )->register();
+		( new Search_Settings_Rest( $this->config, $this->client, $this->indexes, new Search_Settings_Store(), $store, $jobs, $typo, $index_settings ) )->register();
 		( new Typo_Rest( $this->indexes, $typo, $jobs ) )->register();
+		( new Dictionary_Rest( $this->indexes, $store, $jobs ) )->register();
+		( new Index_Settings_Rest( $this->indexes, $index_settings, $jobs ) )->register();
 
 		( new Compare_Page( $this->config, $this->indexes ) )->register();
+
+		// Search analytics: the log table and the other-names mask list.
+		add_action( 'admin_init', array( Search_Log_Store::class, 'maybe_install' ) );
+		Search_Log_Masks::register();
+		( new Search_Log_Endpoint() )->register();
+		( new Search_Analytics_Page() )->register();
 	}
 
 	/**

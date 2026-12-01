@@ -27,6 +27,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Content_Document {
 
 	/**
+	 * Every key build() returns, in order.
+	 */
+	const FIELDS = array( 'id', 'type', 'type_rank', 'title', 'excerpt', 'body', 'categories', 'tags', 'date', 'url', 'thumb' );
+
+	/**
+	 * Fields that are searchable but must never be displayed, filtered, sorted or used as a tie-breaker. The body is matched, never shown.
+	 */
+	const PRIVATE = array( 'body' );
+
+	/**
 	 * Post types the content index holds.
 	 */
 	const POST_TYPES = array( 'post', 'page' );

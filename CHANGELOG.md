@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.0.1] - 2026-12-01
+
+### Added
+
+- Search → Analytics, which logs each finished visitor search (header modal, sidebar box, results page) and reports it for 7, 30 or 90 days: summary cards, top searches, zero-result searches, slow and fallback searches, CSV export and Clear. No IP, user agent or user ID is stored, an actor's other names are stored as "(hidden name)", and rows older than 90 days are pruned by the daily cron or `wp lwtv meili analytics prune`.
+- Search → MS Logs, listing the search server's last 15 tasks for this site's indexes, with the error for any task that failed.
+- A Dictionary tab on Search → Settings for terms Meilisearch should treat as single words, applied to every index by an Apply job.
+- A Ranking & fields tab on Search → Settings to change each index's searchable fields, ranking rules, filterable and sortable fields and stop words. A changed default is flagged until the override is kept or reset, and private fields (other names, post body) can never be filtered, sorted or ranked on.
+
+### Changed
+
+- Search → Rules is now Search → Synonyms, synonyms only, in two columns: save, test and export/import on the left, the editor on the right. Existing URLs keep working, and Apply again re-sends only the synonyms.
+- Search → Compare now checks Meilisearch against WordPress's own search, and shows SearchWP only while that plugin is active.
+- The header search modal's posts tab is now called Content.
+
+### Fixed
+
+- Archive keyword facets no longer stop at 1,000 results; the cap is now 10,000. After deploying, run `wp lwtv meili settings --type=<type>` for shows, characters and actors so the server picks it up.
+- The jumbotron logo and tagline stay side by side on tablets instead of wrapping on portrait iPads.
+
 ## [8.0.0] - 2026-11-27
 
 ### Added

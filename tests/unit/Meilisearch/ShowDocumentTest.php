@@ -41,6 +41,10 @@ class ShowDocumentTest extends TestCase {
 		return Show_Document::build( 5, $in['title'], $in['alt_rows'], $in['airdates'], $in['worth_it'], $in['score'], $in['characters'], $in['actors'], $in['stations'], $in['nations'], '/show/foo/', '' );
 	}
 
+	public function test_keys_match_fields(): void {
+		$this->assertSame( Show_Document::FIELDS, array_keys( $this->build() ) );
+	}
+
 	public function test_charmed_2018(): void {
 		$doc = Show_Document::build(
 			32399,
