@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.1] - 2026-12-01
+
+### Fixed
+
+- Of the Day and new-post social posts now carry the featured image. It's uploaded to Postiz once and shared by every channel, with the attachment's alt text or "Character from Show" as the fallback. Each channel also gets its provider's own settings. When there's no image, or the upload fails, the post goes out as text only, and Instagram is skipped.
+- Author boxes (`[author-box users=...]`) show the chosen authors to logged-out visitors again, instead of falling back to the post's author.
+- The companion app routes purge their nginx page-cache copies when their data refreshes, so the app no longer gets a stale cached response.
+
 ## [8.1.0] - 2026-12-01
 
 ### Added

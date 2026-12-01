@@ -93,14 +93,13 @@ class Author_Box {
 		}
 
 		// A content author may only render the author box for the post's own
-		// author. Users who can edit others' posts may target any user ID.
-		if ( ! current_user_can( 'edit_others_posts' ) ) {
-			$post_author = (int) get_post_field( 'post_author', get_the_ID() );
-			if ( $post_author ) {
-				$author_id = $post_author;
-			} else {
-				$author_id = 0;
-			}
+		// author. Posts written by users who can edit others' posts may target
+		// any user ID. This checks the post's author, not the visitor: the
+		// visitor's capabilities say nothing about who wrote the shortcode, and
+		// checking them forced every box to the post author for logged-out views.
+		$post_author = (int) get_post_field( 'post_author', get_the_ID() );
+		if ( ! $post_author || ! user_can( $post_author, 'edit_others_posts' ) ) {
+			$author_id = $post_author;
 		}
 
 		$user = get_userdata( $author_id );

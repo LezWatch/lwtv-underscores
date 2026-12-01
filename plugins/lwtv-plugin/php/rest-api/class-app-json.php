@@ -21,9 +21,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 use LWTV\_Helpers\Tmdb_Providers;
 use LWTV\CPTs\Shows as CPT_Shows;
 use LWTV\CPTs\Shows\Airdates;
+use LWTV\Plugins\Cache;
 use LWTV\Rest_API\Build\App_Availability;
 use LWTV\Rest_API\Build\App_Catalogue;
 use LWTV\Rest_API\Build\App_Envelope;
+use LWTV\Rest_API\Build\App_Purge;
 use LWTV\Rest_API\Build\App_Show_Record;
 use LWTV\Rest_API\Build\Service_Map;
 use LWTV\Schedulers\Watch_Providers_Task;
@@ -490,8 +492,32 @@ class App_JSON {
 			'shutdown',
 			static function () use ( $transient ): void {
 				lwtv_plugin()->delete_transient( $transient );
+				self::purge_page_cache( $transient );
 			}
 		);
+	}
+
+	/**
+	 * Purge nginx's page-cache copies of the route a transient backs.
+	 *
+	 * The page cache keeps app responses too, so dropping the transient alone
+	 * leaves the old JSON served until nginx's copy expires. Runs on shutdown,
+	 * after the second delete, once per transient per request. Plugins\Cache
+	 * does nothing when Nginx Helper isn't active (lwtv.local).
+	 *
+	 * @param string $transient CACHE_CATALOGUE or CACHE_AVAILABILITY.
+	 */
+	private static function purge_page_cache( string $transient ): void {
+		$route = array(
+			self::CACHE_CATALOGUE    => '/app/catalogue',
+			self::CACHE_AVAILABILITY => '/app/availability',
+		)[ $transient ] ?? '';
+
+		if ( '' === $route ) {
+			return;
+		}
+
+		( new Cache() )->clean_any_urls( App_Purge::urls( rest_url( self::ROUTE_NAMESPACE . $route ) ) );
 	}
 
 	/**

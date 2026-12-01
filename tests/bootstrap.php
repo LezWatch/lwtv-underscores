@@ -149,6 +149,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/postiz/build/class-show-anno
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/postiz/build/class-post-announcement.php';
 // Pure string work; accent folding is injected, as with Name_Key above.
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/postiz/build/class-hashtags.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/postiz/build/class-channel-posts.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-log-rules.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-exclusion-registry.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-api-usage-csv.php';
@@ -183,6 +184,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-cat
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-service-map.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-availability.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-service-report.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-purge.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/class-config.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-settings.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-character-document.php';

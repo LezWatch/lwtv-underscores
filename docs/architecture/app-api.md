@@ -79,7 +79,16 @@ The catalogue is built in chunks of 200 ids (`CATALOGUE_CHUNK`), priming caches 
 ### Local testing and production
 
 - lwtv.local sets `LWTV_DISABLE_TRANSIENTS`, so every local request is a cold build. That is the worst case; it also means local timing says nothing about cache hits.
-- **Check before launch:** if production runs a persistent object cache with an item limit near 1 MB (some memcached setups), a 2.4 MB availability transient may not store. Every request would then be a cold build. Confirm the limit, or confirm a request is served from cache, before the app depends on it.
+- **Production (checked 2026-12-01):** the object cache is Redis, which takes values up to 512 MB, so the 2.4 MB availability transient stores fine. A second request is served from cache. PHP has 640 MB and `intl` is loaded.
+
+### Page cache
+
+nginx's page cache sits in front of these routes too: production responses carry `X-Cache-Status: HIT`, keyed by URL (each query string is its own entry) with a separate copy per `Accept-Encoding`. Dropping the transient alone would leave nginx serving the old JSON until its copy expires. So when a transient is flushed, the `shutdown` callback also purges that route's page-cache URLs through `Plugins\Cache::clean_any_urls()`, which uses Nginx Helper and does nothing when Nginx Helper isn't active (lwtv.local). `Rest_API\Build\App_Purge::urls()` lists them: the bare route URL and one per valid `?schema=` value.
+
+Two consequences worth knowing:
+
+- **A deploy can leave a cached 404.** Requesting a route before it exists caches WordPress's 404. Until that copy expires, the route looks missing after the deploy. Purge it (or wait) before pointing the app at a new route.
+- **Unknown parameters** (`?foo=1`) are ignored, as everywhere in the REST API, and return 200. Each one is a separate page-cache entry that the purge doesn't cover, so the app must only ever send the bare URL or `?schema=1`.
 
 ## Grouping providers into services
 

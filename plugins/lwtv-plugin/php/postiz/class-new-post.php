@@ -256,6 +256,7 @@ class New_Post extends Postiz {
 		$options = array(
 			'group'     => $post_type . '_' . $post_id,
 			'image'     => parent::get_images( $post_id ),
+			'link'      => (string) get_permalink( $post_id ),
 			'tags'      => parent::get_tags( 'post', $post_id ),
 			'shortLink' => false,
 		);

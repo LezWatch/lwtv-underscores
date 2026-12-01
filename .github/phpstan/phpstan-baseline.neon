@@ -1435,12 +1435,6 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/postiz/build/class-show-announcement.php
 
 		-
-			message: '#^Call to method get_error_message\(\) on an unknown class LWTV\\Postiz\\WP_Error\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/postiz/class-of-the-day.php
-
-		-
 			message: '#^Dead catch \- Exception is already caught above\.$#'
 			identifier: catch.alreadyCaught
 			count: 1
@@ -1459,51 +1453,9 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/postiz/class-of-the-day.php
 
 		-
-			message: '#^Method LWTV\\Postiz\\Of_The_Day\:\:post_of_the_day\(\) has invalid return type LWTV\\Postiz\\WP_Error\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/postiz/class-of-the-day.php
-
-		-
 			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
-			path: ../../plugins/lwtv-plugin/php/postiz/class-postiz.php
-
-		-
-			message: '#^Call to method get_error_message\(\) on an unknown class LWTV\\Postiz\\WP_Error\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/postiz/class-postiz.php
-
-		-
-			message: '#^Method LWTV\\Postiz\\Postiz\:\:build_posts\(\) should return array but returns WP_Error\.$#'
-			identifier: return.type
-			count: 3
-			path: ../../plugins/lwtv-plugin/php/postiz/class-postiz.php
-
-		-
-			message: '#^Method LWTV\\Postiz\\Postiz\:\:create_post\(\) has invalid return type LWTV\\Postiz\\WP_Error\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/postiz/class-postiz.php
-
-		-
-			message: '#^Method LWTV\\Postiz\\Postiz\:\:create_post\(\) should return array\|LWTV\\Postiz\\WP_Error but returns WP_Error\.$#'
-			identifier: return.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/postiz/class-postiz.php
-
-		-
-			message: '#^Method LWTV\\Postiz\\Postiz\:\:make_api_request\(\) has invalid return type LWTV\\Postiz\\WP_Error\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/postiz/class-postiz.php
-
-		-
-			message: '#^Method LWTV\\Postiz\\Postiz\:\:make_api_request\(\) should return array\|LWTV\\Postiz\\WP_Error but returns WP_Error\.$#'
-			identifier: return.type
-			count: 2
 			path: ../../plugins/lwtv-plugin/php/postiz/class-postiz.php
 
 		-

@@ -132,7 +132,7 @@ class Of_The_Day extends Postiz {
 	 * @param string $type    Type of OTD (character, show)
 	 * @param string $content The content to post
 	 * @param int    $post_id The post ID
-	 * @return array|WP_Error Response array or WP_Error on failure
+	 * @return array|\WP_Error Response array or WP_Error on failure
 	 */
 	public function post_of_the_day( $type, $content, $post_id ) {
 
@@ -142,6 +142,7 @@ class Of_The_Day extends Postiz {
 		$options = array(
 			'group'     => 'otd_' . $type . '_' . gmdate( 'Y-m-d' ),
 			'image'     => $images,
+			'link'      => (string) get_permalink( $post_id ),
 			'tags'      => $tags,
 			'shortLink' => false,
 		);
