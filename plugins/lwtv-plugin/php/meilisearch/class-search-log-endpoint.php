@@ -20,6 +20,7 @@
 
 namespace LWTV\Meilisearch;
 
+use LWTV\_Components\Meilisearch;
 use LWTV\Meilisearch\Build\Search_Log_Cap;
 use LWTV\Meilisearch\Build\Search_Log_Dedupe;
 use LWTV\Meilisearch\Build\Search_Log_Entry;
@@ -31,8 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Search_Log_Endpoint {
 
-	const APISPACE = 'lwtv/v1';
-	const ROUTE    = 'search-log';
+	const ROUTE = 'search-log';
 
 	/**
 	 * Rows allowed per UTC minute.
@@ -59,7 +59,7 @@ class Search_Log_Endpoint {
 	 * @return string
 	 */
 	public static function url(): string {
-		return set_url_scheme( rest_url( self::APISPACE . '/' . self::ROUTE ), wp_parse_url( home_url(), PHP_URL_SCHEME ) );
+		return set_url_scheme( rest_url( Meilisearch::API_VERSION . '/' . self::ROUTE ), wp_parse_url( home_url(), PHP_URL_SCHEME ) );
 	}
 
 	/**
@@ -86,7 +86,7 @@ class Search_Log_Endpoint {
 	 */
 	public function always_204( $response, $server, $request ) {
 		if ( $request instanceof \WP_REST_Request
-			&& '/' . self::APISPACE . '/' . self::ROUTE === $request->get_route()
+			&& '/' . Meilisearch::API_VERSION . '/' . self::ROUTE === $request->get_route()
 			&& 'POST' === strtoupper( $request->get_method() )
 		) {
 			return new \WP_REST_Response( null, 204 );
@@ -105,7 +105,7 @@ class Search_Log_Endpoint {
 	 */
 	public function routes(): void {
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			'/' . self::ROUTE,
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,

@@ -19,6 +19,7 @@
 namespace LWTV\Meilisearch;
 
 use LWTV\Meilisearch\Build\Dictionary;
+use LWTV\_Components\Meilisearch;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -26,7 +27,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Dictionary_Rest {
 
-	const APISPACE   = 'lwtv/v1';
 	const ROUTE      = '/meili-settings/dictionary';
 	const CAPABILITY = 'manage_options';
 
@@ -63,7 +63,7 @@ class Dictionary_Rest {
 		$allowed = array( $this, 'allowed' );
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE,
 			array(
 				array(

@@ -17,6 +17,7 @@
 
 namespace LWTV\Meilisearch;
 
+use LWTV\_Components\Meilisearch;
 use LWTV\Meilisearch\Build\Typo_Tolerance;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,7 +26,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Typo_Rest {
 
-	const APISPACE   = 'lwtv/v1';
 	const ROUTE      = '/meili-settings/typo';
 	const CAPABILITY = 'manage_options';
 
@@ -68,7 +68,7 @@ class Typo_Rest {
 		$allowed = array( $this, 'allowed' );
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE,
 			array(
 				array(
@@ -85,7 +85,7 @@ class Typo_Rest {
 		);
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE . '/reset',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,

@@ -17,6 +17,7 @@
 
 namespace LWTV\Meilisearch;
 
+use LWTV\_Components\Meilisearch;
 use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Index_Overrides;
 use LWTV\Meilisearch\Build\Typo_Tolerance;
@@ -27,9 +28,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Index_Settings_Rest {
 
-	const APISPACE   = 'lwtv/v1';
-	const ROUTE      = '/meili-settings/index-settings';
-	const CAPABILITY = 'manage_options';
+	const API_VERSION = 'lwtv/v1';
+	const ROUTE       = '/meili-settings/index-settings';
+	const CAPABILITY  = 'manage_options';
 
 	private Indexes $indexes;
 	private Index_Settings_Store $store;
@@ -64,7 +65,7 @@ class Index_Settings_Rest {
 		$allowed = array( $this, 'allowed' );
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE,
 			array(
 				array(
@@ -81,7 +82,7 @@ class Index_Settings_Rest {
 		);
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE . '/reset',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -91,7 +92,7 @@ class Index_Settings_Rest {
 		);
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE . '/keep',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
