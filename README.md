@@ -1,6 +1,6 @@
 # LezWatch.TV Custom Theme
 
-The 100% Original Theme for LezWatch.TV
+The 100% Original Theme for [LezWatch.TV](https://lezwatchtv.com)
 
 <!-- Badges -->
 <p align="center">
@@ -116,7 +116,7 @@ As everything is interconnected, we include some required plugins with the theme
 
 ### LWTV Plugin (`/plugins/lwtv-plugin/`)
 
-For the plugin, we use Namespaces and auto-loading in order to properly generate and call new content dynamically.
+For the plugin, we use Namespaces and auto-loading in order to properly generate and call new content dynamically. Originally this was a separate plugin, and was moved into the theme for easier development and integration.
 
 #### Components
 
