@@ -1,7 +1,7 @@
 {
 	"name": "@lwtv/meili-admin",
 	"version": "1.0.0",
-	"description": "The Search Rules admin page for the Meilisearch module.",
+	"description": "The Search Synonyms admin page for the Meilisearch module.",
 	"author": "LezWatch.TV",
 	"license": "GPL-2.0-or-later",
 	"main": "build/index.js",

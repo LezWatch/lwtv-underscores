@@ -46,6 +46,15 @@ class Index_Jobs {
 	 */
 	const STALE_AFTER = 30;
 
+	/**
+	 * What apply_now() reports.
+	 */
+	const APPLY_STARTED     = 'started';
+	const APPLY_JOB_RUNNING = 'job_running';
+	const APPLY_UNREACHABLE = 'unreachable';
+	const APPLY_NOT_SET_UP  = 'not_set_up';
+	const APPLY_NOT_APPLIED = 'not_applied';
+
 	private Indexes $indexes;
 	private Client $client;
 	private Reindexer $reindexer;
@@ -119,6 +128,46 @@ class Index_Jobs {
 		$job = $this->get( $type );
 
 		return Index_Job::is_running( $job ) ? $job : null;
+	}
+
+	/**
+	 * Apply an index's saved settings now if they can be, and say what happened.
+	 *
+	 * @param Index $index Index.
+	 * @return array{applied: string, reason: string}
+	 */
+	public function apply_now( Index $index ): array {
+		$type   = $index->type();
+		$reason = '';
+
+		if ( null !== $this->running( $type ) ) {
+			$applied = self::APPLY_JOB_RUNNING;
+		} else {
+			$index->forget_state();
+			$state = $index->state();
+
+			if ( Index_State::UNKNOWN === $state ) {
+				$applied = self::APPLY_UNREACHABLE;
+			} elseif ( Index_State::MISSING === $state ) {
+				$applied = self::APPLY_NOT_SET_UP;
+			} else {
+				$started = $this->start( $type, Index_Job::APPLY );
+				if ( ! is_wp_error( $started ) ) {
+					$applied = self::APPLY_STARTED;
+				} elseif ( Index_Job::is_running( $this->get( $type ) ) ) {
+					// Read again: a job may have started since the check above.
+					$applied = self::APPLY_JOB_RUNNING;
+				} else {
+					$applied = self::APPLY_NOT_APPLIED;
+					$reason  = $started->get_error_message();
+				}
+			}
+		}
+
+		return array(
+			'applied' => $applied,
+			'reason'  => $reason,
+		);
 	}
 
 	/**

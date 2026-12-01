@@ -150,7 +150,7 @@ Do this once per index: characters, then shows, then actors (actors have extra s
 wp lwtv meili status --type=shows            # server up? right index? (expect an index_not_found warning)
 wp lwtv meili reindex --type=shows --dry-run # builds every document, sends nothing; count should match published shows
 wp lwtv meili reindex --type=shows --fresh   # creates the index, applies settings, sends everything
-wp lwtv meili status --type=shows            # document count, and "Settings match the repo file"
+wp lwtv meili status --type=shows            # document count, and "Settings match the saved settings"
 ```
 
 Swap `--type=shows` for `--type=characters` (or leave it off: characters is the default) for the characters index, or `--type=content` for posts and pages. `--type=all` does every index.
@@ -159,11 +159,11 @@ For content, the dry-run count should match published posts plus published pages
 
 Every command prints `Index: <name> on <host>` before it touches each index. **Read that line before anything that writes.**
 
-Then open **Search → Compare** in wp-admin, pick Characters, Shows, Actors or Content, and try a few names (for Content: a show name like "batwoman", or a page like "show scores"). The SearchWP column for Content has few rows: SearchWP has no content engine, so it uses `default` and only the posts and pages in its top 20 show.
+Then open **Search → Compare** in wp-admin, pick Characters, Shows, Actors or Content, and try a few names (for Content: a show name like "batwoman", or a page like "show scores"). Compare shows Meilisearch next to WordPress's own search. A SearchWP column appears only while SearchWP is active (it's deactivated on production); its Content column has few rows, because SearchWP has no content engine, so it uses `default` and only the posts and pages in its top 20 show.
 
 ### Actors: other names
 
-Actors' former, married and stage names used to live in the excerpt ("Additional Notes"), a workaround from Jetpack Search. They now have their own field, **Other Names** (`lezactors_other_names`), which is searchable but never shown on the site or returned by Meilisearch. Moving them is a manual command, and the order matters on each environment, because live SearchWP search finds dead names through the excerpt until the move:
+Actors' former, married and stage names used to live in the excerpt ("Additional Notes"), a workaround from Jetpack Search. They now have their own field, **Other Names** (`lezactors_other_names`), which is searchable but never shown on the site or returned by Meilisearch. Moving them is a manual command, and the order matters on each environment, because while SearchWP is the live search it finds dead names through the excerpt until the move. Steps 2 and 6 are for SearchWP only: skip them where it's deactivated.
 
 1. Deploy the code.
 2. In SearchWP → Engines → Actors, add the custom field `lezactors_other_names_*_lezactors_other_name` (SearchWP's wildcard is `*`, which matches every row; a `%` is taken literally and matches nothing). Save.
@@ -196,24 +196,24 @@ Good to know:
 
 ## Search modal
 
-The header search button can open a Meilisearch modal (tabs for Shows, Characters, Actors and Posts) instead of SearchWP's. Who gets it is set on **Search → Settings** (see [Search settings](#search-settings)). The old `wp-config.php` switch still works, and wins while it's there:
+The header search button opens a Meilisearch modal (tabs for Shows, Characters, Actors and Content). Who gets it is set on **Search → Settings** (see [Search settings](#search-settings)). The old `wp-config.php` switch still works, and wins while it's there:
 
 ```php
 define( 'LWTV_MEILI_MODAL', 'editors' );  // users who can edit posts
 define( 'LWTV_MEILI_MODAL', 'everyone' ); // every visitor
 ```
 
-Use one line, not both; better, remove it and use the Settings page. It only works once the three required `LWTV_MEILI_*` constants are set. Anything else (unset, `false`, a typo like `'Editor'`) is off and everyone gets SearchWP, as before. To turn it off, delete the line or comment it out. Turning it on for everyone on production is Mika's call.
+Use one line, not both; better, remove it and use the Settings page. It only works once the three required `LWTV_MEILI_*` constants are set. Anything else (unset, `false`, a typo like `'Editor'`) is off: the header gets SearchWP's modal while SearchWP is active, and no search button once it's deactivated. To turn it off, delete the line or comment it out. Production has been on `'everyone'` since 8.0.0 (2026-11-27); changing that is Mika's call.
 
-**The redirect and pinned-results steps in [retiring-searchwp.md](retiring-searchwp.md) are settled (both dropped, 2026-11-26), so `'everyone'` is no longer blocked by them.** The same switch moves the full results page to Meilisearch (see [Search results page](#search-results-page)), and while it's on, SearchWP's search redirect and its Custom Results Order pins don't apply to the people it covers.
+**The redirect and pinned-results steps in [retiring-searchwp.md](retiring-searchwp.md) are settled (both dropped, 2026-11-26), so they didn't block `'everyone'`.** The same switch moves the full results page to Meilisearch (see [Search results page](#search-results-page)). SearchWP's search redirect and its Custom Results Order pins never applied to the people it covers, and both plugins are now deactivated with SearchWP.
 
 **Which modal am I seeing?** The Meilisearch one has a row of tabs with counts under the search box. SearchWP's has the Everything / TV Shows / Characters / Actors pills above a "Search the Database" box. In the page source, the Meilisearch one is `<dialog id="lwtv-meili-dialog">`.
 
-**When Meilisearch is down or slow** (an error, or no answer within the Settings timeout, 2 seconds by default), the modal closes and SearchWP's opens with the same words in it, and the button opens SearchWP for the rest of that page view. Visitors see no error. The browser console shows `LWTV search: falling back to SearchWP` with the HTTP status, `TypeError` (couldn't connect) or `timeout`. A `400` usually means one index is missing on this environment: run `wp lwtv meili status`. If SearchWP's modal plugin is off too, the modal says "Search is unavailable right now" with a link to the search page.
+**When Meilisearch is down or slow** (an error, or no answer within the Settings timeout, 2 seconds by default), the modal says "Search is unavailable right now" with a link to the search page, which falls back to WordPress's own search (see [Search results page](#search-results-page)). That's what happens with SearchWP deactivated. Only while SearchWP's modal plugin is active does the modal close and SearchWP's open with the same words in it instead, with the button opening SearchWP for the rest of that page view. Either way the browser console shows `LWTV search: falling back to SearchWP` (the wording is older than SearchWP's deactivation) with the HTTP status, `TypeError` (couldn't connect) or `timeout`. A `400` usually means one index is missing on this environment: run `wp lwtv meili status`.
 
 Pages with the modal on also carry `<link rel="preconnect" href="https://search.lezwatchtv.com" crossorigin="anonymous">` in the head, so slow phones don't spend the 2-second budget connecting.
 
-With `'everyone'`, the search key is printed into cached pages: after rotating `LWTV_MEILI_SEARCH_KEY`, purge the page cache, or cached pages fall back to SearchWP (403) until they expire. If the search key is ever set to the indexing key, the modal switches itself off.
+With `'everyone'`, the search key is printed into cached pages: after rotating `LWTV_MEILI_SEARCH_KEY`, purge the page cache, or cached pages fall back (403) until they expire. If the search key is ever set to the indexing key, the modal switches itself off.
 
 To test the fallback, add a throwaway mu-plugin and delete it afterwards:
 
@@ -226,11 +226,11 @@ add_filter( 'lwtv_meili_modal_config', function ( $c ) {
 
 ## Search results page
 
-The same `LWTV_MEILI_MODAL` switch moves `/?s=` (`search.php`) to Meilisearch for the people it covers: pressing Enter in the modal, "See all results", and the sidebar search card all land there. It shows the modal's four tabs with counts. Each tab is a link (`/?s=supergirl&type=characters&paged=2`), so the page works without JavaScript. With no `type`, it opens on the strongest-match tab, the same rule as the modal. A `paged` past the end shows the last page. Results are 20 per page, and pages stay `noindex`. While the switch is on, the sidebar card has no Shows / Characters / Actors radios: the tabs replace them.
+The same switch (Search → Settings, or `LWTV_MEILI_MODAL` while defined) moves `/?s=` (`search.php`) to Meilisearch for the people it covers: pressing Enter in the modal, "See all results", and the sidebar search card all land there. It shows the modal's four tabs with counts. Each tab is a link (`/?s=supergirl&type=characters&paged=2`), so the page works without JavaScript. With no `type`, it opens on the strongest-match tab, the same rule as the modal. A `paged` past the end shows the last page. Results are 20 per page, and pages stay `noindex`. While the switch is on, the sidebar card has no Shows / Characters / Actors radios: the tabs replace them.
 
-**Which page am I seeing?** The Meilisearch page has a row of tabs with counts under the heading, a count line ("14 characters") under "Search Results for:", and one result per row with an excerpt. SearchWP's is a grid of cards. In the page source, the Meilisearch one has `<div class="lwtv-meili-page">`.
+**Which page am I seeing?** The Meilisearch page has a row of tabs with counts under the heading, a count line ("14 characters") under "Search Results for:", and one result per row with an excerpt. The fallback (WordPress's own search, or SearchWP's while it's active) is a grid of cards. In the page source, the Meilisearch one has `<div class="lwtv-meili-page">`.
 
-**When Meilisearch is down or slow** (an error, a non-2xx, or no answer within the Settings timeout, 2 seconds by default), the page quietly falls back to SearchWP's card grid. Visitors see no error. The `meilisearch` debug topic logs `Search page fell back to SearchWP: …` with Meilisearch's error code (never a key); tick the topic under LezWatch.TV → Debugging to see it. A `400 index_not_found` means an index is missing on this environment: run `wp lwtv meili status`.
+**When Meilisearch is down or slow** (an error, a non-2xx, or no answer within the Settings timeout, 2 seconds by default), the page quietly falls back to WordPress's own search (SearchWP's, if it were active again) and its card grid. Visitors see no error. The `meilisearch` debug topic logs `Search page fell back to SearchWP: …` (older wording; it means the fallback, whichever runs) with Meilisearch's error code (never a key); tick the topic under LezWatch.TV → Debugging to see it. A `400 index_not_found` means an index is missing on this environment: run `wp lwtv meili status`.
 
 **A hit WordPress no longer has** (unpublished or deleted while a sync failed) is skipped, so a page can show 19 rows instead of 20. `wp lwtv meili reindex` fixes it.
 
@@ -249,10 +249,11 @@ The keyword boxes on the shows, characters and actors archives are FacetWP searc
 
 **To switch one:** FacetWP → Facets → `search_characters` (or `search_shows`, `search_actors`) → **Search engine** → "Meilisearch – Characters" (or Shows, Actors) → Save. Then check that archive: type a name, add a typo, and combine it with another facet.
 
-- **Who gets Meilisearch:** only the people `LWTV_MEILI_MODAL` covers. Everyone else keeps getting the matching SearchWP engine, so with `'editors'` it's safe to switch a facet on production and test while logged in.
+- **Who gets Meilisearch:** the people the switch (Search → Settings, or `LWTV_MEILI_MODAL` while defined) covers: everyone on production. Anyone it doesn't cover gets the fallback below, as if Meilisearch were down.
 - **Every word must match.** "alex danvers" finds Alex Danvers, not every Alex. Words under 5 letters get no typo tolerance (a Meilisearch default), so "alx" won't find "alex".
-- **If Meilisearch is down,** the box uses SearchWP for that type (or WordPress search, once SearchWP is gone), and the failure is logged under the **meilisearch** debug topic.
-- **To switch back:** set the engine to "SearchWP – Characters" (and so on) again.
+- **If Meilisearch is down,** the box uses FacetWP's own WordPress search (SearchWP's engine for that type only if SearchWP were active again), and the failure is logged under the **meilisearch** debug topic.
+- **Up to 10,000 matches.** The box asks for at most 10,000 hits, and each archive index has `pagination.maxTotalHits` 10,000 to match (Meilisearch's default is 1,000). If `wp lwtv meili status` says `Settings differ from the saved settings: pagination`, the server is still on the old limit: run `wp lwtv meili settings --type=<type>` (a settings update, not a reindex). Check: actors archive, search "mar", sort A–Z, the count should be the full number of matches, not 1,000.
+- **To switch back:** set the engine to FacetWP's default (WordPress search). The "SearchWP – Characters" (and so on) engines are only in the list while SearchWP is active.
 
 ## Search settings
 
@@ -265,20 +266,39 @@ wp-admin → **Search → Settings** (admins only).
 - **Fallback timeout:** how long search waits for Meilisearch before falling back (500–5000 ms, default 2000). The line under it says what it falls back to: SearchWP while it's active, WordPress search after that.
 - **Page cache:** logged-out visitors get pages cached by nginx (Redis). A change to or from **Everyone**, or a timeout change while it's Everyone, reaches them only as those pages expire. To apply it now, purge the page cache yourself; the page never does.
 
-**Status tab.** The server, keys (set or not, never their values), and each index: whether it's set up, its documents, and whether its settings and synonyms match. The buttons per index:
+**Status tab.** The server, keys (set or not, never their values), and each index: whether it's set up, its documents, and whether its settings, synonyms and dictionary match. "Settings match" compares the server with the defaults plus whatever you customised, so a change made on the Ranking & fields tab is not a difference. The buttons per index:
 
-- **Apply settings** (when something differs): re-sends the repo settings and the synonyms. Takes a few seconds.
+- **Apply settings** (when something differs): re-sends the saved settings (the defaults plus any Ranking & fields changes), the synonyms and typo tolerance. Takes a few seconds.
 - **Reindex**: the same repair as `wp lwtv meili reindex`, in the background, with progress ("500 of 930 sent"). Search keeps working while it runs.
 - **Set up** (when the index isn't set up here): creates it, applies its settings and fills it. Same as `wp lwtv meili reindex --type=<type> --fresh` on an index that doesn't exist.
 - **Cancel**: stops a running job after its current batch. What was already sent stays; run Reindex again later.
 
+**Search → MS Logs** (admins only): the last 15 things the search server did for this site's indexes, newest first; **Refresh** reloads it. It covers what jobs started and also CLI runs and the syncs that happen when a post is saved; other environments' indexes on the same server aren't shown. When a job or save fails and the reason isn't clear, open it: a **Failed** task has **Show error** with Meilisearch's own code and message (`invalid_document_id — …`). If the page says it couldn't load the tasks, the server is down or the indexing key can't read tasks.
+
 **Typo tolerance tab.** One block per index: allow typos, the word lengths for one and two typos, fields and words that must match exactly, and numbers. **Save and apply** stores it and applies it to that index in the background; **Reset to defaults** goes back. The defaults are what search did before this tab existed (1 typo from 5 letters, 2 from 9; shows: no typos on nations), so after a deploy nothing changes on any index until someone saves. On an environment that already ran `wp lwtv meili settings --type=shows`, `wp lwtv meili status --type=all` shows no drift with nothing saved. If a save can't be applied (a job running, the server down, or the index not set up), it's still saved, and the Status tab shows that index's typo tolerance as differing: use **Apply settings** when it can run. A wrong first letter counts as two typos, so "alex canvers" finds Alex Danvers only with two typos allowed at 7 letters or fewer.
 
-Emptying an index first (`--fresh`) is CLI-only on purpose. Jobs run in Action Scheduler (Tools → Scheduled Actions, hook `lwtv_meili_job_task`). While one runs on an index, the CLI's `reindex`, `settings` and `synonyms apply` refuse to touch that index ("A reindex job is running on …"): cancel it on the page or wait.
+**Ranking & fields tab.** One block per index, for the five settings behind how search finds and orders results: searchable fields (their order is their priority), ranking (Meilisearch's built-in rules plus tie-breakers), filterable fields, sortable fields and stop words. Admins only. **Save and apply** stores the change and applies it to that index in the background; the index then shows **Customised** with the settings it differs on.
+
+- **To customise:** pick the index in the rail, change a setting, **Save and apply**. Nothing is sent to the server until you save. Search keeps working while it applies.
+- **What it won't let you do:** the actors' Other Names and a post's body can be searched, but never made filterable or sortable or used as a tie-breaker (anyone with the public key could use that to confirm a hidden name), and `id` always stays filterable (reindex needs it). The tab says why when it refuses; nothing is saved until every setting passes.
+- **To go back:** **Reset to default** on one setting puts the default back in the form; review it, then **Save and apply** to use it. **Reset all** resets the whole index and saves and applies at once.
+- **Typo tolerance link:** the "no typos on these fields" list only offers fields that are still searchable. If you switch a field off as searchable, it's dropped from that list and the Typo tolerance tab shows it as "(removed: no longer searchable)".
+- **If a save can't be applied** (a job running, the server down, or the index not set up), it's still saved. Status shows the settings as differing, and **Apply settings** catches the server up when it can run.
+
+**"The default changed since" (Keep mine or Reset).** If a release changes the built-in default for a setting you customised, your choice keeps applying, but the tab flags it. Read what the new default is, then choose **Keep mine** (your value stays, the flag clears, nothing is sent) or **Reset to default** (puts the new default in the form; **Save and apply** to use it). Nothing is dropped unless you reset it.
+
+**"Saved value isn't in use".** A saved setting no longer passes the checks (usually it names a field the documents no longer have), so search is using the default for it and ignoring your value. Open the tab, review it, then save a valid value, or choose **Clear the saved value** (or Reset to default). Other settings on that index still apply.
+
+**Reading `wp lwtv meili status`.** After the document count it prints one of two settings lines: "Settings match the saved settings." (the server equals the defaults plus any Ranking & fields changes) or a warning naming the keys that differ, with the command to fix it (`wp lwtv meili settings --type=<type>`). Then `Customised: none`, or `Customised: ranking, stop words` (the labels are searchable fields, ranking, filterable fields, sortable fields, stop words). Two more warnings can follow, one per setting:
+
+- `<setting>: the default changed since this was customised. Review it in Search → Settings → Ranking & fields.` The override still applies; use **Keep mine** or **Reset to default** on the tab (above).
+- `<setting>: the saved value isn't in use. Review it in Search → Settings → Ranking & fields.` The default is in force for that setting; fix or reset it on the tab.
+
+Emptying an index first (`--fresh`) is CLI-only on purpose. Jobs run in Action Scheduler (Tools → Scheduled Actions, hook `lwtv_meili_job_task`). While one runs on an index, the CLI's `reindex` and `settings` refuse to touch that index ("A reindex job is running on …"); so do `synonyms apply` and `dictionary apply`: cancel it on the page or wait.
 
 ## Search rules (synonyms)
 
-wp-admin → **Search → Rules** (admins only). One list applies to all four indexes.
+wp-admin → **Search → Synonyms** (admins only). One list applies to all four indexes. The page has two columns: **Save and apply** (with its "Applied to N of N set-up indexes" line), **Test a search** and **Export and import** on the left, the synonyms on the right. On a narrow screen they stack, the actions first.
 
 - **Two-way groups:** every word means the same thing ("nonbinary, non-binary, non binary, enby").
 - **One-way:** typing the first word also finds the others, not the reverse ("tlw" → "the l word").
@@ -289,18 +309,75 @@ wp-admin → **Search → Rules** (admins only). One list applies to all four in
 
 **"not applied (…)"** means the search server didn't take the list. The list is saved anyway. Fix the server, then **Apply again** (or `wp lwtv meili synonyms apply`).
 
-**Starter list.** On an empty list the page offers **Load starter list** (`config/synonyms-starter.json`: the abbreviations and spellings found in testing). It loads into the editor unsaved, so review it, then save.
+**Starter list.** On an empty list the page offers **Load starter list** (built into the plugin: the abbreviations and spellings found in testing). It loads into the editor unsaved, so review it, then save.
 
-**Staging → production.** On staging: **Export** downloads `lwtv-search-rules-<host>-<date>.json` (just the list: no status, no keys). On production: **Import a file**, check the counts in the dialog ("This replaces the current list"), then **Replace and save**. It goes through the same checks as a normal save.
+**Staging → production.** On staging: **Export** downloads `lwtv-search-rules-<host>-<date>.json` (`{ version, synonyms }`: no status, no keys). On production: **Import…**, check the counts in the dialog ("This replaces the current list"), then **Replace and save**. The file goes through the same checks as a normal save; if it has an error, nothing is imported.
+
+## Dictionary
+
+wp-admin → **Search → Settings → Dictionary** (admins only; `admin.php?page=lwtv_meili_settings&tab=dictionary`). Terms Meilisearch should keep whole even though they contain spaces or punctuation ("9-1-1", "sci-fi", "J. R. R."), for all four indexes. Up to 100 terms of up to 64 characters. Type a term and press Enter, or paste a comma-separated list. Then **Save and apply** and confirm. **Every dictionary change makes Meilisearch reprocess all four indexes**: search keeps working, but the change takes a few minutes to show. The save starts the Apply job on each index (the Indexes card beside the list shows each one's last job; Search → MS Logs shows the reprocessing tasks). An index with a job already running, or that isn't set up, or a server that can't be reached, is named in the notice: use **Apply settings** on the Status tab once it's clear. A single word ("Supercorp", "WayHaught") gets a warning that the dictionary won't change it: those already match as one word. To make a ship name find its characters, add a synonym group on Search → Synonyms ("supercorp, kara danvers, lena luthor") instead.
+
+There's no export file for the dictionary: to copy it to another environment, `wp lwtv meili dictionary show` prints it, or retype it (it's short).
 
 **From the CLI:**
 
 ```bash
 wp lwtv meili synonyms show    # the saved list, as JSON
 wp lwtv meili synonyms apply   # re-send it to every index and wait (after a restore, or if status reports drift)
+wp lwtv meili dictionary show  # the saved dictionary, as JSON
+wp lwtv meili dictionary apply # re-send it to every index and wait; each index is reprocessed
 ```
 
-`wp lwtv meili settings` and `reindex --fresh` keep the synonyms: they send the repo file plus the saved list.
+`wp lwtv meili settings` and `reindex --fresh` keep the synonyms and dictionary: they send the defaults plus the saved lists. `status` prints "Dictionary matches Search > Settings > Dictionary." per index, or a warning to run `wp lwtv meili dictionary apply`.
+
+## Search analytics
+
+wp-admin → **Search → Analytics** (admins only) shows what visitors searched for. It keeps no personal data: no IP address, user, cookie or browser details. Searches by anyone who can edit posts are never logged, so testing your own searches won't show up. How it works: [architecture](../architecture/meilisearch.md#search-analytics).
+
+**Reading the page.** Pick **7, 30 or 90 days** (the URL keeps `&range=`; 7 is the default). Four cards sit on top:
+
+- **Total searches:** every logged search. One visitor refining a search within 5 seconds counts once.
+- **Zero-result rate:** searches that found nothing, out of searches Meilisearch answered. Searches that fell back to WordPress search aren't counted either way.
+- **Average response time:** how long the search took in the visitor's browser, in ms (for the results page, the wait for the page).
+- **Fallback rate:** searches where Meilisearch failed or timed out and WordPress search took over, out of all searches.
+
+Then three tables (top 50 each):
+
+- **Top zero-result searches:** what people looked for and didn't find: missing shows, abbreviations, ship names. **+ Add synonym** opens Search → Synonyms, where you add the pair.
+- **Top searches:** the most common, with average hits (a dash when every search for it fell back). **Test** opens Search → Compare with the term, and the index when it wasn't "All", already searched.
+- **Slow and fallback searches:** over 1,500 ms or fell back, with average time and fallback count. A term here more than once is worth a look.
+
+A term in *italics* as "(hidden name)" was an actor's other name, replaced before it was saved. It has no Test link. The counts are real.
+
+An empty range says "No searches logged in this range." A fresh install has nothing until visitors search.
+
+**Download CSV** saves one row per search in the range (site time, term, scope, hits, ms, fallback), for a spreadsheet. Terms that start with `=`, `+`, `-` or `@` get a `'` in front so the spreadsheet won't treat them as formulas.
+
+**Clear all logs** asks first, then deletes every logged search in every range. It can't be undone.
+
+**Retention.** Rows older than 90 days are deleted by the daily cron. By hand:
+
+```bash
+wp lwtv meili analytics prune   # delete rows older than 90 days
+wp lwtv meili analytics masks   # rebuild the other-names list and always re-mask old rows
+```
+
+`masks` prints only counts: how many names it holds and how many old rows it masked (never the names). It re-masks every time, even when no name changed. Saving, trashing or deleting an actor rebuilds the list by itself, and adding a name masks the old rows that match, so you only need this after a restore, an import that bypassed saving, or a mask pass that failed. If it says the list couldn't be built, ACF isn't active.
+
+If the list can't be built on a request (ACF not loaded and no saved list), searches are dropped, never logged unmasked. Removing an other name, or deleting the actor, stops masking new searches for it; rows already masked stay hidden.
+
+### Checking that logging works
+
+1. Open the site in a private window (logged out: editors are skipped on purpose), DevTools → **Network**, filter on `search-log`.
+2. Open the search modal and type a search, then **stop for a second**. One `POST …/wp-json/lwtv/v1/search-log` should appear, status **204**, no body, at the page's own scheme (`https://`). Typing on should not send more until you pause again. While Meilisearch is down the sidebar box behaves the same: one POST per pause, not one per keystroke.
+3. Press Enter instead: the modal sends nothing, and the results page sends one POST on load (page 1 only).
+4. **Search → Analytics** shows the search at the 7-day range straight away (reload the page).
+
+If nothing is sent: the modal isn't Meilisearch's here, you're logged in as an editor, or the page's `#lwtv-meili-config` has `"log": ""`. If it's sent but the page stays empty, the origin may not be this site's host (the endpoint answers 204 and drops it). Check the request's `Origin` header.
+
+### Limits
+
+The endpoint always answers 204, so a rejected search looks the same as a saved one. At most 120 rows are written a minute site-wide, so a burst of searches during a spike or an attack won't all show. Raise that in code (`Search_Log_Cap::CAP`), not on the page.
 
 ## When something's wrong
 
@@ -320,8 +397,9 @@ Start with `wp lwtv meili status`. It answers most of the questions below.
 | A job on the Status tab says "The background step stopped before the job finished" | Its Action Scheduler step died (a PHP fatal or a failed action) | Look at Tools → Scheduled Actions for the failed `lwtv_meili_job_task` and its log, fix the cause, then press Reindex (or Set up) again. |
 | A job says `Task … failed: …` | Meilisearch rejected one of the job's batches (the message is Meilisearch's own) | Fix what it names, then Reindex again. `wp lwtv meili reindex --type=<type>` stops on the same error. |
 | `A reindex job is running on …` from the CLI | A Search → Settings job holds that index | Cancel it on the Status tab, or wait for it to finish. |
-| A synonym doesn't work | The index didn't take the list (status says `Settings differ from the Search Rules page: synonyms`), or a word in it is a stop word | `wp lwtv meili synonyms apply`; if it still doesn't work, check the page for a stop-word warning on that row. Synonyms only match words in the index's searchable fields (shows: names, alternate names, characters, actors, years and nations, not genres or stations). |
-| `Settings differ from the repo file` | Someone changed `config/{type}.json` (for example after pulling a code update), or the server was reset | `wp lwtv meili settings --type=<type>` (the warning names the type). |
+| A synonym doesn't work | The index didn't take the list (status says `Settings differ from the Search Synonyms page: synonyms`), or a word in it is a stop word | `wp lwtv meili synonyms apply`; if it still doesn't work, check the page for a stop-word warning on that row. Synonyms only match words in the index's searchable fields (shows: names, alternate names, characters, actors, years and nations, not genres or stations). |
+| A term with a hyphen or dot is still split | The index didn't take the dictionary (status says `Settings differ from Search > Settings > Dictionary`), or it's still reprocessing | `wp lwtv meili dictionary apply`, then check Search → MS Logs until the `settingsUpdate` tasks succeed. |
+| `Settings differ from the saved settings: …` | The defaults changed (for example after pulling a code update), a Ranking & fields change wasn't applied, or the server was reset | `wp lwtv meili settings --type=<type>` (the warning names the type). |
 | An actor marked Hide All is still findable | Their sync failed (server down) and their status hasn't caught up | `wp lwtv meili reindex --type=actors`: it prunes every document it didn't build, Hide All actors included. |
 | `reindex` stops at "Stale-document cleanup" saying `id` isn't filterable | Settings are older than the code | `wp lwtv meili settings --type=<type>`, then `reindex` again. |
 | A post's new tag or category name isn't searchable | Renaming a term doesn't re-sync the posts that carry it | `wp lwtv meili reindex --type=content` (about 5 seconds). |

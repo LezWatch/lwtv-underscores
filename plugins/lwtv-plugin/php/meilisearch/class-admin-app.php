@@ -3,7 +3,7 @@
  * Name: Admin App
  * Description: Loads the one Search admin app bundle on a Search screen.
  *
- * Rules and Settings share one build (`admin/build/index.js`): the bundle
+ * Synonyms and Settings share one build (`admin/build/index.js`): the bundle
  * mounts whichever screen's root the page printed. Each page passes its own
  * start-up config as a window global, printed as JSON so numbers stay numbers.
  *

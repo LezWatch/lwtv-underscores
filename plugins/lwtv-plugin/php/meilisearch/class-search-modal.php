@@ -104,6 +104,10 @@ class Search_Modal {
 			$this->settings->timeout_ms()
 		);
 
+		// Where the browser logs finished searches; '' for editors, so their
+		// searches are never sent (the endpoint drops them too).
+		$config['log'] = current_user_can( 'edit_posts' ) ? '' : Search_Log_Endpoint::url();
+
 		/**
 		 * Filters the search modal's browser config.
 		 *
@@ -152,7 +156,7 @@ class Search_Modal {
 				'shows'      => __( 'Shows', 'lwtv-underscores' ),
 				'characters' => __( 'Characters', 'lwtv-underscores' ),
 				'actors'     => __( 'Actors', 'lwtv-underscores' ),
-				'content'    => __( 'Posts', 'lwtv-underscores' ),
+				'content'    => __( 'Content', 'lwtv-underscores' ),
 			),
 			'one'         => array(),
 			'many'        => array(),

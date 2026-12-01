@@ -7,10 +7,10 @@
  * engine dropdown and answers facets set to one of them. Nothing changes
  * until a facet is switched in FacetWP's settings.
  *
- * The LWTV_MEILI_MODAL switch applies: a request it doesn't cover gets the
- * same-type SearchWP engine, exactly as before. So does any Meilisearch
- * failure, while SearchWP is active; without SearchWP, FacetWP's own
- * WordPress search runs. Failures are logged, never shown.
+ * The LWTV_MEILI_MODAL switch applies: a request it doesn't cover, and any
+ * Meilisearch failure, gets FacetWP's own WordPress search. SearchWP is
+ * deactivated; if it's ever active again, its same-type engine runs instead.
+ * Failures are logged, never shown.
  *
  * @package LWTV
  */
@@ -33,7 +33,7 @@ class FacetWP_Engine {
 	/**
 	 * Index types offered as engines. Posts and pages have no archive facet.
 	 */
-	const TYPES = array( 'shows', 'characters', 'actors' );
+	const TYPES = Facet_Search::TYPES;
 
 	private Config $config;
 	private Search_Modal $modal;
@@ -141,8 +141,9 @@ class FacetWP_Engine {
 	}
 
 	/**
-	 * The same-type SearchWP engine, as FacetWP's SearchWP integration runs
-	 * it. Without SearchWP, FacetWP's default WordPress search.
+	 * The fallback: FacetWP's default WordPress search, or, only while
+	 * SearchWP is active, its same-type engine as FacetWP's SearchWP
+	 * integration runs it.
 	 *
 	 * @param string $q       Keyword.
 	 * @param string $type    Index type; SearchWP engines share the name.
@@ -174,7 +175,7 @@ class FacetWP_Engine {
 	}
 
 	/**
-	 * Log a failure and hand the keyword to SearchWP (or WordPress).
+	 * Log a failure and hand the keyword to the fallback (WordPress, or SearchWP while active).
 	 *
 	 * @param string $message Log-safe message (never contains a key).
 	 * @param string $q       Keyword.

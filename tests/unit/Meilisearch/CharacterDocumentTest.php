@@ -39,6 +39,10 @@ class CharacterDocumentTest extends TestCase {
 		return Character_Document::build( 1, $title, $show_group, $actors, $lookup, '/character/mel/', '/thumb.jpg' );
 	}
 
+	public function test_keys_match_fields(): void {
+		$this->assertSame( Character_Document::FIELDS, array_keys( $this->build( array(), array(), array() ) ) );
+	}
+
 	public function test_full_document_shape(): void {
 		$this->assertSame(
 			array(

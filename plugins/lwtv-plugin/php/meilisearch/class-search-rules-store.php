@@ -7,10 +7,20 @@
  *
  *     { version: 1,
  *       synonyms: { two_way: [[…]], one_way: [{ from, to: […] }] },
+ *       dictionary: [ "9-1-1", … ],         // terms Meilisearch keeps whole
  *       pins: [], redirects: [],            // reserved: kept, never read
- *       applied: { at: <unix>, indexes: { <type>: { status, task } } } }
+ *       applied: { at: <unix>, indexes: { <type>: { status, task } } },
+ *       applied_dictionary: { … the same, for the dictionary … } }
  *
- * Applying never blocks: each index gets one settings update with a short
+ * The dictionary is edited on Search → Settings → Dictionary, which saves
+ * it with store_dictionary() and applies it through each index's Apply job
+ * (settings_payload() sends it). Its applied block is written only by
+ * `wp lwtv meili dictionary apply`; it's kept apart from the synonyms one
+ * because those tasks reprocess each index and can take minutes.
+ *
+ * Applying never blocks: each index gets one settings update (only the keys
+ * asked for: saving synonyms doesn't resend the dictionary, which would
+ * reprocess the index) with a short
  * timeout, and its task uid is stored as "applying". refresh() checks those
  * tasks later (the admin page polls it). Only indexes that exist get an
  * update, because PATCHing the settings of a missing index creates a bare
@@ -25,8 +35,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use LWTV\Meilisearch\Build\Index_Settings;
+use LWTV\Meilisearch\Build\Dictionary;
 use LWTV\Meilisearch\Build\Index_State;
+use LWTV\Meilisearch\Build\Rules_Export;
 use LWTV\Meilisearch\Build\Search_Rules;
 
 class Search_Rules_Store {
@@ -44,45 +55,46 @@ class Search_Rules_Store {
 
 	private Indexes $indexes;
 	private Client $client;
+	private Index_Settings_Store $settings;
 
 	/**
 	 * @param Indexes $indexes Every index.
 	 * @param Client  $client  Meilisearch client.
+	 * @param Index_Settings_Store $settings Index settings, defaults plus overrides.
 	 */
-	public function __construct( Indexes $indexes, Client $client ) {
-		$this->indexes = $indexes;
-		$this->client  = $client;
+	public function __construct( Indexes $indexes, Client $client, Index_Settings_Store $settings ) {
+		$this->indexes  = $indexes;
+		$this->client   = $client;
+		$this->settings = $settings;
 	}
 
 	/**
 	 * The whole option, with defaults filled in.
 	 *
-	 * @return array{version: int, synonyms: array{two_way: array, one_way: array}, pins: array, redirects: array, applied: array{at: int, indexes: array}}
+	 * @return array{version: int, synonyms: array{two_way: array, one_way: array}, dictionary: string[], pins: array, redirects: array, applied: array{at: int, indexes: array}, applied_dictionary: array{at: int, indexes: array}}
 	 */
 	public function get(): array {
 		$saved = get_option( self::OPTION, array() );
 		$saved = is_array( $saved ) ? $saved : array();
 
 		$synonyms = is_array( $saved['synonyms'] ?? null ) ? $saved['synonyms'] : array();
-		$applied  = is_array( $saved['applied'] ?? null ) ? $saved['applied'] : array();
 
 		return array(
-			'version'   => self::VERSION,
-			'synonyms'  => array(
+			'version'            => self::VERSION,
+			'synonyms'           => array(
 				'two_way' => is_array( $synonyms['two_way'] ?? null ) ? array_values( $synonyms['two_way'] ) : array(),
 				'one_way' => is_array( $synonyms['one_way'] ?? null ) ? array_values( $synonyms['one_way'] ) : array(),
 			),
-			'pins'      => is_array( $saved['pins'] ?? null ) ? $saved['pins'] : array(),
-			'redirects' => is_array( $saved['redirects'] ?? null ) ? $saved['redirects'] : array(),
-			'applied'   => array(
-				'at'      => (int) ( $applied['at'] ?? 0 ),
-				'indexes' => is_array( $applied['indexes'] ?? null ) ? $applied['indexes'] : array(),
-			),
+			'dictionary'         => is_array( $saved['dictionary'] ?? null ) ? array_values( array_map( 'strval', array_filter( $saved['dictionary'], 'is_scalar' ) ) ) : array(),
+			'pins'               => is_array( $saved['pins'] ?? null ) ? $saved['pins'] : array(),
+			'redirects'          => is_array( $saved['redirects'] ?? null ) ? $saved['redirects'] : array(),
+			'applied'            => self::block( $saved['applied'] ?? null ),
+			'applied_dictionary' => self::block( $saved['applied_dictionary'] ?? null ),
 		);
 	}
 
 	/**
-	 * Every index's stop words, from the repo settings files.
+	 * Every index's stop words: the defaults plus any saved override.
 	 *
 	 * @return string[]
 	 */
@@ -90,7 +102,7 @@ class Search_Rules_Store {
 		$words = array();
 		foreach ( $this->indexes->all() as $index ) {
 			try {
-				$settings = Index_Settings::load( (string) file_get_contents( $index->settings_path() ) );
+				$settings = $this->settings->settings( $index );
 			} catch ( \InvalidArgumentException $e ) {
 				continue;
 			}
@@ -110,6 +122,73 @@ class Search_Rules_Store {
 	 */
 	public function synonyms_map(): array {
 		return Search_Rules::to_meilisearch( $this->get()['synonyms'] );
+	}
+
+	/**
+	 * The saved dictionary, in Meilisearch's format.
+	 *
+	 * @return string[]
+	 */
+	public function dictionary(): array {
+		return $this->get()['dictionary'];
+	}
+
+	/**
+	 * Warnings for the saved dictionary; rows match the saved terms.
+	 *
+	 * @return array
+	 */
+	public function dictionary_warnings(): array {
+		return Dictionary::normalize( $this->dictionary() )['warnings'];
+	}
+
+	/**
+	 * Validate and save the dictionary, without applying it. Search →
+	 * Settings → Dictionary applies it through each index's Apply job.
+	 *
+	 * @param mixed $raw Raw list from the app.
+	 * @return array{ok: bool, errors: array, warnings: array}
+	 */
+	public function store_dictionary( $raw ): array {
+		$result = Dictionary::normalize( $raw );
+
+		if ( empty( $result['errors'] ) ) {
+			$rules               = $this->get();
+			$rules['dictionary'] = $result['terms'];
+			update_option( self::OPTION, $rules, false );
+		}
+
+		return array(
+			'ok'       => empty( $result['errors'] ),
+			'errors'   => $result['errors'],
+			'warnings' => $result['warnings'],
+		);
+	}
+
+	/**
+	 * Import a synonyms export: validated, saved and applied like a save.
+	 *
+	 * @param mixed $data The decoded file.
+	 * @return array{ok: bool, errors: array, warnings: array, applied: array}
+	 */
+	public function import( $data ): array {
+		$file = Rules_Export::parse( $data );
+		if ( null === $file ) {
+			return array(
+				'ok'       => false,
+				'errors'   => array(
+					array(
+						'kind'    => 'file',
+						'row'     => -1,
+						'message' => __( "That file isn't a search rules export.", 'lwtv-underscores' ),
+					),
+				),
+				'warnings' => array(),
+				'applied'  => $this->get()['applied'],
+			);
+		}
+
+		return $this->save( $file );
 	}
 
 	/**
@@ -150,17 +229,27 @@ class Search_Rules_Store {
 			'errors'   => array(),
 			// Re-checked on the saved list, so the rows match what the app reloads.
 			'warnings' => $this->warnings(),
-			'applied'  => $this->apply(),
+			'applied'  => $this->apply( array( 'synonyms' ) ),
 		);
 	}
 
 	/**
-	 * Send the saved synonyms to every index that exists. Never waits.
+	 * Send the saved synonyms and/or dictionary to every index that exists.
+	 * Never waits.
 	 *
+	 * @param string[] $keys Which to send: 'synonyms', 'dictionary' or both.
 	 * @return array{at: int, indexes: array<string, array{status: string, task: int|null}>}
 	 */
-	public function apply(): array {
-		$map     = $this->synonyms_map();
+	public function apply( array $keys = array( 'synonyms', 'dictionary' ) ): array {
+		$payload = array();
+		if ( in_array( 'synonyms', $keys, true ) ) {
+			$map = $this->synonyms_map();
+			// An empty map must go as an object ({}), not a list.
+			$payload['synonyms'] = empty( $map ) ? new \stdClass() : $map;
+		}
+		if ( in_array( 'dictionary', $keys, true ) ) {
+			$payload['dictionary'] = $this->dictionary();
+		}
 		$results = array();
 
 		foreach ( $this->targets() as $index ) {
@@ -178,8 +267,7 @@ class Search_Rules_Store {
 				continue;
 			}
 
-			// An empty map must go as an object ({}), not a list.
-			$response = $this->client->update_settings( $index->uid(), array( 'synonyms' => empty( $map ) ? new \stdClass() : $map ), Client::SHORT_TIMEOUT );
+			$response = $this->client->update_settings( $index->uid(), $payload, Client::SHORT_TIMEOUT );
 
 			if ( is_wp_error( $response ) ) {
 				$results[ $index->type() ] = self::entry( $response->get_error_message(), null );
@@ -195,23 +283,27 @@ class Search_Rules_Store {
 			'indexes' => $results,
 		);
 
-		$rules            = $this->fresh();
-		$rules['applied'] = $applied;
+		$rules = $this->fresh();
+		foreach ( $keys as $key ) {
+			$rules[ self::block_key( $key ) ] = $applied;
+		}
 		update_option( self::OPTION, $rules, false );
 
 		return $applied;
 	}
 
 	/**
-	 * Check the tasks still "applying" and store what they became.
+	 * Check one block's tasks still "applying" and store what they became.
 	 *
 	 * An entry is only updated when its stored task is still the task that
 	 * was polled, so an older save's task can never mark a newer one "ok".
 	 *
+	 * @param string $key 'synonyms' (the applied block) or 'dictionary' (applied_dictionary).
 	 * @return array{at: int, indexes: array}
 	 */
-	public function refresh(): array {
-		$applied = $this->get()['applied'];
+	public function refresh( string $key = 'synonyms' ): array {
+		$block   = self::block_key( $key );
+		$applied = $this->get()[ $block ];
 		$updates = array();
 
 		foreach ( $applied['indexes'] as $type => $entry ) {
@@ -244,10 +336,10 @@ class Search_Rules_Store {
 		$rules   = $this->fresh();
 		$changed = false;
 		foreach ( $updates as $type => $entry ) {
-			$current = $rules['applied']['indexes'][ $type ] ?? null;
+			$current = $rules[ $block ]['indexes'][ $type ] ?? null;
 			if ( is_array( $current ) && self::APPLYING === ( $current['status'] ?? '' ) && (int) ( $current['task'] ?? -1 ) === $entry['task'] ) {
-				$rules['applied']['indexes'][ $type ] = $entry;
-				$changed                              = true;
+				$rules[ $block ]['indexes'][ $type ] = $entry;
+				$changed                             = true;
 			}
 		}
 
@@ -255,7 +347,7 @@ class Search_Rules_Store {
 			update_option( self::OPTION, $rules, false );
 		}
 
-		return $rules['applied'];
+		return $rules[ $block ];
 	}
 
 	/**
@@ -278,6 +370,31 @@ class Search_Rules_Store {
 		wp_cache_delete( self::OPTION, 'options' );
 
 		return $this->get();
+	}
+
+	/**
+	 * The option key of a part's applied block.
+	 *
+	 * @param string $key 'synonyms' or 'dictionary'.
+	 * @return string
+	 */
+	private static function block_key( string $key ): string {
+		return 'dictionary' === $key ? 'applied_dictionary' : 'applied';
+	}
+
+	/**
+	 * A stored applied block, with defaults filled in.
+	 *
+	 * @param mixed $raw Stored value.
+	 * @return array{at: int, indexes: array}
+	 */
+	private static function block( $raw ): array {
+		$raw = is_array( $raw ) ? $raw : array();
+
+		return array(
+			'at'      => (int) ( $raw['at'] ?? 0 ),
+			'indexes' => is_array( $raw['indexes'] ?? null ) ? $raw['indexes'] : array(),
+		);
 	}
 
 	/**

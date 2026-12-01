@@ -153,6 +153,32 @@ class TypoToleranceTest extends TestCase {
 		$this->assertSame( array( 'gone' ), $out['removed'] );
 	}
 
+	public function test_effective_filters_default_attributes(): void {
+		$out = Typo_Tolerance::effective( 'shows', null, array( 'name' ) );
+
+		$this->assertSame( array(), $out['values']['disableOnAttributes'] );
+		$this->assertSame( array( 'nations' ), $out['removed'] );
+	}
+
+	public function test_effective_keeps_default_attributes_when_searchable(): void {
+		$out = Typo_Tolerance::effective( 'shows', null, self::SEARCHABLE );
+
+		$this->assertSame( Typo_Tolerance::defaults( 'shows' ), $out['values'] );
+		$this->assertSame( array(), $out['removed'] );
+	}
+
+	public function test_defaults_for_searchable_filters_attributes(): void {
+		$this->assertSame( array(), Typo_Tolerance::defaults_for( 'shows', array( 'name' ) )['disableOnAttributes'] );
+		$this->assertSame( Typo_Tolerance::defaults( 'shows' ), Typo_Tolerance::defaults_for( 'shows', self::SEARCHABLE ) );
+	}
+
+	public function test_is_default_uses_filtered_defaults_when_searchable_given(): void {
+		$filtered = Typo_Tolerance::effective( 'shows', null, array( 'name' ) )['values'];
+
+		$this->assertFalse( Typo_Tolerance::is_default( 'shows', $filtered ) );
+		$this->assertTrue( Typo_Tolerance::is_default( 'shows', $filtered, array( 'name' ) ) );
+	}
+
 	public function test_is_default_compares_sorted_lists(): void {
 		$this->assertTrue( Typo_Tolerance::is_default( 'shows', Typo_Tolerance::defaults( 'shows' ) ) );
 

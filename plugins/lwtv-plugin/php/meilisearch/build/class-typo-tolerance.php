@@ -52,6 +52,20 @@ class Typo_Tolerance {
 	}
 
 	/**
+	 * The defaults without attributes the index no longer searches.
+	 *
+	 * @param string   $type       Index type.
+	 * @param string[] $searchable The index's searchable attributes.
+	 * @return array
+	 */
+	public static function defaults_for( string $type, array $searchable ): array {
+		$defaults                        = self::defaults( $type );
+		$defaults['disableOnAttributes'] = self::split_attributes( $defaults['disableOnAttributes'], $searchable )['kept'];
+
+		return $defaults;
+	}
+
+	/**
 	 * Check a block from the page. A missing field takes this type's default;
 	 * unknown keys are ignored. Any error means no values.
 	 *
@@ -123,31 +137,61 @@ class Typo_Tolerance {
 	 * @return array{values: array, removed: string[]}
 	 */
 	public static function effective( string $type, mixed $stored, array $searchable ): array {
-		$removed = array();
-		if ( is_array( $stored ) && is_array( $stored['disableOnAttributes'] ?? null ) ) {
-			$kept    = array_values( array_filter( $stored['disableOnAttributes'], static fn( $a ) => in_array( $a, $searchable, true ) ) );
-			$removed = array_values( array_filter( $stored['disableOnAttributes'], static fn( $a ) => is_string( $a ) && ! in_array( $a, $searchable, true ) ) );
+		$removed  = array();
+		$defaults = self::defaults_for( $type, $searchable );
 
-			$stored['disableOnAttributes'] = $kept;
+		// The defaults are held to the same rule: an index that no longer searches
+		// an attribute can't switch typos off on it.
+		$default_attrs = self::split_attributes( self::defaults( $type )['disableOnAttributes'], $searchable );
+
+		if ( null === $stored ) {
+			return array(
+				'values'  => $defaults,
+				'removed' => $default_attrs['removed'],
+			);
 		}
 
-		$checked = null === $stored ? null : self::validate( $type, $stored, $searchable );
+		if ( is_array( $stored ) && is_array( $stored['disableOnAttributes'] ?? null ) ) {
+			$split   = self::split_attributes( $stored['disableOnAttributes'], $searchable );
+			$removed = $split['removed'];
+
+			$stored['disableOnAttributes'] = $split['kept'];
+		}
+
+		$checked = self::validate( $type, $stored, $searchable );
 
 		return array(
-			'values'  => ( null === $checked || ! empty( $checked['errors'] ) ) ? self::defaults( $type ) : $checked['values'],
+			'values'  => ! empty( $checked['errors'] ) ? $defaults : $checked['values'],
 			'removed' => $removed,
+		);
+	}
+
+	/**
+	 * Split attributes into those the index still searches and those it doesn't.
+	 *
+	 * @param array    $attributes Attributes, as stored.
+	 * @param string[] $searchable The index's searchable attributes.
+	 * @return array{kept: array, removed: string[]}
+	 */
+	private static function split_attributes( array $attributes, array $searchable ): array {
+		return array(
+			'kept'    => array_values( array_filter( $attributes, static fn( $a ) => in_array( $a, $searchable, true ) ) ),
+			'removed' => array_values( array_filter( $attributes, static fn( $a ) => is_string( $a ) && ! in_array( $a, $searchable, true ) ) ),
 		);
 	}
 
 	/**
 	 * Whether a block equals this type's defaults, lists compared sorted.
 	 *
-	 * @param string $type   Index type.
-	 * @param array  $values A validated block.
+	 * @param string        $type       Index type.
+	 * @param array         $values     A validated block.
+	 * @param string[]|null $searchable The index's searchable attributes; null compares with the unfiltered defaults.
 	 * @return bool
 	 */
-	public static function is_default( string $type, array $values ): bool {
-		return self::payload( $values ) === self::payload( self::defaults( $type ) );
+	public static function is_default( string $type, array $values, ?array $searchable = null ): bool {
+		$defaults = null === $searchable ? self::defaults( $type ) : self::defaults_for( $type, $searchable );
+
+		return self::payload( $values ) === self::payload( $defaults );
 	}
 
 	/**

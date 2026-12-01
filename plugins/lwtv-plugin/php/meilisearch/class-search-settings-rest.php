@@ -9,6 +9,7 @@
  * - GET    lwtv/v1/meili-settings              the switch, timeout, connection, constant and fallback
  * - POST   lwtv/v1/meili-settings              save { switch?, timeout_ms?, url?, prefix? }; adds health { ok, message, access, prefix } when the connection changed
  * - GET    lwtv/v1/meili-settings/status       server, keys and per-index health, with jobs
+ * - GET    lwtv/v1/meili-settings/tasks        the search server's last tasks for this site's indexes
  * - POST   lwtv/v1/meili-settings/jobs         start { type, kind }
  * - DELETE lwtv/v1/meili-settings/jobs/<type>  cancel
  *
@@ -21,16 +22,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\_Components\Meilisearch;
+use LWTV\Meilisearch\Build\Dictionary;
 use LWTV\Meilisearch\Build\Index_Job;
-use LWTV\Meilisearch\Build\Index_Settings;
 use LWTV\Meilisearch\Build\Index_State;
 use LWTV\Meilisearch\Build\Search_Rules;
 use LWTV\Meilisearch\Build\Search_Settings;
 use LWTV\Meilisearch\Build\Settings_Drift;
+use LWTV\Meilisearch\Build\Task_Rows;
 
 class Search_Settings_Rest {
 
-	const APISPACE   = 'lwtv/v1';
 	const ROUTE      = '/meili-settings';
 	const CAPABILITY = 'manage_options';
 
@@ -41,6 +43,7 @@ class Search_Settings_Rest {
 	private Search_Rules_Store $rules;
 	private Index_Jobs $jobs;
 	private Typo_Store $typo;
+	private Index_Settings_Store $index_settings;
 
 	/**
 	 * @param Config                $config   Connection settings.
@@ -50,15 +53,17 @@ class Search_Settings_Rest {
 	 * @param Search_Rules_Store    $rules    Saved synonyms.
 	 * @param Index_Jobs            $jobs     Background jobs.
 	 * @param Typo_Store            $typo     Saved typo tolerance.
+	 * @param Index_Settings_Store  $index_settings Index settings, defaults plus overrides.
 	 */
-	public function __construct( Config $config, Client $client, Indexes $indexes, Search_Settings_Store $settings, Search_Rules_Store $rules, Index_Jobs $jobs, Typo_Store $typo ) {
-		$this->config   = $config;
-		$this->client   = $client;
-		$this->indexes  = $indexes;
-		$this->settings = $settings;
-		$this->rules    = $rules;
-		$this->jobs     = $jobs;
-		$this->typo     = $typo;
+	public function __construct( Config $config, Client $client, Indexes $indexes, Search_Settings_Store $settings, Search_Rules_Store $rules, Index_Jobs $jobs, Typo_Store $typo, Index_Settings_Store $index_settings ) {
+		$this->index_settings = $index_settings;
+		$this->config         = $config;
+		$this->client         = $client;
+		$this->indexes        = $indexes;
+		$this->settings       = $settings;
+		$this->rules          = $rules;
+		$this->jobs           = $jobs;
+		$this->typo           = $typo;
 	}
 
 	/**
@@ -79,7 +84,7 @@ class Search_Settings_Rest {
 		$allowed = array( $this, 'allowed' );
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE,
 			array(
 				array(
@@ -96,7 +101,7 @@ class Search_Settings_Rest {
 		);
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE . '/status',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -106,7 +111,17 @@ class Search_Settings_Rest {
 		);
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
+			self::ROUTE . '/tasks',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'tasks' ),
+				'permission_callback' => $allowed,
+			)
+		);
+
+		register_rest_route(
+			Meilisearch::API_VERSION,
 			self::ROUTE . '/jobs',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -126,7 +141,7 @@ class Search_Settings_Rest {
 		);
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE . '/jobs/(?P<type>[a-z]+)',
 			array(
 				'methods'             => \WP_REST_Server::DELETABLE,
@@ -319,6 +334,7 @@ class Search_Settings_Rest {
 		$health = $this->client->health();
 		$up     = ! is_wp_error( $health ) && 'available' === ( $health['status'] ?? '' );
 		$map    = $this->rules->synonyms_map();
+		$dict   = $this->rules->dictionary();
 
 		$indexes = array();
 		foreach ( $this->indexes->all() as $type => $registered ) {
@@ -326,16 +342,31 @@ class Search_Settings_Rest {
 			$index = $this->jobs->index( $type ) ?? $registered;
 			$job   = $this->jobs->refresh( $type );
 			$row   = array(
-				'type'           => $type,
-				'uid'            => $index->uid(),
-				'label'          => $index->label(),
-				'state'          => Index_State::UNKNOWN,
-				'documents'      => null,
-				'indexing'       => false,
-				'settings_drift' => array(),
-				'synonyms_match' => null,
-				'job'            => $job,
+				'type'             => $type,
+				'uid'              => $index->uid(),
+				'label'            => $index->label(),
+				'state'            => Index_State::UNKNOWN,
+				'documents'        => null,
+				'indexing'         => false,
+				'settings_drift'   => array(),
+				'customised'       => array(),
+				'stale'            => array(),
+				'invalid'          => array(),
+				'synonyms_match'   => null,
+				'dictionary_match' => null,
+				'job'              => $job,
 			);
+
+			// One read of the saved overrides serves the drift check and the new fields.
+			$stored = null;
+			try {
+				$stored            = $this->index_settings->state( $index );
+				$row['customised'] = $stored['customised'];
+				$row['stale']      = $stored['stale'];
+				$row['invalid']    = $stored['invalid'];
+			} catch ( \InvalidArgumentException $e ) {
+				$stored = null;
+			}
 
 			if ( $up ) {
 				$stats        = $this->client->index_stats( $index->uid() );
@@ -348,13 +379,11 @@ class Search_Settings_Rest {
 
 					$live = $this->client->get_settings( $index->uid() );
 					if ( is_array( $live ) ) {
-						try {
-							$repo                  = Index_Settings::load( (string) file_get_contents( $index->settings_path() ) );
-							$row['settings_drift'] = Settings_Drift::differs( $repo, $live, $this->typo->payload( $index ) );
-						} catch ( \InvalidArgumentException $e ) {
-							$row['settings_drift'] = array( 'repo file' );
-						}
-						$row['synonyms_match'] = Search_Rules::same( is_array( $live['synonyms'] ?? null ) ? $live['synonyms'] : array(), $map );
+						$row['settings_drift']   = null === $stored
+							? array( 'defaults' )
+							: Settings_Drift::differs( $stored['settings'], $live, $this->typo->payload( $index ) );
+						$row['synonyms_match']   = Search_Rules::same( is_array( $live['synonyms'] ?? null ) ? $live['synonyms'] : array(), $map );
+						$row['dictionary_match'] = Dictionary::same( is_array( $live['dictionary'] ?? null ) ? $live['dictionary'] : array(), $dict );
 					}
 				}
 			}
@@ -384,6 +413,37 @@ class Search_Settings_Rest {
 				'switch'           => $this->settings->effective(),
 				'timeout_ms'       => $this->settings->timeout_ms(),
 				'indexes'          => $indexes,
+			)
+		);
+	}
+
+	/**
+	 * GET /tasks: the search server's latest tasks for this site's indexes.
+	 *
+	 * /tasks is global to the server (every prefix), so it's filtered by
+	 * this site's index uids, and only the table's fields go back.
+	 *
+	 * @return \WP_REST_Response
+	 */
+	public function tasks(): \WP_REST_Response {
+		$labels = array();
+		foreach ( $this->indexes->all() as $type => $registered ) {
+			// Same index a Status row describes (and the same debug filter).
+			$index                   = $this->jobs->index( $type ) ?? $registered;
+			$labels[ $index->uid() ] = $index->label();
+		}
+
+		$response = $this->client->list_tasks(
+			array(
+				'indexUids' => implode( ',', array_keys( $labels ) ),
+				'limit'     => Task_Rows::LIMIT,
+			)
+		);
+
+		return rest_ensure_response(
+			array(
+				'tasks' => is_wp_error( $response ) ? array() : Task_Rows::rows( $response, $labels ),
+				'error' => is_wp_error( $response ) ? $response->get_error_message() : '',
 			)
 		);
 	}

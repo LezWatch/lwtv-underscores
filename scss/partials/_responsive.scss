@@ -118,10 +118,6 @@
 	// header pieces outside the navbar, which a container query can't reach.
 	#masthead {
 
-		.site-subheader img {
-			margin-left: 1rem;
-		}
-
 		.header-search-bar {
 			padding: 20px 0 0 0;
 
@@ -137,17 +133,6 @@
 		h1.site-description {
 
 			@include fonts.font-28;
-		}
-
-		.sm\:col-3 {
-			-ms-flex: 0 0 25%;
-			flex: 0 0 25%;
-			max-width: 25%;
-		}
-
-		.sm\:col-9 {
-			flex: 0 0 auto;
-			width: 75%;
 		}
 	}
 

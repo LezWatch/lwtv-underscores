@@ -27,6 +27,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Actor_Document {
 
 	/**
+	 * Every key build() returns, in order.
+	 */
+	const FIELDS = array( 'id', 'name', 'other_names', 'characters', 'shows', 'years', 'bio', 'queer', 'character_count', 'url', 'thumb' );
+
+	/**
+	 * Fields that are searchable but must never be displayed, filtered, sorted or used as a tie-breaker. Dead names stay findable but are never shown.
+	 */
+	const PRIVATE = array( 'other_names' );
+
+	/**
 	 * Other-names repeater sub-field, by field key and by name.
 	 */
 	const OTHER_NAME_KEYS = array( 'field_lwtv_lezactors_other_name', 'lezactors_other_name' );

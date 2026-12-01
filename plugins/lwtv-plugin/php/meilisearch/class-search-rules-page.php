@@ -1,7 +1,7 @@
 <?php
 /**
  * Name: Search Rules Page
- * Description: Search > Rules, the admin page for synonyms.
+ * Description: Search > Synonyms, the admin page for synonyms.
  *
  * Admins only. Second under the Search menu, after Settings. The page is a React app (the `admin/` npm workspace, built
  * by `npm run build:workspace`) that talks to Search_Rules_Rest; this class
@@ -30,7 +30,7 @@ class Search_Rules_Page {
 	private string $hook = '';
 
 	/**
-	 * Register the hooks. After Settings (20), so Rules is listed second.
+	 * Register the hooks. After Settings (20), so Synonyms is listed second.
 	 *
 	 * @return void
 	 */
@@ -40,12 +40,12 @@ class Search_Rules_Page {
 	}
 
 	/**
-	 * Add the page under the Search menu, labelled Rules.
+	 * Add the page under the Search menu, labelled Synonyms.
 	 *
 	 * @return void
 	 */
 	public function admin_menu(): void {
-		$hook = add_submenu_page( Search_Menu::PARENT, __( 'Search Rules', 'lwtv-underscores' ), __( 'Rules', 'lwtv-underscores' ), self::CAPABILITY, self::SLUG, array( $this, 'render' ) );
+		$hook = add_submenu_page( Search_Menu::PARENT, __( 'Search Synonyms', 'lwtv-underscores' ), __( 'Synonyms', 'lwtv-underscores' ), self::CAPABILITY, self::SLUG, array( $this, 'render' ) );
 
 		$this->hook = is_string( $hook ) ? $hook : '';
 	}
@@ -85,9 +85,9 @@ class Search_Rules_Page {
 		}
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'Search Rules', 'lwtv-underscores' ); ?></h1>
+			<h1><?php esc_html_e( 'Search Synonyms', 'lwtv-underscores' ); ?></h1>
 			<div id="lwtv-meili-rules-root"></div>
-			<noscript><p><?php esc_html_e( 'The Search Rules page needs JavaScript.', 'lwtv-underscores' ); ?></p></noscript>
+			<noscript><p><?php esc_html_e( 'The Search Synonyms page needs JavaScript.', 'lwtv-underscores' ); ?></p></noscript>
 		</div>
 		<?php
 	}

@@ -22,6 +22,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Show_Document {
 
 	/**
+	 * Every key build() returns, in order.
+	 */
+	const FIELDS = array( 'id', 'name', 'qualifier', 'alt_names', 'characters', 'character_count', 'actors', 'years', 'worth_it', 'worth_it_rank', 'score', 'stations', 'nations', 'url', 'thumb' );
+
+	/**
+	 * Fields that are searchable but must never be displayed, filtered, sorted or used as a tie-breaker.
+	 */
+	const PRIVATE = array();
+
+	/**
 	 * Worth It tie-breaker: higher ranks first. TBD ("not rated yet") sits
 	 * above an editorial No.
 	 */
