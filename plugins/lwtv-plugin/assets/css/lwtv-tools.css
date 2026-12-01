@@ -415,3 +415,18 @@ body:not(.index-php) ul.striped > :nth-child(odd) {
 	color: #646970;
 	font-size: 0.75rem;
 }
+
+/* Streaming Services (PWA Management) flags. Outlined, not filled: a flag says
+ * "worth a look", not "broken". "No term" is the normal state for an automatic
+ * service, so it's the neutral grey the API Usage internal pill uses. */
+.lwtv-tools-pill.lwtv-service-flag {
+	margin-left: 4px;
+	border: 1px solid #d63638;
+	background: transparent;
+	color: #d63638;
+}
+
+.lwtv-tools-pill.lwtv-service-flag--no_term {
+	border-color: #646970;
+	color: #646970;
+}

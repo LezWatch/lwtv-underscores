@@ -61,8 +61,8 @@ Don't switch anything off until every line here is done and checked on lwtv.loca
 - [x] **Search redirects**: **dropped, nothing to port** (Mika, 2026-11-26). lwtv.local had 8, all exact match on every engine. Before cutover, check production's list with `wp option get searchwp_redirects --format=json` in case it has others.
   - **Four were shortcuts, and Meilisearch covers them:** "amster" (New Amsterdam), "For all" (For All Mankind), "The l" (The L Word; Meilisearch puts *Generation Q* first and the original just below), "nog star trek" (Deep Space Nine; Meilisearch lists every Star Trek show, Strange New Worlds first).
   - **Four sent spam searches to /about/:** "free underground porn films", "phim sex", "elon musk children", "陸カフェroom". They now get an ordinary results page. Search pages are `noindex`, so that's accepted.
-- [ ] **Fallback when Meilisearch is down**: the simplest version drops back to native WordPress search. Needed before cutover, not before.
-- [ ] **Production keys and indexes** built (`wp lwtv meili reindex --fresh` on production, with Mika's go-ahead).
+- [x] **Fallback when Meilisearch is down**: the simplest version drops back to native WordPress search. Needed before cutover, not before.
+- [x] **Production keys and indexes** built (`wp lwtv meili reindex --fresh` on production, with Mika's go-ahead).
 
 ## Cutover
 
@@ -80,6 +80,8 @@ Do it on staging first, then production, at low traffic.
 Reactivate the five plugins and switch the UI back. SearchWP's tables are untouched while it's deactivated; if posts changed in the meantime, SearchWP → Algorithm → rebuild the index.
 
 ## Cleanup (after two weeks with no rollback)
+
+WE ARE HERE.
 
 ### Plugins and data
 
