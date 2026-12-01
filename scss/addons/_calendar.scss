@@ -123,7 +123,7 @@ $agenda-time-width: 4.75rem;
 	&.is-today span {
 		border-color: colors.$lwtv-pink-deep;
 		background-color: colors.$lwtv-pink-deep;
-		color: colors.$white;
+		color: colors.$white!important;
 		font-weight: 700;
 	}
 
