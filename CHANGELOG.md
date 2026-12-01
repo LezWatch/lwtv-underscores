@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.0] - 2026-12-01
+
+### Added
+
+- Two public REST routes for the LezWatch.TV companion app, `lwtv/v2/app/catalogue` and `lwtv/v2/app/availability`, built to the agreed v1 contract (#755). The catalogue lists every public show with its tropes, genres, formats, countries, stations, years, death flag, trigger level, star tier, LWTV score and curated similar shows. Availability lists where each show streams, by region, with TMDB providers grouped into services and JustWatch attribution. Both carry `schema_version` and a `data_version` that changes only when the data does, are cached as finished JSON, and refresh when a show, term or relevant meta changes.
+- A TMDB provider IDs field on Ways to Watch terms, so an editor can fix how the app groups TMDB providers into one service.
+- PWA Mgmt. → Streaming Services, a read-only admin page for editors that lists every service the app sees: its TMDB providers and how each was grouped, how many shows and regions it covers, a link to its Ways to Watch term, and flags for groupings worth a look. It marks groupings the app hasn't picked up yet.
+
+### Removed
+
+- A stray backup copy of the search page class.
+
 ## [8.0.1] - 2026-12-01
 
 ### Added
