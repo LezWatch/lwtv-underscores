@@ -1,7 +1,9 @@
 /**
- * Search Compare: Meilisearch (browser, search key) next to SearchWP (REST).
+ * Search Compare: Meilisearch (browser, search key) next to WordPress's own
+ * search and, while it's active, SearchWP (both over REST).
  *
- * Throwaway prototype for issue #749.
+ * PHP decides which columns exist (lwtvMeiliCompare.columns) and draws one
+ * section per column; a column with a route is fetched from it.
  */
 ( function () {
 	const cfg = window.lwtvMeiliCompare;
@@ -10,10 +12,22 @@
 		return;
 	}
 
-	const meiliList = document.getElementById( 'lwtv-meili-results' );
-	const meiliTime = document.getElementById( 'lwtv-meili-time' );
-	const swpList = document.getElementById( 'lwtv-swp-results' );
-	const swpTime = document.getElementById( 'lwtv-swp-time' );
+	// One entry per drawn column: its list, its count-and-timing line, its route.
+	const columns = Object.keys( cfg.columns || {} )
+		.map( ( key ) => {
+			const section = document.querySelector(
+				'.lwtv-compare__column[data-column="' + key + '"]'
+			);
+			return section
+				? {
+						key,
+						route: cfg.columns[ key ].route,
+						list: section.querySelector( '.lwtv-compare__results' ),
+						time: section.querySelector( '.lwtv-compare__meta' ),
+					}
+				: null;
+		} )
+		.filter( Boolean );
 	let timer = null;
 	let latest = 0;
 
@@ -181,7 +195,7 @@
 		list.appendChild( li );
 	}
 
-	async function searchMeili( q, type, run ) {
+	async function searchMeili( column, q, type, run ) {
 		const started = performance.now();
 		const response = await fetch(
 			cfg.url +
@@ -223,8 +237,7 @@
 		const data = await response.json();
 		if ( run === latest ) {
 			showResults(
-				meiliList,
-				meiliTime,
+				column,
 				data.hits || [],
 				performance.now() - started,
 				data.processingTimeMs
@@ -233,16 +246,20 @@
 	}
 
 	/**
-	 * Write a column's timing line and results.
+	 * Write a column's count-and-timing line and its results.
 	 *
-	 * @param {Element} list     Target list.
-	 * @param {Element} time     Timing element.
-	 * @param {Array}   hits     Results.
-	 * @param {number}  roundMs  Round trip, in ms.
-	 * @param {number}  serverMs Server time, in ms.
+	 * @param {Object} column   Column: its list and timing element.
+	 * @param {Array}  hits     Results.
+	 * @param {number} roundMs  Round trip, in ms.
+	 * @param {number} serverMs Server time, in ms.
 	 */
-	function showResults( list, time, hits, roundMs, serverMs ) {
-		time.textContent =
+	function showResults( column, hits, roundMs, serverMs ) {
+		column.time.textContent =
+			( 1 === hits.length
+				? cfg.labels.result
+				: cfg.labels.results
+			).replace( '%d', hits.length ) +
+			' · ' +
 			Math.round( roundMs ) +
 			' ' +
 			cfg.labels.ms +
@@ -250,14 +267,22 @@
 			serverMs +
 			' ' +
 			cfg.labels.server;
-		render( list, hits );
+		render( column.list, hits );
 	}
 
-	async function searchSwp( q, type, run ) {
+	/**
+	 * Search a server-side column (WordPress or SearchWP) through its route.
+	 *
+	 * @param {Object} column Column, with its route.
+	 * @param {string} q      Search term.
+	 * @param {string} type   Index type.
+	 * @param {number} run    The request's run number.
+	 */
+	async function searchRest( column, q, type, run ) {
 		const started = performance.now();
 		const data = await window.wp.apiFetch( {
 			path:
-				cfg.route +
+				column.route +
 				'?q=' +
 				encodeURIComponent( q ) +
 				'&type=' +
@@ -265,14 +290,13 @@
 		} );
 		if ( run === latest ) {
 			showResults(
-				swpList,
-				swpTime,
+				column,
 				data.hits || [],
 				performance.now() - started,
 				data.ms
 			);
 			if ( data.note ) {
-				swpTime.textContent = data.note;
+				column.time.textContent = data.note;
 			}
 		}
 	}
@@ -283,19 +307,21 @@
 			const q = input.value.trim();
 			const run = ++latest;
 			if ( ! q ) {
-				meiliList.replaceChildren();
-				swpList.replaceChildren();
-				meiliTime.textContent = '';
-				swpTime.textContent = '';
+				columns.forEach( ( column ) => {
+					column.list.replaceChildren();
+					column.time.textContent = '';
+				} );
 				return;
 			}
 			const type = currentType();
-			searchMeili( q, type, run ).catch( ( e ) =>
-				fail( meiliList, meiliTime, e, run )
-			);
-			searchSwp( q, type, run ).catch( ( e ) =>
-				fail( swpList, swpTime, e, run )
-			);
+			columns.forEach( ( column ) => {
+				const request = column.route
+					? searchRest( column, q, type, run )
+					: searchMeili( column, q, type, run );
+				request.catch( ( e ) =>
+					fail( column.list, column.time, e, run )
+				);
+			} );
 		}, 250 );
 	}
 
@@ -303,4 +329,25 @@
 	document
 		.querySelectorAll( 'input[name="lwtv-meili-type"]' )
 		.forEach( ( radio ) => radio.addEventListener( 'change', search ) );
+
+	// A link from Search → Analytics (&q=<term>, maybe &type=<index>): pick
+	// the index if Compare draws a radio for it (else leave it), fill the box
+	// and search once.
+	try {
+		const params = new URL( window.location.href ).searchParams;
+		const type = params.get( 'type' );
+		if ( type ) {
+			const radio = Array.from(
+				document.querySelectorAll( 'input[name="lwtv-meili-type"]' )
+			).find( ( el ) => el.value === type );
+			if ( radio ) {
+				radio.checked = true;
+			}
+		}
+		const q = params.get( 'q' );
+		if ( q && q.trim() ) {
+			input.value = q;
+			search();
+		}
+	} catch {}
 } )();

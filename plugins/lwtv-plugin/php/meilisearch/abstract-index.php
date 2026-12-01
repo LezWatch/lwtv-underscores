@@ -18,7 +18,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use LWTV\CPTs\Actors;
-use LWTV\Meilisearch\Build\Index_Settings;
 use LWTV\Meilisearch\Build\Index_State;
 
 abstract class Index {
@@ -110,15 +109,6 @@ abstract class Index {
 	 */
 	public function uid(): string {
 		return $this->config->index( $this->type() );
-	}
-
-	/**
-	 * Absolute path to the versioned settings file.
-	 *
-	 * @return string
-	 */
-	public function settings_path(): string {
-		return Index_Settings::path( $this->type() );
 	}
 
 	/**

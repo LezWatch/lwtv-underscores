@@ -4,7 +4,7 @@
  * Description: The top-level "Search" admin menu that holds the search pages.
  *
  * Admins only (manage_options). The menu opens Search Settings, its first
- * item; Rules and Compare follow as submenus of PARENT. Page slugs (and so their URLs,
+ * item; Synonyms and Compare follow as submenus of PARENT. Page slugs (and so their URLs,
  * admin.php?page=…) don't change with the menu.
  *
  * @package LWTV
@@ -40,7 +40,7 @@ class Search_Menu {
 	}
 
 	/**
-	 * Register the hooks. Runs before the pages add their submenus (20–22).
+	 * Register the hooks. Runs before the pages add their submenus (20–24).
 	 *
 	 * @return void
 	 */

@@ -28,6 +28,68 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Search_Rules {
 
 	/**
+	 * The synonyms the site starts with. Already normalized.
+	 */
+	const STARTER = array(
+		'two_way' => array(
+			array( 'nonbinary', 'non-binary', 'non binary', 'enby' ),
+			array( 'faq', 'frequently asked questions' ),
+			array( 'kdrama', 'k-drama', 'korean drama', 'south korea' ),
+			array( 'byg', 'bury your gays', 'dead lesbian syndrome' ),
+		),
+		'one_way' => array(
+			array(
+				'from' => 'tlw',
+				'to'   => array( 'the l word' ),
+			),
+			array(
+				'from' => 'oitnb',
+				'to'   => array( 'orange is the new black' ),
+			),
+			array(
+				'from' => 'pll',
+				'to'   => array( 'pretty little liars' ),
+			),
+			array(
+				'from' => 'svu',
+				'to'   => array( 'law & order special victims unit' ),
+			),
+			array(
+				'from' => 'ds9',
+				'to'   => array( 'star trek deep space nine' ),
+			),
+			array(
+				'from' => 'tng',
+				'to'   => array( 'star trek the next generation' ),
+			),
+			array(
+				'from' => 'snw',
+				'to'   => array( 'star trek strange new worlds' ),
+			),
+			array(
+				'from' => 'b99',
+				'to'   => array( 'brooklyn nine-nine' ),
+			),
+			array(
+				'from' => 'htgawm',
+				'to'   => array( 'how to get away with murder' ),
+			),
+			array(
+				'from' => 'ahs',
+				'to'   => array( 'american horror story' ),
+			),
+			array(
+				'from' => 'btvs',
+				'to'   => array( 'buffy the vampire slayer' ),
+			),
+			array(
+				'from' => 'the hundred',
+				'to'   => array( 'the 100' ),
+			),
+		),
+	);
+
+	/**
 	 * Longest word, in characters.
 	 */
 	const MAX_WORD = 100;

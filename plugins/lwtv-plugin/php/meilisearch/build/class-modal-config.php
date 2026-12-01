@@ -40,6 +40,17 @@ class Modal_Config {
 	const TIMEOUT = 2000;
 
 	/**
+	 * Fields each result row needs, per index type. Sent to Meilisearch as
+	 * attributesToRetrieve; a test keeps them inside the index's displayed set.
+	 */
+	const RESULT_FIELDS = array(
+		'shows'      => array( 'id', 'name', 'qualifier', 'years', 'characters', 'character_count', 'alt_names', 'url', 'thumb' ),
+		'characters' => array( 'id', 'name', 'shows', 'actors', 'url', 'thumb' ),
+		'actors'     => array( 'id', 'name', 'characters', 'character_count', 'url', 'thumb' ),
+		'content'    => array( 'id', 'type', 'title', 'date', 'url', 'thumb' ),
+	);
+
+	/**
 	 * Per-type string groups folded into each tab.
 	 */
 	const TAB_STRINGS = array( 'labels', 'one', 'many' );
@@ -79,11 +90,12 @@ class Modal_Config {
 				continue;
 			}
 			$tabs[] = array(
-				'type'  => $type,
-				'uid'   => (string) $uids[ $type ],
-				'label' => (string) ( $strings['labels'][ $type ] ?? $type ),
-				'one'   => (string) ( $strings['one'][ $type ] ?? '%d' ),
-				'many'  => (string) ( $strings['many'][ $type ] ?? '%d' ),
+				'type'   => $type,
+				'uid'    => (string) $uids[ $type ],
+				'label'  => (string) ( $strings['labels'][ $type ] ?? $type ),
+				'one'    => (string) ( $strings['one'][ $type ] ?? '%d' ),
+				'many'   => (string) ( $strings['many'][ $type ] ?? '%d' ),
+				'fields' => self::RESULT_FIELDS[ $type ],
 			);
 		}
 

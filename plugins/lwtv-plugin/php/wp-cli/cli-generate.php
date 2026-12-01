@@ -17,6 +17,7 @@ use LWTV\Debugger\OnAir as OnAir_Debugger;
 use LWTV\Debugger\Watch_URLs as Watch_URLs_Debugger;
 use LWTV\Debugger\Log;
 use LWTV\Features\Missed_Schedule;
+use LWTV\Meilisearch\Search_Log_Store;
 use LWTV\Rest_API\BYQ;
 use LWTV\CPTs\Shows as CPT_Shows;
 use LWTV\CPTs\Actors as CPT_Actors;
@@ -223,6 +224,9 @@ class WP_CLI_LWTV_Generate {
 		$day = gmdate( 'D' );
 		\WP_CLI::log( sprintf( 'Running the debug checker. Day: %s ...', $day ) );
 		$this->run_debug_checker( $day );
+
+		// Search analytics keep 90 days. One DELETE, no HTTP.
+		\WP_CLI::log( sprintf( 'Pruned %d search log rows.', Search_Log_Store::prune( time() ) ) );
 
 		// Only schedules: the requests run on Action Scheduler, not in this cron run.
 		// Daily with a 7-day TTL spreads the shows over the week.

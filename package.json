@@ -1,6 +1,6 @@
 {
   "name": "lwtv-underscores",
-  "version": "8.0.0",
+  "version": "8.0.1",
   "description": "LezWatch.TV Custom Theme.",
   "main": "index.js",
   "workspaces": [
@@ -32,7 +32,7 @@
     "lint:js:blocks": "wp-scripts lint-js 'plugins/lwtv-plugin/php/blocks/src/**/*.js'",
     "lint:js:theme": "wp-scripts lint-js 'inc/js/**/*.js'",
     "lint:js:plugin": "wp-scripts lint-js 'plugins/lwtv-plugin/assets/js/**/*.js'",
-    "lint:js:meili": "wp-scripts lint-js 'plugins/lwtv-plugin/php/meilisearch/admin/src/**/*.js'",
+    "lint:js:meili": "wp-scripts lint-js 'plugins/lwtv-plugin/php/meilisearch/admin/src/**/*.js' 'plugins/lwtv-plugin/php/meilisearch/assets/**/*.js'",
     "lint:php": "composer lint",
     "fix": "npm-run-all fix:*",
     "fix:css": "wp-scripts lint-style '**/*.scss' --fix ",
@@ -40,7 +40,7 @@
     "fix:js:blocks": "wp-scripts lint-js 'plugins/lwtv-plugin/php/blocks/src/**/*.js' --fix",
     "fix:js:theme": "wp-scripts lint-js 'inc/js/**/*.js' --fix",
     "fix:js:plugin": "wp-scripts lint-js 'plugins/lwtv-plugin/assets/js/**/*.js' --fix",
-    "fix:js:meili": "wp-scripts lint-js 'plugins/lwtv-plugin/php/meilisearch/admin/src/**/*.js' --fix",
+    "fix:js:meili": "wp-scripts lint-js 'plugins/lwtv-plugin/php/meilisearch/admin/src/**/*.js' 'plugins/lwtv-plugin/php/meilisearch/assets/**/*.js' --fix",
     "start": "npm-run-all start:*",
     "start:blocks": "npm run start --workspace=@lwtv/blocks",
     "test": "./vendor/bin/phpunit && composer lint",
@@ -97,6 +97,8 @@
     "plugins/lwtv-plugin/php/blocks/src/**/*.js": "wp-scripts lint-js",
     "inc/js/**/*.js": "wp-scripts lint-js",
     "plugins/lwtv-plugin/assets/js/**/*.js": "wp-scripts lint-js",
+    "plugins/lwtv-plugin/php/meilisearch/admin/src/**/*.js": "wp-scripts lint-js",
+    "plugins/lwtv-plugin/php/meilisearch/assets/**/*.js": "wp-scripts lint-js",
     "**/*.scss": "wp-scripts lint-style"
   },
   "browserslist": [

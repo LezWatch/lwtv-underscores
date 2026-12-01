@@ -4,15 +4,15 @@
  *
  * status reads the server and each index (not its version: /version needs a
  * global key, and the indexing key is scoped to this environment's indexes),
- * settings applies the versioned settings files, reindex builds an index, and
- * sync re-syncs everything one post affects, and synonyms applies or shows the
- * Search Rules page's synonyms. status, settings and reindex take
+ * settings applies the default settings, reindex builds an index, and
+ * sync re-syncs everything one post affects, and synonyms and dictionary
+ * apply or show the saved synonyms and dictionary. status, settings and reindex take
  * --type=characters|shows|actors|content|all (default characters). Every command names the
  * index and host before it touches anything.
  *
- * The synonyms live in an option (edited on Search > Rules in wp-admin), not
- * in the repo files, so settings and reindex --fresh merge them in, and status
- * checks them against the option.
+ * The synonyms and dictionary live in an option (edited on Search > Rules and
+ * Search > Settings > Dictionary in wp-admin), not in the defaults, so settings and reindex --fresh merge them
+ * in, and status checks them against the option.
  */
 
 // Bail if directly accessed
@@ -20,6 +20,9 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WP_CLI' ) ) {
 	die();
 }
 
+use LWTV\Meilisearch\Build\Dictionary;
+use LWTV\Meilisearch\Build\Index_Defaults;
+use LWTV\Meilisearch\Build\Index_Overrides;
 use LWTV\Meilisearch\Build\Index_Settings;
 use LWTV\Meilisearch\Build\Index_State;
 use LWTV\Meilisearch\Build\Search_Rules;
@@ -29,8 +32,11 @@ use LWTV\Meilisearch\Client;
 use LWTV\Meilisearch\Config;
 use LWTV\Meilisearch\Index;
 use LWTV\Meilisearch\Index_Jobs;
+use LWTV\Meilisearch\Index_Settings_Store;
 use LWTV\Meilisearch\Indexes;
 use LWTV\Meilisearch\Reindexer;
+use LWTV\Meilisearch\Search_Log_Masks;
+use LWTV\Meilisearch\Search_Log_Store;
 use LWTV\Meilisearch\Search_Rules_Store;
 use LWTV\Meilisearch\Typo_Store;
 
@@ -49,12 +55,13 @@ class WP_CLI_LWTV_Meili {
 	private Indexes $indexes;
 	private Search_Rules_Store $store;
 	private Reindexer $reindexer;
+	private Index_Settings_Store $index_settings;
 	private Typo_Store $typo;
 	private Index_Jobs $jobs;
 
 	/**
 	 * Show server health and, per index, its document count and whether
-	 * its settings match the repo file.
+	 * its settings match the defaults.
 	 *
 	 * ## OPTIONS
 	 *
@@ -97,31 +104,41 @@ class WP_CLI_LWTV_Meili {
 			}
 
 			// Synonyms come from the option, checked below; typo tolerance from its own option.
-			$drift = Settings_Drift::differs( $this->repo_settings( $index ), $live, $this->typo->payload( $index ) );
+			$state = $this->index_state( $index );
+			$drift = Settings_Drift::differs( $state['settings'], $live, $this->typo->payload( $index ) );
 			$typo  = in_array( 'typoTolerance', $drift, true );
 			$drift = array_values( array_diff( $drift, array( 'typoTolerance' ) ) );
 
 			if ( empty( $drift ) && ! $typo ) {
-				\WP_CLI::success( 'Settings match the repo file.' );
+				\WP_CLI::success( 'Settings match the saved settings.' );
 			}
 			if ( ! empty( $drift ) ) {
-				\WP_CLI::warning( sprintf( 'Settings differ from the repo file: %s. Run `wp lwtv meili settings --type=%s`.', implode( ', ', $drift ), $index->type() ) );
+				\WP_CLI::warning( sprintf( 'Settings differ from the saved settings: %s. Run `wp lwtv meili settings --type=%s`.', implode( ', ', $drift ), $index->type() ) );
 			}
 			if ( $typo ) {
 				\WP_CLI::warning( sprintf( 'Typo tolerance differs from Search → Settings → Typo tolerance. Use Apply settings on the Status tab, or run `wp lwtv meili settings --type=%s`.', $index->type() ) );
 			}
 
+			$this->report_customised( $state );
+
 			$live_synonyms = is_array( $live['synonyms'] ?? null ) ? $live['synonyms'] : array();
 			if ( Search_Rules::same( $live_synonyms, $this->store->synonyms_map() ) ) {
-				\WP_CLI::success( 'Synonyms match the Search Rules page.' );
+				\WP_CLI::success( 'Synonyms match the Search Synonyms page.' );
 			} else {
-				\WP_CLI::warning( 'Settings differ from the Search Rules page: synonyms. Run `wp lwtv meili synonyms apply`.' );
+				\WP_CLI::warning( 'Settings differ from the Search Synonyms page: synonyms. Run `wp lwtv meili synonyms apply`.' );
+			}
+
+			$live_dictionary = is_array( $live['dictionary'] ?? null ) ? $live['dictionary'] : array();
+			if ( Dictionary::same( $live_dictionary, $this->store->dictionary() ) ) {
+				\WP_CLI::success( 'Dictionary matches Search > Settings > Dictionary.' );
+			} else {
+				\WP_CLI::warning( 'Settings differ from Search > Settings > Dictionary. Run `wp lwtv meili dictionary apply`.' );
 			}
 		}
 	}
 
 	/**
-	 * Create an index if it is missing and apply its repo settings file.
+	 * Create an index if it is missing and apply its default settings.
 	 *
 	 * This is also what switches an index on for an environment: sync never
 	 * creates an index.
@@ -262,7 +279,7 @@ class WP_CLI_LWTV_Meili {
 	}
 
 	/**
-	 * Apply or show the Search Rules page's synonyms.
+	 * Apply or show the Search Synonyms page's synonyms.
 	 *
 	 * apply re-sends the saved list to every index that exists (for runbooks
 	 * and after a restore) and waits for each. show prints the saved list as
@@ -288,11 +305,52 @@ class WP_CLI_LWTV_Meili {
 	 * @param array $args Positional arguments.
 	 */
 	public function synonyms( $args ) {
+		$this->rules_command( (string) ( $args[0] ?? '' ), 'synonyms' );
+	}
+
+	/**
+	 * Apply or show the saved dictionary (Search > Settings > Dictionary).
+	 *
+	 * apply re-sends the saved dictionary to every index that exists and
+	 * waits for each. Meilisearch reprocesses each index when its dictionary
+	 * changes. show prints the saved list as JSON. Both cover every index,
+	 * so --type doesn't apply.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <action>
+	 * : apply or show.
+	 * ---
+	 * options:
+	 *   - apply
+	 *   - show
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp lwtv meili dictionary apply
+	 *     wp lwtv meili dictionary show
+	 *
+	 * @subcommand dictionary
+	 *
+	 * @param array $args Positional arguments.
+	 */
+	public function dictionary( $args ) {
+		$this->rules_command( (string) ( $args[0] ?? '' ), 'dictionary' );
+	}
+
+	/**
+	 * Show or apply one part of the Search Synonyms page.
+	 *
+	 * @param string $action apply or show.
+	 * @param string $key    synonyms or dictionary.
+	 * @return void
+	 */
+	private function rules_command( string $action, string $key ): void {
 		$this->boot();
 
-		$action = (string) ( $args[0] ?? '' );
 		if ( 'show' === $action ) {
-			\WP_CLI::log( (string) wp_json_encode( $this->store->get()['synonyms'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
+			\WP_CLI::log( (string) wp_json_encode( $this->store->get()[ $key ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
 			return;
 		}
 		if ( 'apply' !== $action ) {
@@ -300,13 +358,17 @@ class WP_CLI_LWTV_Meili {
 		}
 		$this->refuse_while_jobs( array_values( $this->indexes->all() ) );
 
-		\WP_CLI::log( sprintf( 'Applying %d synonym key(s) to every set-up index on %s.', count( $this->store->synonyms_map() ), $this->config->host() ) );
+		if ( 'dictionary' === $key ) {
+			\WP_CLI::log( sprintf( 'Applying %d dictionary term(s) to every set-up index on %s. Each index is reprocessed.', count( $this->store->dictionary() ), $this->config->host() ) );
+		} else {
+			\WP_CLI::log( sprintf( 'Applying %d synonym key(s) to every set-up index on %s.', count( $this->store->synonyms_map() ), $this->config->host() ) );
+		}
 
-		$applied  = $this->store->apply();
+		$applied  = $this->store->apply( array( $key ) );
 		$deadline = microtime( true ) + 30;
 		while ( $this->any_applying( $applied ) && microtime( true ) < $deadline ) {
 			usleep( 500000 );
-			$applied = $this->store->refresh();
+			$applied = $this->store->refresh( $key );
 		}
 
 		$failed = false;
@@ -317,10 +379,64 @@ class WP_CLI_LWTV_Meili {
 		}
 
 		if ( $failed ) {
-			\WP_CLI::error( 'At least one index did not take the synonyms.' );
+			\WP_CLI::error( sprintf( 'At least one index did not take the %s.', $key ) );
 		}
 
-		\WP_CLI::success( 'Synonyms applied.' );
+		\WP_CLI::success( 'dictionary' === $key ? 'Dictionary applied.' : 'Synonyms applied.' );
+	}
+
+	/**
+	 * Maintain the search analytics log.
+	 *
+	 * prune deletes rows older than 90 days (the daily cron does this too).
+	 * masks rebuilds the list of actors' other names that the log hides, then
+	 * always masks any old rows that match (even when the list is unchanged),
+	 * and prints only counts: how many names it holds and how many rows it
+	 * masked. The names themselves can be dead names and are never printed.
+	 * Neither talks to Meilisearch.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <action>
+	 * : prune or masks.
+	 * ---
+	 * options:
+	 *   - prune
+	 *   - masks
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp lwtv meili analytics prune
+	 *     wp lwtv meili analytics masks
+	 *
+	 * @subcommand analytics
+	 *
+	 * @param array $args Positional arguments.
+	 */
+	public function analytics( $args ) {
+		$action = (string) ( $args[0] ?? '' );
+
+		if ( 'prune' === $action ) {
+			\WP_CLI::success( sprintf( 'Pruned %d search log rows.', Search_Log_Store::prune( time() ) ) );
+			return;
+		}
+
+		if ( 'masks' === $action ) {
+			Search_Log_Masks::rebuild();
+			$names = Search_Log_Masks::names();
+			if ( null === $names ) {
+				\WP_CLI::error( 'The other-names list could not be built (is ACF active?).' );
+			}
+
+			// Always re-mask, even when the list didn't change: this is the
+			// recovery for a mask pass that failed. Counts only, never names.
+			$masked = Search_Log_Store::mask_existing( $names );
+			\WP_CLI::success( sprintf( 'The search log masks %1$d other name(s); %2$d old row(s) masked.', count( $names ), $masked ) );
+			return;
+		}
+
+		\WP_CLI::error( 'Say prune or masks.' );
 	}
 
 	/**
@@ -398,7 +514,7 @@ class WP_CLI_LWTV_Meili {
 
 		if ( $dry_run ) {
 			// Only the fields the index returns: an actor's other names stay out of the terminal.
-			$shown = null === $sample ? null : ( Index_Settings::displayed( $this->repo_settings( $index ), array( $sample ) )[0] ?? null );
+			$shown = null === $sample ? null : ( Index_Settings::displayed( $this->defaults( $index ), array( $sample ) )[0] ?? null );
 			\WP_CLI::log( (string) wp_json_encode( $shown, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
 			\WP_CLI::success( sprintf( 'Dry run: built %d document(s) in %.1fs. Nothing was sent.', $built, $elapsed ) );
 			return;
@@ -453,12 +569,13 @@ class WP_CLI_LWTV_Meili {
 			\WP_CLI::error( 'Meilisearch is not configured. Missing in wp-config.php: ' . implode( ', ', $this->config->missing() ) );
 		}
 
-		$this->client    = new Client( $this->config );
-		$this->indexes   = new Indexes( $this->client, $this->config );
-		$this->store     = new Search_Rules_Store( $this->indexes, $this->client );
-		$this->typo      = new Typo_Store();
-		$this->reindexer = new Reindexer( $this->client, $this->store, $this->typo );
-		$this->jobs      = new Index_Jobs( $this->indexes, $this->client, $this->reindexer );
+		$this->client         = new Client( $this->config );
+		$this->indexes        = new Indexes( $this->client, $this->config );
+		$this->index_settings = new Index_Settings_Store();
+		$this->store          = new Search_Rules_Store( $this->indexes, $this->client, $this->index_settings );
+		$this->typo           = new Typo_Store( $this->index_settings );
+		$this->reindexer      = new Reindexer( $this->client, $this->store, $this->typo, $this->index_settings );
+		$this->jobs           = new Index_Jobs( $this->indexes, $this->client, $this->reindexer );
 	}
 
 	/**
@@ -506,14 +623,49 @@ class WP_CLI_LWTV_Meili {
 	}
 
 	/**
-	 * An index's repo settings file.
+	 * An index's settings in effect (defaults plus saved overrides), and what is customised.
+	 *
+	 * @param Index $index Index.
+	 * @return array An Index_Settings_Store::state() result.
+	 */
+	private function index_state( Index $index ): array {
+		try {
+			return $this->index_settings->state( $index );
+		} catch ( \InvalidArgumentException $e ) {
+			\WP_CLI::error( $e->getMessage() );
+		}
+
+		return array();
+	}
+
+	/**
+	 * Print which settings an admin has customised, and warn about stale or unused ones.
+	 *
+	 * @param array $state An Index_Settings_Store::state() result.
+	 * @return void
+	 */
+	private function report_customised( array $state ): void {
+		$label = static fn( string $key ): string => Index_Overrides::LABELS[ $key ] ?? $key;
+
+		\WP_CLI::log( 'Customised: ' . ( empty( $state['customised'] ) ? 'none' : implode( ', ', array_map( $label, $state['customised'] ) ) ) );
+
+		foreach ( $state['stale'] as $key ) {
+			\WP_CLI::warning( sprintf( '%s: the default changed since this was customised. Review it in Search → Settings → Ranking & fields.', $label( $key ) ) );
+		}
+		foreach ( $state['invalid'] as $key ) {
+			\WP_CLI::warning( sprintf( '%s: the saved value isn\'t in use. Review it in Search → Settings → Ranking & fields.', $label( $key ) ) );
+		}
+	}
+
+	/**
+	 * An index's built-in default settings.
 	 *
 	 * @param Index $index Index.
 	 * @return array
 	 */
-	private function repo_settings( Index $index ): array {
+	private function defaults( Index $index ): array {
 		try {
-			return Index_Settings::load( (string) file_get_contents( $index->settings_path() ) );
+			return Index_Defaults::for( $index->type() );
 		} catch ( \InvalidArgumentException $e ) {
 			\WP_CLI::error( $e->getMessage() );
 		}
@@ -523,7 +675,7 @@ class WP_CLI_LWTV_Meili {
 
 	/**
 	 * Optionally delete the index, create it if missing, and apply settings:
-	 * the repo file plus the Search Rules page's synonyms, so this never
+	 * the defaults plus the Search Synonyms page's synonyms, so this never
 	 * wipes them.
 	 *
 	 * @param Index $index Index.

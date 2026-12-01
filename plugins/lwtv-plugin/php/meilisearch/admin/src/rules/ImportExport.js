@@ -1,5 +1,5 @@
 /**
- * Export the saved list as JSON, and import one through the same save.
+ * Export the saved synonyms as JSON, and import a file through the same save.
  */
 import { Button, Modal, Notice } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
@@ -7,17 +7,16 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { parseImport } from './rules';
 
-export default function ImportExport( { saved, busy, onImport } ) {
+export default function ImportExport( { exportFile, busy, onImport } ) {
 	const input = useRef();
 	const [ pending, setPending ] = useState( null );
 	const [ problem, setProblem ] = useState( '' );
 
 	const exportList = () => {
 		const date = new Date().toISOString().slice( 0, 10 );
-		const blob = new Blob(
-			[ JSON.stringify( { version: 1, synonyms: saved }, null, '\t' ) ],
-			{ type: 'application/json' }
-		);
+		const blob = new Blob( [ JSON.stringify( exportFile, null, '\t' ) ], {
+			type: 'application/json',
+		} );
 		const url = URL.createObjectURL( blob );
 		const a = document.createElement( 'a' );
 		a.href = url;
@@ -36,8 +35,8 @@ export default function ImportExport( { saved, busy, onImport } ) {
 			return;
 		}
 		file.text().then( ( text ) => {
-			const synonyms = parseImport( text );
-			if ( ! synonyms ) {
+			const parsed = parseImport( text );
+			if ( ! parsed ) {
 				setProblem(
 					__(
 						"That file isn't a search rules export, so nothing was imported.",
@@ -46,13 +45,13 @@ export default function ImportExport( { saved, busy, onImport } ) {
 				);
 				return;
 			}
-			setPending( synonyms );
+			setPending( parsed );
 		} );
 	};
 
 	return (
 		<div className="lwtv-rules__import-export">
-			<h3>{ __( 'Export and import', 'lwtv-underscores' ) }</h3>
+			<h2>{ __( 'Export and import', 'lwtv-underscores' ) }</h2>
 			<div className="lwtv-rules__file">
 				<Button variant="secondary" onClick={ exportList }>
 					{ __( 'Export', 'lwtv-underscores' ) }
@@ -78,7 +77,7 @@ export default function ImportExport( { saved, busy, onImport } ) {
 			</div>
 			<p className="lwtv-rules__hint">
 				{ __(
-					'Export downloads the saved list as JSON. Import replaces the list with a file’s, after you confirm.',
+					'Export downloads the saved synonyms as JSON. Import replaces them with a file’s, after you confirm.',
 					'lwtv-underscores'
 				) }
 			</p>
@@ -104,20 +103,20 @@ export default function ImportExport( { saved, busy, onImport } ) {
 								_n(
 									'%d group',
 									'%d groups',
-									pending.two_way.length,
+									pending.synonyms.two_way.length,
 									'lwtv-underscores'
 								),
-								pending.two_way.length
+								pending.synonyms.two_way.length
 							),
 							sprintf(
 								/* translators: %d: number of one-way entries. */
 								_n(
 									'%d one-way',
 									'%d one-way',
-									pending.one_way.length,
+									pending.synonyms.one_way.length,
 									'lwtv-underscores'
 								),
-								pending.one_way.length
+								pending.synonyms.one_way.length
 							)
 						) }
 					</p>
@@ -131,9 +130,9 @@ export default function ImportExport( { saved, busy, onImport } ) {
 						<Button
 							variant="primary"
 							onClick={ () => {
-								const synonyms = pending;
+								const parsed = pending;
 								setPending( null );
-								onImport( synonyms );
+								onImport( parsed );
 							} }
 						>
 							{ __( 'Replace and save', 'lwtv-underscores' ) }
