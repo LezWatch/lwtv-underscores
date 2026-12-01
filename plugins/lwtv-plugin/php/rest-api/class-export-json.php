@@ -447,7 +447,7 @@ class Export_JSON {
 
 		if ( is_numeric( $item ) ) {
 			// If it's numeric, we shall assume it's the post ID.
-			$page = get_post( $item );
+			$page = get_post( (int) $item );
 		} else {
 			// Let's get the ID by the title
 			$page = get_page_by_path( $item, OBJECT, CPT_Shows::SLUG );
@@ -551,7 +551,7 @@ class Export_JSON {
 
 		if ( is_numeric( $item ) ) {
 			// If it's numeric, we shall assume it's the post ID.
-			$page = get_post( $item );
+			$page = get_post( (int) $item );
 		} else {
 			// Let's get the ID by the title
 			$page = get_page_by_path( $item, OBJECT, CPT_Characters::SLUG );
@@ -667,7 +667,7 @@ class Export_JSON {
 
 		if ( is_numeric( $item ) ) {
 			// If it's numeric, we shall assume it's the post ID.
-			$page = get_post( $item );
+			$page = get_post( (int) $item );
 		} else {
 			// Let's get the ID by the title
 			$page = get_page_by_path( $item, OBJECT, CPT_Actors::SLUG );

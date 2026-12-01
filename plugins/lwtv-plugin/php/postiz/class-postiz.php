@@ -131,7 +131,7 @@ class Postiz {
 	 *
 	 * @param string $content The content to post
 	 * @param array  $options Optional. Additional options like images, schedule time, etc.
-	 * @return array|WP_Error Response array or WP_Error on failure
+	 * @return array|\WP_Error Response array or WP_Error on failure
 	 */
 	public function create_post( $content, $options = array() ) {
 		if ( ! $this->is_enabled() ) {
@@ -147,7 +147,7 @@ class Postiz {
 			'type'      => $post_type ? $post_type : 'draft',
 			'date'      => current_time( 'c' ), // ISO 8601 format
 			'image'     => array(),
-			'settings'  => array(),
+			'link'      => '',
 			'group'     => wp_generate_uuid4(), // Generate unique group ID
 			'tags'      => array(),
 			'shortLink' => false,
@@ -180,7 +180,7 @@ class Postiz {
 	 * @param string $endpoint The API endpoint (e.g., '/posts')
 	 * @param array  $data     The data to send
 	 * @param string $method   HTTP method (POST, GET, etc.)
-	 * @return array|WP_Error Response array or WP_Error on failure
+	 * @return array|\WP_Error Response array or WP_Error on failure
 	 */
 	private function make_api_request( $endpoint, $data = array(), $method = 'POST' ) {
 		$url = trailingslashit( $this->api_url ) . ltrim( $endpoint, '/' );
@@ -245,31 +245,219 @@ class Postiz {
 	}
 
 	/**
-	 * Get the images for a post
+	 * Get the images for a post, uploaded to Postiz.
+	 *
+	 * Postiz only attaches media it stores itself, so the featured image is
+	 * uploaded once here and the returned {id, path} reused on every channel.
+	 * Returns an empty array (text-only post) if there is no featured image or
+	 * the upload fails; the failure is logged.
 	 *
 	 * @param int $post_id The post ID
-	 * @return array The images
+	 * @return array The images, as Build\Channel_Posts::media() objects
 	 */
 	public function get_images( $post_id ) {
-		$images = array();
-		if ( has_post_thumbnail( $post_id ) ) {
-			$image_id  = get_post_thumbnail_id( $post_id );
-			$image_url = wp_get_attachment_url( $image_id );
+		$attachment_id = (int) get_post_thumbnail_id( $post_id );
+		if ( ! $attachment_id ) {
+			lwtv_plugin()->debug_log( 'postiz', 'No featured image for post #' . $post_id . '; posting text only.' );
+			return array();
+		}
 
-			if ( $image_url ) {
-				$images[] = array(
-					'id'   => (string) $image_id,
-					'path' => $image_url,
-				);
+		$file = $this->get_upload_file( $attachment_id );
+		if ( is_wp_error( $file ) ) {
+			lwtv_plugin()->error_log( 'postiz', 'Featured image for post #' . $post_id . ' not usable: ' . $file->get_error_message() );
+			return array();
+		}
+
+		$media = $this->upload_media( $file['path'], $file['name'] );
+		if ( $file['temp'] ) {
+			wp_delete_file( $file['path'] );
+		}
+
+		if ( is_wp_error( $media ) ) {
+			lwtv_plugin()->error_log( 'postiz', 'Image upload for post #' . $post_id . ' failed; posting text only. ' . $media->get_error_message() );
+			return array();
+		}
+
+		return array(
+			Build\Channel_Posts::media( $media['id'], $media['path'], $this->get_alt_text( $attachment_id, $post_id ) ),
+		);
+	}
+
+	/**
+	 * Alt text for the featured image.
+	 *
+	 * @param int $attachment_id The featured image attachment ID.
+	 * @param int $post_id       The character/show/post it belongs to.
+	 * @return string Alt text (Build\Channel_Posts::media() trims and caps it).
+	 */
+	private function get_alt_text( $attachment_id, $post_id ) {
+		$alt = (string) get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
+		if ( '' !== trim( $alt ) ) {
+			return $alt;
+		}
+
+		$title = get_the_title( $post_id );
+		if ( 'post_type_characters' !== get_post_type( $post_id ) ) {
+			return $title;
+		}
+
+		// "Character from Show", using the character's first listed show.
+		$shows   = get_field( 'lezchars_show_group', $post_id );
+		$show_id = is_array( $shows ) && ! empty( $shows[0]['show'] ) ? (int) $shows[0]['show'] : 0;
+
+		/* translators: 1: character name, 2: show name. */
+		return $show_id ? sprintf( __( '%1$s from %2$s', 'lwtv-underscores' ), $title, get_the_title( $show_id ) ) : $title;
+	}
+
+	/**
+	 * The local file to upload for an attachment: the `large` size, as JPEG.
+	 *
+	 * The original upload can be huge (Bluesky caps images near 1MB) and about
+	 * 15% of featured images are PNG/WebP/GIF/AVIF, so non-JPEGs are re-encoded
+	 * to a temporary JPEG that the caller deletes.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return array{path: string, name: string, temp: bool}|\WP_Error
+	 */
+	private function get_upload_file( $attachment_id ) {
+		$path  = (string) get_attached_file( $attachment_id );
+		$large = image_get_intermediate_size( $attachment_id, 'large' );
+
+		if ( is_array( $large ) && ! empty( $large['path'] ) ) {
+			$candidate = trailingslashit( wp_get_upload_dir()['basedir'] ) . $large['path'];
+			if ( file_exists( $candidate ) ) {
+				$path = $candidate;
 			}
-		} else {
-			$images[] = array(
-				'id'   => 'default',
-				'path' => get_site_icon_url(),
+		}
+
+		if ( '' === $path || ! file_exists( $path ) ) {
+			return new \WP_Error( 'postiz_no_image_file', 'No file on disk for attachment #' . $attachment_id );
+		}
+
+		$name = pathinfo( $path, PATHINFO_FILENAME ) . '.jpg';
+		$mime = wp_check_filetype( $path )['type'];
+
+		if ( 'image/jpeg' === $mime ) {
+			return array(
+				'path' => $path,
+				'name' => $name,
+				'temp' => false,
 			);
 		}
 
-		return $images;
+		$editor = wp_get_image_editor( $path );
+		if ( is_wp_error( $editor ) ) {
+			return $editor;
+		}
+
+		// wp_tempnam() is admin-only and this runs from cron.
+		if ( ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		$temp  = wp_tempnam( $name );
+		$saved = $editor->save( $temp . '.jpg', 'image/jpeg' );
+		wp_delete_file( $temp );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+
+		return array(
+			'path' => $saved['path'],
+			'name' => $name,
+			'temp' => true,
+		);
+	}
+
+	/**
+	 * Upload a local file to Postiz (POST /upload, multipart field `file`).
+	 *
+	 * @param string $path Local file path.
+	 * @param string $name File name to send.
+	 * @return array{id: string, path: string}|\WP_Error
+	 */
+	private function upload_media( $path, $name ) {
+		$contents = file_get_contents( $path );
+		if ( false === $contents ) {
+			return new \WP_Error( 'postiz_upload_read', 'Could not read ' . $path );
+		}
+
+		$boundary = wp_generate_password( 24, false );
+		$body     = '--' . $boundary . "\r\n"
+			. 'Content-Disposition: form-data; name="file"; filename="' . sanitize_file_name( $name ) . "\"\r\n"
+			. "Content-Type: image/jpeg\r\n\r\n"
+			. $contents . "\r\n"
+			. '--' . $boundary . "--\r\n";
+
+		$url      = trailingslashit( $this->api_url ) . 'upload';
+		$response = wp_remote_post(
+			$url,
+			array(
+				'headers' => array(
+					'Authorization' => $this->api_key,
+					'Content-Type'  => 'multipart/form-data; boundary=' . $boundary,
+				),
+				'body'    => $body,
+				'timeout' => 60,
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		$code    = wp_remote_retrieve_response_code( $response );
+		$raw     = wp_remote_retrieve_body( $response );
+		$decoded = json_decode( $raw, true );
+
+		lwtv_plugin()->debug_log( 'postiz', 'Upload response ' . $code . ': ' . $raw );
+
+		if ( $code < 200 || $code >= 300 ) {
+			$messages = $this->extract_error_messages( $decoded );
+			return new \WP_Error( 'postiz_upload_error', $this->format_api_error_message( $code, $messages ? $messages : $raw ) );
+		}
+
+		if ( ! is_array( $decoded ) || empty( $decoded['id'] ) || empty( $decoded['path'] ) ) {
+			return new \WP_Error( 'postiz_upload_bad_response', 'Postiz upload returned no id/path: ' . $raw );
+		}
+
+		return array(
+			'id'   => (string) $decoded['id'],
+			'path' => (string) $decoded['path'],
+		);
+	}
+
+	/**
+	 * Provider for each Postiz channel, from GET /integrations, cached a day.
+	 *
+	 * On failure returns an empty map (not cached), and channels go out with
+	 * the empty settings they always had.
+	 *
+	 * @return array<string, string> Integration id => identifier (bluesky, facebook, ...).
+	 */
+	private function get_integration_types() {
+		$cached = get_transient( 'lwtv_postiz_integration_types' );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+
+		$response = $this->make_api_request( '/integrations', array(), 'GET' );
+		if ( is_wp_error( $response ) || ! is_array( $response['data'] ) ) {
+			$why = is_wp_error( $response ) ? $response->get_error_message() : 'unexpected response';
+			lwtv_plugin()->error_log( 'postiz', 'Could not list Postiz integrations: ' . $why );
+			return array();
+		}
+
+		$types = array();
+		foreach ( $response['data'] as $integration ) {
+			if ( ! empty( $integration['id'] ) && ! empty( $integration['identifier'] ) ) {
+				$types[ (string) $integration['id'] ] = (string) $integration['identifier'];
+			}
+		}
+
+		set_transient( 'lwtv_postiz_integration_types', $types, DAY_IN_SECONDS );
+
+		return $types;
 	}
 
 	/**
@@ -360,7 +548,7 @@ class Postiz {
 	 *
 	 * @param string $content The content to post
 	 * @param array  $options The options for the post
-	 * @return array The posts array
+	 * @return array|\WP_Error The posts array
 	 */
 	public function build_posts( $content, $options ) {
 
@@ -380,35 +568,33 @@ class Postiz {
 			);
 		}
 
-		if ( empty( $options['group'] ) || empty( $options['image'] ) || empty( $options['tags'] ) ) {
+		// Images are optional: with no featured image (or a failed upload) the post goes out text-only.
+		if ( empty( $options['group'] ) || empty( $options['tags'] ) ) {
 			return new \WP_Error(
 				'postiz_no_required_fields',
-				'No required fields provided. Please provide a group, images, and tags for the post. Group: ' . $options['group'] . ' Images: ' . wp_json_encode( $options['image'] ) . ' Tags: ' . wp_json_encode( $options['tags'] ),
+				'No required fields provided. Please provide a group and tags for the post. Group: ' . $options['group'] . ' Tags: ' . wp_json_encode( $options['tags'] ),
 				array( 'status' => 500 )
 			);
 		}
 
-		$posts = array();
-		foreach ( $this->channel_ids as $channel_id ) {
-			lwtv_plugin()->debug_log( 'postiz', 'Building post for channel: ' . $channel_id );
-			$post_data = array(
-				'integration' => array(
-					'id' => $channel_id,
-				),
-				'value'       => array(
-					array(
-						'content' => $content,
-						'image'   => $options['image'],
-					),
-				),
-				'group'       => $options['group'],
-				'settings'    => $options['settings'],
-			);
+		$built = Build\Channel_Posts::build(
+			array_map( 'strval', $this->channel_ids ),
+			$this->get_integration_types(),
+			$content,
+			(array) $options['image'],
+			(string) $options['group'],
+			(string) $options['link']
+		);
 
-			$posts[] = $post_data;
+		foreach ( $built['skipped'] as $channel_id => $reason ) {
+			lwtv_plugin()->error_log( 'postiz', 'Skipping channel ' . $channel_id . ': ' . $reason );
 		}
 
-		return $posts;
+		if ( empty( $built['posts'] ) ) {
+			return new \WP_Error( 'postiz_no_postable_channels', 'No channel can take this post.', array( 'status' => 500 ) );
+		}
+
+		return $built['posts'];
 	}
 
 	/**
