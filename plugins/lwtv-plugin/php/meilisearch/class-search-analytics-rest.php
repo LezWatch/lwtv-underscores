@@ -18,12 +18,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\_Components\Meilisearch;
 use LWTV\Meilisearch\Build\Search_Log_Range;
 use LWTV\Meilisearch\Build\Search_Log_Report;
 
 class Search_Analytics_Rest {
 
-	const APISPACE   = 'lwtv/v1';
 	const ROUTE      = '/meili-analytics';
 	const CAPABILITY = 'manage_options';
 
@@ -45,7 +45,7 @@ class Search_Analytics_Rest {
 		$allowed = array( $this, 'allowed' );
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE,
 			array(
 				array(

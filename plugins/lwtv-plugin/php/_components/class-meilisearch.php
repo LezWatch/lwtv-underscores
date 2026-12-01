@@ -26,6 +26,11 @@ use LWTV\Meilisearch\Search_Page;
 class Meilisearch implements Component, Templater {
 
 	/**
+	 * API Version
+	 */
+	public const API_VERSION = 'lwtv/v1';
+
+	/**
 	 * Search modal glue, built on first use.
 	 *
 	 * @var Search_Modal|null

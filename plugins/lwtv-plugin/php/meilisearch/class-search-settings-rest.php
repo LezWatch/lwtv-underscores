@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\_Components\Meilisearch;
 use LWTV\Meilisearch\Build\Dictionary;
 use LWTV\Meilisearch\Build\Index_Job;
 use LWTV\Meilisearch\Build\Index_State;
@@ -32,7 +33,6 @@ use LWTV\Meilisearch\Build\Task_Rows;
 
 class Search_Settings_Rest {
 
-	const APISPACE   = 'lwtv/v1';
 	const ROUTE      = '/meili-settings';
 	const CAPABILITY = 'manage_options';
 
@@ -84,7 +84,7 @@ class Search_Settings_Rest {
 		$allowed = array( $this, 'allowed' );
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE,
 			array(
 				array(
@@ -101,7 +101,7 @@ class Search_Settings_Rest {
 		);
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE . '/status',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -111,7 +111,7 @@ class Search_Settings_Rest {
 		);
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE . '/tasks',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -121,7 +121,7 @@ class Search_Settings_Rest {
 		);
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE . '/jobs',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -141,7 +141,7 @@ class Search_Settings_Rest {
 		);
 
 		register_rest_route(
-			self::APISPACE,
+			Meilisearch::API_VERSION,
 			self::ROUTE . '/jobs/(?P<type>[a-z]+)',
 			array(
 				'methods'             => \WP_REST_Server::DELETABLE,

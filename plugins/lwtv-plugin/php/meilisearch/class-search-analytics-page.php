@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\_Components\Meilisearch;
 use LWTV\Meilisearch\Build\Search_Log_Csv;
 use LWTV\Meilisearch\Build\Search_Log_Range;
 
@@ -72,7 +73,7 @@ class Search_Analytics_Page {
 		$loaded = Admin_App::enqueue(
 			'lwtvMeiliAnalytics',
 			array(
-				'restPath'   => Search_Analytics_Rest::APISPACE . Search_Analytics_Rest::ROUTE,
+				'restPath'   => Meilisearch::API_VERSION . Search_Analytics_Rest::ROUTE,
 				// The JS appends &range=. Not wp_nonce_url(): its &amp; would reach the browser as-is in JSON.
 				'csvUrl'     => add_query_arg(
 					array(

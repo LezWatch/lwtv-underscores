@@ -27,13 +27,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use LWTV\Meilisearch\Build\Compare_Search;
+use LWTV\_Components\Meilisearch;
 
 class Compare_Page {
 
 	const SLUG       = 'lwtv_meili_compare';
 	const CAPABILITY = 'manage_options';
 	const LIMIT      = Compare_Search::LIMIT;
-	const NAMESPACE  = 'lwtv/v1';
 
 	private Config $config;
 	private Indexes $indexes;
@@ -94,7 +94,7 @@ class Compare_Page {
 		foreach ( Compare_Search::columns( $this->searchwp_active() ) as $column ) {
 			$columns[ $column ] = array(
 				'label' => $labels[ $column ],
-				'route' => 'meilisearch' === $column ? '' : '/' . self::NAMESPACE . '/meili-compare/' . $column,
+				'route' => 'meilisearch' === $column ? '' : '/' . Meilisearch::API_VERSION . '/meili-compare/' . $column,
 			);
 		}
 
@@ -259,10 +259,10 @@ class Compare_Page {
 			),
 		);
 
-		register_rest_route( self::NAMESPACE, '/meili-compare/wordpress', array_merge( $route, array( 'callback' => array( $this, 'wordpress_results' ) ) ) );
+		register_rest_route( Meilisearch::API_VERSION, '/meili-compare/wordpress', array_merge( $route, array( 'callback' => array( $this, 'wordpress_results' ) ) ) );
 
 		// SearchWP: delete with the plugin (docs/runbooks/retiring-searchwp.md).
-		register_rest_route( self::NAMESPACE, '/meili-compare/searchwp', array_merge( $route, array( 'callback' => array( $this, 'searchwp_results' ) ) ) );
+		register_rest_route( Meilisearch::API_VERSION, '/meili-compare/searchwp', array_merge( $route, array( 'callback' => array( $this, 'searchwp_results' ) ) ) );
 	}
 
 	/**
