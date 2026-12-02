@@ -136,7 +136,7 @@ test( 'only an exact trusted key passes; everything else is checked', () => {
 		'check'
 	);
 	assert.equal(
-		classify( [ 'Bearer eyJhbGciOiJIUzI1NiJ9.e30.sig' ], trusted ),
+		classify( [ 'Bearer fake.tenant.token' ], trusted ),
 		'check',
 		'tenant token'
 	);

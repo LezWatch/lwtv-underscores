@@ -133,7 +133,7 @@ test( 'the public key can do nothing but search', async () => {
 test( 'a tenant token is checked like the public key', async () => {
 	assert.deepEqual(
 		await send( 'POST', '/multi-search', {
-			key: 'eyJhbGciOiJIUzI1NiJ9.e30.sig',
+			key: 'fake.tenant.token',
 			body: probe,
 		} ),
 		{ status: 400, reached: false }
