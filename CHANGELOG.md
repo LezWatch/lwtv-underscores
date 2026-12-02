@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.2] - 2026-12-02
+
+### Added
+
+- An nginx guard for the search server (`docs/servers/meilisearch-search-guard.conf` and its njs script). It lets a search through only when every parameter is one the site sends, so the public search key can't be used to list or rebuild actors' other names. It's applied on the search server, not by deploying the theme.
+
+### Fixed
+
+- Saving a show, character or actor without ACF (quick edit, bulk edit, REST, WP-CLI) now updates its search document.
+- A save that lands while that post's search sync is running is no longer dropped.
+- Show results on the search page count characters who share a name, matching the search modal.
+- Search Analytics still finishes a visitor's in-progress search once a minute's log cap is full.
+- The Search Analytics CSV export streams in chunks, so a large 90-day range no longer runs out of memory.
+- Reindex jobs check their search-server tasks in batches, so a large job can't outgrow a URL.
+
+### Security
+
+- Misspelled searches for an actor's other name are now stored as "(hidden name)" too, following the actors index's typo settings.
+- The search results page no longer shows a hidden actor or a password-protected post while the index catches up.
+- On staging and production, Search → Settings refuses a connection URL on a local host, so the indexing key can't be sent to the server's own ports. Saved https URLs keep working.
+- Search → Compare never sends a search key that matches the indexing key, and search result thumbnails and Compare links accept only http and https URLs.
+
 ## [8.1.1] - 2026-12-01
 
 ### Fixed
