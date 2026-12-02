@@ -51,10 +51,11 @@ class Search_Settings {
 	/**
 	 * The stored option, with any bad or missing field replaced by its default.
 	 *
-	 * @param mixed $stored Raw option value.
+	 * @param mixed $stored      Raw option value.
+	 * @param bool  $allow_local Whether a saved local-host URL is kept (Connection::allows_local()).
 	 * @return array{version: int, switch: string, timeout_ms: int, url: string, prefix: string}
 	 */
-	public static function read( mixed $stored ): array {
+	public static function read( mixed $stored, bool $allow_local = true ): array {
 		$out    = self::defaults();
 		$stored = is_array( $stored ) ? $stored : array();
 
@@ -65,7 +66,7 @@ class Search_Settings {
 			$out['timeout_ms'] = $stored['timeout_ms'];
 		}
 
-		$url = Connection::normalize_url( $stored['url'] ?? null );
+		$url = Connection::normalize_url( $stored['url'] ?? null, $allow_local );
 		if ( is_string( $url ) ) {
 			$out['url'] = $url;
 		}

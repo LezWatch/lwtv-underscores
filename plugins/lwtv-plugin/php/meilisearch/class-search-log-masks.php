@@ -18,7 +18,9 @@ namespace LWTV\Meilisearch;
 
 use LWTV\CPTs\Actors;
 use LWTV\Meilisearch\Build\Actor_Document;
+use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Search_Log_Mask;
+use LWTV\Meilisearch\Build\Typo_Tolerance;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -60,6 +62,20 @@ class Search_Log_Masks {
 		}
 
 		return is_array( $names ) ? array_values( array_filter( $names, 'is_string' ) ) : null;
+	}
+
+	/**
+	 * The typo word lengths the actors index matches other names with, so a
+	 * misspelt other name is masked whenever Meilisearch would still find
+	 * the actor. Read from the saved Typo tab block, else its defaults.
+	 *
+	 * @return array{0: int, 1: int} One-typo and two-typo lengths; 0, 0 for none.
+	 */
+	public static function typo_sizes(): array {
+		$stored = ( new Typo_Store( new Index_Settings_Store() ) )->stored( 'actors' );
+		$typo   = Typo_Tolerance::effective( 'actors', $stored, Index_Defaults::ACTORS['searchableAttributes'] );
+
+		return Search_Log_Mask::typo_sizes( $typo['values'] );
 	}
 
 	/**

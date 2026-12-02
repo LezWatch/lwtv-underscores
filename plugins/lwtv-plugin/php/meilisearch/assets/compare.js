@@ -31,6 +31,23 @@
 	let timer = null;
 	let latest = 0;
 
+	/**
+	 * An http(s) URL, or '#' for anything else (javascript:, data:, junk).
+	 *
+	 * @param {string|undefined} url URL from a result.
+	 * @return {string} Safe href.
+	 */
+	const safeHref = ( url ) => {
+		try {
+			const parsed = new URL( String( url ?? '' ), window.location.href );
+			return 'http:' === parsed.protocol || 'https:' === parsed.protocol
+				? parsed.href
+				: '#';
+		} catch {
+			return '#';
+		}
+	};
+
 	// Attributes to highlight, per index type.
 	const highlight = {
 		characters: [ 'name', 'shows', 'actors' ],
@@ -103,7 +120,7 @@
 			const shown = hit._formatted || hit;
 			const li = document.createElement( 'li' );
 			const link = document.createElement( 'a' );
-			link.href = hit.url;
+			link.href = safeHref( hit.url );
 			link.target = '_blank';
 			link.rel = 'noopener';
 			appendHighlighted( link, shown.name || shown.title || '' );
@@ -196,6 +213,9 @@
 	}
 
 	async function searchMeili( column, q, type, run ) {
+		if ( ! cfg.searchKey ) {
+			throw new Error( cfg.labels.noKey );
+		}
 		const started = performance.now();
 		const response = await fetch(
 			cfg.url +

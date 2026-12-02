@@ -26,12 +26,13 @@ class Search_Log_Csv {
 	/**
 	 * Build CSV rows.
 	 *
-	 * @param array         $rows DB rows (created_at in UTC).
-	 * @param \DateTimeZone $tz   Site timezone.
-	 * @return array Header row, then one list per DB row.
+	 * @param array         $rows   DB rows (created_at in UTC).
+	 * @param \DateTimeZone $tz     Site timezone.
+	 * @param bool          $header Whether to start with the header row (false for a later chunk).
+	 * @return array The header row if asked for, then one list per DB row.
 	 */
-	public static function rows( array $rows, \DateTimeZone $tz ): array {
-		$out = array( self::HEADER );
+	public static function rows( array $rows, \DateTimeZone $tz, bool $header = true ): array {
+		$out = $header ? array( self::HEADER ) : array();
 		$utc = new \DateTimeZone( 'UTC' );
 
 		foreach ( $rows as $row ) {

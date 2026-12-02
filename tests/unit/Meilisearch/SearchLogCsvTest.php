@@ -31,6 +31,14 @@ class SearchLogCsvTest extends TestCase {
 		$this->assertSame( array( '2026-11-30 00:30:00', 'supergirl', 'shows', 12, 88, 'yes' ), $out[1] );
 	}
 
+	public function test_later_chunks_have_no_header(): void {
+		$out = Search_Log_Csv::rows( array( $this->row( 'supergirl' ) ), new \DateTimeZone( 'UTC' ), false );
+
+		$this->assertCount( 1, $out );
+		$this->assertSame( 'supergirl', $out[0][1] );
+		$this->assertSame( array(), Search_Log_Csv::rows( array(), new \DateTimeZone( 'UTC' ), false ) );
+	}
+
 	public function test_fallback_no(): void {
 		$row             = $this->row( 'x' );
 		$row['fallback'] = '0';

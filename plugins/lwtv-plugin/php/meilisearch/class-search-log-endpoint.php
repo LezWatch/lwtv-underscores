@@ -165,25 +165,27 @@ class Search_Log_Endpoint {
 			return;
 		}
 
-		$stored = Search_Log_Mask::masked( $entry['term'], $names, 'remove_accents' )
+		list( $one, $two ) = Search_Log_Masks::typo_sizes();
+
+		$stored = Search_Log_Mask::masked( $entry['term'], $names, 'remove_accents', $one, $two )
 			? Search_Log_Mask::PLACEHOLDER
 			: $entry['term'];
 
-		// 5. Cap per UTC minute, counted from the table itself. Each request
-		// counts before it writes, so concurrent requests can each see room:
-		// the overshoot is at most the number of requests in flight at once.
-		// Dedupe updates add no row and so don't count.
-		$now = time();
-		if ( ! Search_Log_Cap::allow( Search_Log_Store::count_since( gmdate( 'Y-m-d H:i:00', $now ) ) ) ) {
-			return;
-		}
-
-		// 6. Dedupe against this token's last row. The stored previous term
+		// 5. Dedupe against this token's last row. The stored previous term
 		// is already masked, so a placeholder row never merges; a real row
 		// that grows into a masked term is overwritten with the placeholder.
+		$now       = time();
 		$token_key = self::TOKEN_TRANSIENT . $entry['token'];
 		$prev      = get_transient( $token_key );
 		$update_id = Search_Log_Dedupe::decide( is_array( $prev ) ? $prev : null, $entry['term'], $now );
+
+		// 6. Cap new rows per UTC minute, counted from the table itself. A
+		// dedupe update adds no row, so it skips the cap (and its COUNT).
+		// Each insert counts before it writes, so concurrent requests can each
+		// see room: the overshoot is at most the requests in flight at once.
+		if ( null === $update_id && ! Search_Log_Cap::allow( Search_Log_Store::count_since( gmdate( 'Y-m-d H:i:00', $now ) ) ) ) {
+			return;
+		}
 
 		// 7. Write.
 		if ( null !== $update_id ) {

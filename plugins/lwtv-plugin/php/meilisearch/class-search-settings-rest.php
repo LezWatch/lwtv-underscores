@@ -225,13 +225,18 @@ class Search_Settings_Rest {
 			);
 		}
 
+		if ( $changed ) {
+			// The boot-time config predates this save: describe the new one.
+			$this->config = Config::load();
+		}
+
 		$shape = $this->shape( false );
 		if ( null !== $busy ) {
 			$shape['connection_busy'] = $busy;
 		}
 		if ( $changed ) {
 			// Check the server the new settings point at; an unreachable one is still saved.
-			$fresh  = Config::load();
+			$fresh  = $this->config;
 			$client = new Client( $fresh );
 			$health = $client->health();
 			$ok     = ! is_wp_error( $health ) && 'available' === ( $health['status'] ?? '' );
@@ -294,7 +299,7 @@ class Search_Settings_Rest {
 					);
 					break;
 				case 'url':
-					$out[ $field ] = __( 'The URL must start with https:// (http:// only for a local host), have a host, and have no spaces, user name, password, ? or # part.', 'lwtv-underscores' );
+					$out[ $field ] = __( 'The URL must start with https:// (http:// only for a local host, and local hosts only on a local or development site), have a host, and have no spaces, user name, password, ? or # part.', 'lwtv-underscores' );
 					break;
 				case 'prefix':
 					$out[ $field ] = __( 'The prefix can use only letters, digits, - and _, up to 40 characters.', 'lwtv-underscores' );

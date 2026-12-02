@@ -49,6 +49,17 @@ class SearchSettingsTest extends TestCase {
 		$this->assertSame( 'qa', $out['prefix'] );
 	}
 
+	public function test_read_drops_a_saved_local_url_where_not_allowed(): void {
+		$stored = array(
+			'url'    => 'http://127.0.0.1:7700',
+			'prefix' => 'qa',
+		);
+		$this->assertSame( 'http://127.0.0.1:7700', Search_Settings::read( $stored, true )['url'] );
+		$out = Search_Settings::read( $stored, false );
+		$this->assertSame( '', $out['url'], 'falls back to the default URL' );
+		$this->assertSame( 'qa', $out['prefix'] );
+	}
+
 	public function test_read_fills_defaults(): void {
 		$this->assertSame( self::DEFAULTS, Search_Settings::read( null ) );
 		$this->assertSame( self::DEFAULTS, Search_Settings::read( 'junk' ) );

@@ -124,7 +124,8 @@ class Compare_Page {
 			array(
 				'url'       => $this->config->url(),
 				'types'     => $this->types(),
-				'searchKey' => $this->config->search_key(),
+				// Never the indexing key: a search key equal to it stays server-side.
+				'searchKey' => $this->config->search_key_is_public() ? $this->config->search_key() : '',
 				'columns'   => $this->columns(),
 				'limit'     => self::LIMIT,
 				'labels'    => array(
@@ -137,6 +138,7 @@ class Compare_Page {
 					'ms'        => __( 'ms round trip', 'lwtv-underscores' ),
 					'server'    => __( 'ms on the server', 'lwtv-underscores' ),
 					'notSetUp'  => __( 'Index not set up on this environment.', 'lwtv-underscores' ),
+					'noKey'     => __( 'The search key is missing or the same as the indexing key, so the browser can\'t search. Set LWTV_MEILI_SEARCH_KEY to a search-only key.', 'lwtv-underscores' ),
 					'worthIt'   => __( 'Worth It:', 'lwtv-underscores' ),
 					'score'     => __( 'Score:', 'lwtv-underscores' ),
 					'queer'     => __( 'Queer', 'lwtv-underscores' ),

@@ -157,7 +157,9 @@ class Search_Page {
 		 */
 		$ids = array_values( array_filter( array_map( 'intval', (array) apply_filters( 'lwtv_meili_search_ids', $ids ) ) ) );
 
-		$posts = $this->posts( $ids );
+		// Rows drop posts the index would skip; the main query gets the same set.
+		$rows  = $this->rows( $parsed['type'], $this->posts( $ids ) );
+		$posts = array_column( $rows, 'post' );
 
 		$this->results = array(
 			'q'      => $q,
@@ -165,7 +167,7 @@ class Search_Page {
 			'counts' => $parsed['counts'],
 			'page'   => $parsed['page'],
 			'pages'  => $parsed['pages'],
-			'rows'   => $this->rows( $parsed['type'], $posts ),
+			'rows'   => $rows,
 		);
 
 		// The ?type= asked for, or all of them (the count summed), as the modal logs it.
@@ -224,7 +226,7 @@ class Search_Page {
 
 	/**
 	 * Published posts for the IDs, in the IDs' order. Missing ones (a stale
-	 * index) are skipped.
+	 * index) and password-protected ones are skipped.
 	 *
 	 * @param int[] $ids Post IDs.
 	 * @return \WP_Post[]
@@ -238,6 +240,7 @@ class Search_Page {
 			array(
 				'post_type'           => self::POST_TYPES,
 				'post_status'         => 'publish',
+				'has_password'        => false,
 				'post__in'            => $ids,
 				'orderby'             => 'post__in',
 				'posts_per_page'      => count( $ids ),
@@ -251,7 +254,8 @@ class Search_Page {
 
 	/**
 	 * Rows for the template: each post with its index document, built
-	 * fresh from WordPress, so the detail line matches the modal's.
+	 * fresh from WordPress, so the detail line matches the modal's. A post
+	 * with no document (the index would skip it) is left out.
 	 *
 	 * @param string     $type  Tab type.
 	 * @param \WP_Post[] $posts Posts, in order.
@@ -271,6 +275,11 @@ class Search_Page {
 
 		$rows = array();
 		foreach ( $posts as $post ) {
+			// documents() skips what must not be indexed (a hide_all actor, a
+			// password-protected post), so a stale hit for one isn't shown.
+			if ( null !== $index && ! isset( $documents[ $post->ID ] ) ) {
+				continue;
+			}
 			$rows[] = array(
 				'post'     => $post,
 				'type'     => $type,

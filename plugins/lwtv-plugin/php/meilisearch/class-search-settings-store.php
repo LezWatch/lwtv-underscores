@@ -48,7 +48,7 @@ class Search_Settings_Store {
 	 * @return array{version: int, switch: string, timeout_ms: int, url: string, prefix: string}
 	 */
 	public function get(): array {
-		return Search_Settings::read( get_option( self::OPTION ) );
+		return Search_Settings::read( get_option( self::OPTION ), Config::allows_local() );
 	}
 
 	/**
@@ -184,7 +184,7 @@ class Search_Settings_Store {
 	 * @return array{values: array<string, string>, errors: array<string, string>}
 	 */
 	private function check_connection( mixed $input ): array {
-		return Connection::validate( is_array( $input ) ? $input : array(), Config::defaults() );
+		return Connection::validate( is_array( $input ) ? $input : array(), Config::defaults(), Config::allows_local() );
 	}
 
 	/**
@@ -201,7 +201,7 @@ class Search_Settings_Store {
 			return false;
 		}
 
-		$settings           = Search_Settings::read( $stored );
+		$settings           = Search_Settings::read( $stored, Config::allows_local() );
 		$settings['switch'] = $mode;
 
 		return update_option( self::OPTION, $settings, true );

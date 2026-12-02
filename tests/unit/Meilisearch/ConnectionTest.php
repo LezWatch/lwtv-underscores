@@ -195,6 +195,21 @@ class ConnectionTest extends TestCase {
 		}
 	}
 
+	public function test_local_hosts_only_where_allowed(): void {
+		$this->assertTrue( Connection::allows_local( 'local' ) );
+		$this->assertTrue( Connection::allows_local( 'development' ) );
+		$this->assertFalse( Connection::allows_local( 'staging' ) );
+		$this->assertFalse( Connection::allows_local( 'production' ) );
+
+		foreach ( array( 'http://localhost:7700', 'https://127.0.0.1:7700', 'https://[::1]:7700', 'https://search.lwtv.local', 'https://meili.test', 'https://x.localhost' ) as $local ) {
+			$this->assertNull( Connection::normalize_url( $local, false ), $local );
+		}
+		$this->assertSame( 'https://search.lezwatchtv.com', Connection::normalize_url( 'https://search.lezwatchtv.com', false ) );
+
+		$out = Connection::validate( array( 'url' => 'http://127.0.0.1:7700' ), self::DEFAULTS, false );
+		$this->assertArrayHasKey( 'url', $out['errors'] );
+	}
+
 	public function test_plain_http_only_for_local_hosts(): void {
 		$this->assertNull( Connection::normalize_url( 'http://search.lezwatchtv.com' ) );
 		foreach ( array( 'http://localhost:7700', 'http://127.0.0.1:7700', 'http://search.lwtv.local', 'http://meili.test' ) as $ok ) {

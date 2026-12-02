@@ -68,8 +68,8 @@ class Sync {
 		add_action( 'acf/save_post', array( $this, 'before_acf_save' ), 5 );
 		// After the link table's own sync at 20, so tasks read fresh links.
 		add_action( 'acf/save_post', array( $this, 'on_acf_save' ), 30 );
-		// Posts and pages aren't ACF-driven. The task runs after DELAY, so it
-		// reads the terms and meta the block editor saves after this fires.
+		// Posts and pages aren't ACF-driven, and CPT saves can skip ACF. The task
+		// runs after DELAY, so it reads the terms and meta saved after this fires.
 		add_action( 'save_post', array( $this, 'on_save_post' ), 10, 2 );
 		add_action( 'transition_post_status', array( $this, 'on_transition' ), 10, 3 );
 		// Before the link table deletes the post's rows at 10.
@@ -126,8 +126,9 @@ class Sync {
 	}
 
 	/**
-	 * Any save of a post or page: the content index holds the body, so every
-	 * edit counts. Other post types route to nothing here.
+	 * Any save: a post or page refreshes the content index (it holds the
+	 * body), and a character, show or actor its own index, which catches
+	 * edits made without ACF (quick edit, REST, WP-CLI).
 	 *
 	 * @param int      $post_id Post ID.
 	 * @param \WP_Post $post    Post.
@@ -253,13 +254,55 @@ class Sync {
 	/**
 	 * Queue an index's task for a post (one pending task per post per index).
 	 *
+	 * Only a pending task counts as a duplicate. schedule_task()'s own check
+	 * (as_has_scheduled_action()) also counts the task running right now,
+	 * which may already have read the post, so a save landing mid-run would
+	 * be dropped and the index left stale until a reindex. The sync task
+	 * never saves a post, so it can't queue itself.
+	 *
 	 * @param string $type    Index type.
 	 * @param int    $post_id Post ID.
 	 * @return void
 	 */
 	private function queue( string $type, int $post_id ): void {
-		if ( $post_id > 0 && null !== $this->indexes->get( $type ) ) {
-			lwtv_plugin()->schedule_task( self::TASK_PREFIX . $type, $post_id, 0, self::DELAY );
+		if ( $post_id <= 0 || null === $this->indexes->get( $type ) ) {
+			return;
 		}
+
+		$task = self::TASK_PREFIX . $type;
+		if ( $this->pending( 'lwtv_' . $task . '_task', $post_id ) ) {
+			return;
+		}
+
+		lwtv_plugin()->schedule_task( $task, $post_id, 0, self::DELAY, 'lwtv', false );
+	}
+
+	/**
+	 * Whether a task for this post is waiting to run (not running).
+	 *
+	 * Without Action Scheduler, schedule_task() falls back to WP-Cron, which
+	 * refuses a duplicate itself, so this answers false.
+	 *
+	 * @param string $hook    Task hook.
+	 * @param int    $post_id Post ID.
+	 * @return bool
+	 */
+	private function pending( string $hook, int $post_id ): bool {
+		if ( ! function_exists( 'as_get_scheduled_actions' ) || ! class_exists( '\ActionScheduler_Store' ) ) {
+			return false;
+		}
+
+		$found = as_get_scheduled_actions(
+			array(
+				'hook'     => $hook,
+				'args'     => array( $post_id ),
+				'group'    => 'lwtv',
+				'status'   => \ActionScheduler_Store::STATUS_PENDING,
+				'per_page' => 1,
+			),
+			'ids'
+		);
+
+		return ! empty( $found );
 	}
 }

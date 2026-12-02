@@ -60,7 +60,10 @@ switch ( $lwtv_meili_type ) {
 		if ( ! empty( $lwtv_meili_doc['years'] ) ) {
 			$lwtv_meili_detail[] = \LWTV\Meilisearch\Build\Show_Title::display_years( (string) $lwtv_meili_doc['years'] );
 		}
-		$lwtv_meili_n = count( $lwtv_meili_list( $lwtv_meili_doc['characters'] ?? array() ) );
+		// character_count counts characters who share a name, as the modal does.
+		$lwtv_meili_n = isset( $lwtv_meili_doc['character_count'] ) && is_numeric( $lwtv_meili_doc['character_count'] )
+			? (int) $lwtv_meili_doc['character_count']
+			: count( $lwtv_meili_list( $lwtv_meili_doc['characters'] ?? array() ) );
 		/* translators: %s: number of characters. */
 		$lwtv_meili_detail[] = sprintf( _n( '%s character', '%s characters', $lwtv_meili_n, 'lwtv-underscores' ), number_format_i18n( $lwtv_meili_n ) );
 		break;

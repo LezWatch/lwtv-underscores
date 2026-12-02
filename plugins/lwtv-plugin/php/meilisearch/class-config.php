@@ -79,7 +79,7 @@ final class Config {
 	 * @return array{url: array{value: string, source: string, default: string}, prefix: array{value: string, source: string, default: string}}
 	 */
 	public static function connection(): array {
-		$saved = Search_Settings::read( get_option( Search_Settings_Store::OPTION ) );
+		$saved = Search_Settings::read( get_option( Search_Settings_Store::OPTION ), self::allows_local() );
 
 		return Connection::resolve(
 			array(
@@ -92,6 +92,16 @@ final class Config {
 			),
 			self::defaults()
 		);
+	}
+
+	/**
+	 * Whether this environment may point the connection at a local host.
+	 * Only a saved URL is checked: a define in wp-config.php is trusted.
+	 *
+	 * @return bool
+	 */
+	public static function allows_local(): bool {
+		return Connection::allows_local( wp_get_environment_type() );
 	}
 
 	/**
