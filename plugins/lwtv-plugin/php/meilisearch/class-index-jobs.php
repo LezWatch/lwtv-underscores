@@ -47,6 +47,11 @@ class Index_Jobs {
 	const STALE_AFTER = 30;
 
 	/**
+	 * Task uids per GET /tasks when checking a job's tasks for failures.
+	 */
+	const TASK_UIDS_PER_CHECK = 100;
+
+	/**
 	 * What apply_now() reports.
 	 */
 	const APPLY_STARTED     = 'started';
@@ -447,20 +452,27 @@ class Index_Jobs {
 			return array( 'task_ok', array() );
 		}
 
-		$failed = $this->client->list_tasks(
-			array(
-				'uids'     => implode( ',', array_map( 'intval', $tasks ) ),
-				'statuses' => 'failed,canceled',
-				'limit'    => 1,
-			)
-		);
-		if ( is_wp_error( $failed ) ) {
-			return null;
+		// The uids go in the query string: a few at a time keeps a big job's
+		// list well under a server's URI limit (414 would retry forever).
+		foreach ( array_chunk( array_map( 'intval', $tasks ), self::TASK_UIDS_PER_CHECK ) as $chunk ) {
+			$failed = $this->client->list_tasks(
+				array(
+					'uids'     => implode( ',', $chunk ),
+					'statuses' => 'failed,canceled',
+					'limit'    => 1,
+				)
+			);
+			if ( is_wp_error( $failed ) ) {
+				return null;
+			}
+
+			$message = Job_Checks::first_failure( $failed );
+			if ( null !== $message ) {
+				return self::failed( $message );
+			}
 		}
 
-		$message = Job_Checks::first_failure( $failed );
-
-		return null === $message ? array( 'task_ok', array() ) : self::failed( $message );
+		return array( 'task_ok', array() );
 	}
 
 	/**

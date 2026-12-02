@@ -1,0 +1,13 @@
+{
+	"name": "lwtv-meilisearch-guard",
+	"private": true,
+	"description": "Proxy in front of Meilisearch that limits what the public search key can ask for. See README.md.",
+	"type": "module",
+	"scripts": {
+		"start": "node server.js",
+		"test": "node --test"
+	},
+	"engines": {
+		"node": ">=20"
+	}
+}

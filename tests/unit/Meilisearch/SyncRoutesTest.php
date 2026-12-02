@@ -31,8 +31,13 @@ class SyncRoutesTest extends TestCase {
 		// Every edit matters to content: the whole body is indexed.
 		$this->assertSame( array( 'content' ), Sync_Routes::for_event( 'save', self::POST ) );
 		$this->assertSame( array( 'content' ), Sync_Routes::for_event( 'save', self::PAGE ) );
-		// CPTs keep their ACF route; a plain save_post queues nothing for them.
-		foreach ( array( self::CHARACTER, self::SHOW, self::ACTOR, 'attachment', 'revision' ) as $type ) {
+		// A CPT saved without ACF (quick edit, REST, WP-CLI) still refreshes its
+		// own document: the bio, thumbnail and terms live outside ACF. Other
+		// indexes quote only titles and status, which `changed` covers.
+		$this->assertSame( array( 'characters' ), Sync_Routes::for_event( 'save', self::CHARACTER ) );
+		$this->assertSame( array( 'shows' ), Sync_Routes::for_event( 'save', self::SHOW ) );
+		$this->assertSame( array( 'actors' ), Sync_Routes::for_event( 'save', self::ACTOR ) );
+		foreach ( array( 'attachment', 'revision' ) as $type ) {
 			$this->assertSame( array(), Sync_Routes::for_event( 'save', $type ), $type );
 		}
 	}

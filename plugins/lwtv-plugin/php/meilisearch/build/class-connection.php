@@ -63,12 +63,30 @@ class Connection {
 	}
 
 	/**
+	 * Environment types that may point at a local host.
+	 */
+	const LOCAL_ENVIRONMENTS = array( 'local', 'development' );
+
+	/**
+	 * Whether this environment may use a local host (loopback, *.local,
+	 * *.test, *.localhost). Staging and production may not: the indexing key
+	 * goes to the URL, and a local host there reaches the server's own ports.
+	 *
+	 * @param string $environment wp_get_environment_type().
+	 * @return bool
+	 */
+	public static function allows_local( string $environment ): bool {
+		return in_array( $environment, self::LOCAL_ENVIRONMENTS, true );
+	}
+
+	/**
 	 * A cleaned URL: trimmed, no trailing slash.
 	 *
-	 * @param mixed $value Raw input.
-	 * @return string|null '' for empty input; null unless it's https (or http on a local host) with a host, and no spaces, credentials, query or fragment. Scheme and host are lowercased.
+	 * @param mixed $value       Raw input.
+	 * @param bool  $allow_local Whether local hosts are allowed (allows_local()).
+	 * @return string|null '' for empty input; null unless it's https (or http on a local host) with a host, and no spaces, credentials, query or fragment, and a local host only when allowed. Scheme and host are lowercased.
 	 */
-	public static function normalize_url( mixed $value ): ?string {
+	public static function normalize_url( mixed $value, bool $allow_local = true ): ?string {
 		if ( ! is_string( $value ) ) {
 			return null;
 		}
@@ -90,7 +108,11 @@ class Connection {
 
 		$scheme = strtolower( $parts['scheme'] ?? '' );
 		$host   = strtolower( $parts['host'] );
-		if ( 'https' !== $scheme && ! ( 'http' === $scheme && self::is_local_host( $host ) ) ) {
+		$local  = self::is_local_host( $host );
+		if ( $local && ! $allow_local ) {
+			return null;
+		}
+		if ( 'https' !== $scheme && ! ( 'http' === $scheme && $local ) ) {
 			return null;
 		}
 
@@ -132,18 +154,19 @@ class Connection {
 	 * Check input from the page. Only `url` and `prefix` are read. A value
 	 * equal to its default is stored as '' so it keeps following the default.
 	 *
-	 * @param array                              $input    Raw input.
-	 * @param array{url: string, prefix: string} $defaults This site's defaults.
+	 * @param array                              $input       Raw input.
+	 * @param array{url: string, prefix: string} $defaults    This site's defaults.
+	 * @param bool                               $allow_local Whether local hosts are allowed (allows_local()).
 	 * @return array{values: array<string, string>, errors: array<string, string>}
 	 */
-	public static function validate( array $input, array $defaults ): array {
+	public static function validate( array $input, array $defaults, bool $allow_local = true ): array {
 		$values = array();
 		$errors = array();
 
 		if ( array_key_exists( 'url', $input ) ) {
-			$url = self::normalize_url( $input['url'] );
+			$url = self::normalize_url( $input['url'], $allow_local );
 			if ( null === $url ) {
-				$errors['url'] = 'The URL must start with https:// (http:// only for a local host), have a host, and have no spaces, user name, password, ? or # part.';
+				$errors['url'] = 'The URL must start with https:// (http:// only for a local host, and local hosts only on a local or development site), have a host, and have no spaces, user name, password, ? or # part.';
 			} else {
 				$values['url'] = $url === $defaults['url'] ? '' : $url;
 			}

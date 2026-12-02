@@ -30,6 +30,11 @@ class Search_Analytics_Page {
 	const CSV_ACTION = 'lwtv_search_log_csv';
 
 	/**
+	 * Rows read per query while streaming the CSV.
+	 */
+	const CSV_CHUNK = 5000;
+
+	/**
 	 * Hook suffix of the page, set when the menu item is added.
 	 *
 	 * @var string
@@ -128,7 +133,6 @@ class Search_Analytics_Page {
 		$raw    = isset( $_GET['range'] ) ? sanitize_text_field( wp_unslash( $_GET['range'] ) ) : null;
 		$days   = Search_Log_Range::days( $raw );
 		$bounds = Search_Log_Range::bounds( $days, time(), wp_timezone() );
-		$rows   = Search_Log_Csv::rows( Search_Log_Store::csv( $bounds['start'], $bounds['end'] ), wp_timezone() );
 
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
@@ -137,9 +141,20 @@ class Search_Analytics_Page {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Streaming to the response, not the file system.
 		$out = fopen( 'php://output', 'w' );
 		if ( false !== $out ) {
-			foreach ( $rows as $row ) {
-				fputcsv( $out, $row, ',', '"', '' );
-			}
+			fputcsv( $out, Search_Log_Csv::HEADER, ',', '"', '' );
+
+			// A chunk at a time, so a busy 90 days never sits in memory whole.
+			$after = 0;
+			do {
+				$chunk = Search_Log_Store::csv( $bounds['start'], $bounds['end'], $after, self::CSV_CHUNK );
+				foreach ( Search_Log_Csv::rows( $chunk, wp_timezone(), false ) as $row ) {
+					fputcsv( $out, $row, ',', '"', '' );
+				}
+				$got   = count( $chunk );
+				$last  = end( $chunk );
+				$after = is_array( $last ) ? (int) ( $last['id'] ?? 0 ) : 0;
+				flush();
+			} while ( self::CSV_CHUNK === $got && $after > 0 );
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- See fopen() above.
 			fclose( $out );
 		}

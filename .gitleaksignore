@@ -1,0 +1,7 @@
+# gitleaks findings that are known not to be secrets. One fingerprint per line:
+# <commit>:<file>:<rule>:<line>. This file is high-risk (.github/risk-tiers.txt).
+#
+# A made-up, JWT-shaped tenant token in the Meilisearch guard's tests (not a key for
+# anything). Replaced with a low-entropy placeholder in 05637d61, but it stays in
+# release/8.1.2's history.
+791b38bfc5543959959eb15656d7119f4069b987:docs/servers/meilisearch-guard/server.test.js:generic-api-key:136

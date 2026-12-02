@@ -603,10 +603,12 @@ function start( cfg ) {
 		a.className = 'lwtv-meili-row';
 		a.setAttribute( 'href', safeHref( hit.url ) );
 
-		if ( hit.thumb ) {
+		// Same http(s)-only rule as the link; anything else draws the blank.
+		const thumb = hit.thumb ? safeHref( hit.thumb ) : '#';
+		if ( '#' !== thumb ) {
 			const img = document.createElement( 'img' );
 			img.className = 'lwtv-meili-thumb';
-			img.setAttribute( 'src', String( hit.thumb ) );
+			img.setAttribute( 'src', thumb );
 			img.setAttribute( 'alt', '' );
 			img.setAttribute( 'loading', 'lazy' );
 			a.append( img );

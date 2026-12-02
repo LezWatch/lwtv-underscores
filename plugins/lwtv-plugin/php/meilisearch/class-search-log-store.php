@@ -429,15 +429,20 @@ class Search_Log_Store {
 	}
 
 	/**
-	 * Every row in the range, oldest first, for Search_Log_Csv::rows().
+	 * Rows to export, for Search_Log_Csv::rows().
 	 *
+	 * One chunk of the range, oldest first: the rows after $after_id, up to
+	 * $limit. Paging by id (which is insert order; a dedupe update never
+	 * moves created_at) keeps memory flat however big the range is.
 	 * Columns are aliased to the keys Search_Log_Csv reads.
 	 *
-	 * @param string $start UTC `Y-m-d H:i:s`, inclusive.
-	 * @param string $end   UTC `Y-m-d H:i:s`, inclusive.
-	 * @return array Rows of {created_at, query_term, index_scope, hits, response_time_ms, fallback}.
+	 * @param string $start    UTC `Y-m-d H:i:s`, inclusive.
+	 * @param string $end      UTC `Y-m-d H:i:s`, inclusive.
+	 * @param int    $after_id The last id already exported; 0 to start.
+	 * @param int    $limit    Most rows to return.
+	 * @return array Rows of {id, created_at, query_term, index_scope, hits, response_time_ms, fallback}.
 	 */
-	public static function csv( string $start, string $end ): array {
+	public static function csv( string $start, string $end, int $after_id, int $limit ): array {
 		if ( ! self::ready() ) {
 			return array();
 		}
@@ -449,13 +454,16 @@ class Search_Log_Store {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Custom table.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT created_at, query_term, index_scope, hits_count AS hits, response_time_ms, used_fallback AS fallback
+				'SELECT id, created_at, query_term, index_scope, hits_count AS hits, response_time_ms, used_fallback AS fallback
 				FROM %i
-				WHERE created_at >= %s AND created_at <= %s
-				ORDER BY created_at ASC, id ASC',
+				WHERE created_at >= %s AND created_at <= %s AND id > %d
+				ORDER BY id ASC
+				LIMIT %d',
 				$table,
 				$start,
-				$end
+				$end,
+				$after_id,
+				max( 1, $limit )
 			),
 			ARRAY_A
 		);
@@ -484,10 +492,12 @@ class Search_Log_Store {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table; table name comes from $wpdb, values are prepared.
 		$terms = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT query_term FROM {$table} WHERE query_term <> %s", Search_Log_Mask::PLACEHOLDER ) );
 
+		list( $one, $two ) = Search_Log_Masks::typo_sizes();
+
 		$masked = 0;
 		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
 			$term = (string) $term;
-			if ( ! Search_Log_Mask::masked( $term, $folded_names, 'remove_accents' ) ) {
+			if ( ! Search_Log_Mask::masked( $term, $folded_names, 'remove_accents', $one, $two ) ) {
 				continue;
 			}
 

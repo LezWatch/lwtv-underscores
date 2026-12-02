@@ -13,6 +13,11 @@
  * Content documents quote no other post, and no other index quotes a post
  * or page, so their routes only ever reach `content`.
  *
+ * Characters, shows and actors also use `save`, for their own index only: a
+ * quick edit, bulk edit, REST or WP-CLI save never fires acf/save_post, yet
+ * can change the bio, thumbnail or terms the document holds. An edit-screen
+ * save fires both; the pending-task check in Sync runs it once.
+ *
  * @package LWTV
  */
 
@@ -41,8 +46,11 @@ class Sync_Routes {
 			'post_type_actors'     => array( 'characters', 'shows', 'actors' ),
 		),
 		'save'       => array(
-			'post' => array( 'content' ),
-			'page' => array( 'content' ),
+			'post_type_characters' => array( 'characters' ),
+			'post_type_shows'      => array( 'shows' ),
+			'post_type_actors'     => array( 'actors' ),
+			'post'                 => array( 'content' ),
+			'page'                 => array( 'content' ),
 		),
 		'changed'    => array(
 			'post_type_characters' => array( 'characters', 'shows', 'actors' ),
