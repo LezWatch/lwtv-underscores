@@ -43,6 +43,24 @@ services:
 
 While normally you would save the docker data in a base level folder (i.e. `/docker/data/meilisearch-lwtv/`), we save it local to the image here in order to associate the data with the user. If the server is ever rebuilt by Dreamhost, the user data will be migrated automatically. This reduces the chances of lost data.
 
+### Search guard
+
+nginx doesn't talk to Meilisearch directly. It proxies to a small guard container (`meili-guard`, on `127.0.0.1:7702`) that lets the indexing keys through untouched and lets the public search key only search, with only the parameters the site sends. Install, checks and rollback: [docs/servers/meilisearch-guard/README.md](../servers/meilisearch-guard/README.md). Why: [docs/architecture/meilisearch.md](../architecture/meilisearch.md), "Private fields".
+
+**The guard uses host networking, and must stay that way on this server.** Its compose service has `network_mode: host` with `HOST=127.0.0.1` and `PORT=7702`, and no `ports:` block. That's because something on the server (DreamHost's firewall tooling, as far as we can tell) wipes Docker's `DOCKER` iptables chain after Docker starts. The chain is missing from both `iptables` and `iptables-legacy`, and `iptables -L` answers "Incompatible with this kernel". Containers whose ports were published before the wipe keep working. Publishing a **new** port fails:
+
+```text
+failed to set up container networking: driver failed programming external connectivity on endpoint …
+(iptables failed: iptables --wait -t filter -I DOCKER … -j ACCEPT: iptables: No chain/target/match by that name.
+```
+
+With host networking, Docker never touches the firewall for the guard. Two things follow:
+
+- **`HOST=127.0.0.1` is load-bearing.** Without it, the guard listens on every interface, and port 7702 would let anyone skip nginx (and TLS). From outside the server, `curl -m 5 http://search.lezwatchtv.com:7702/health` must fail to connect.
+- **It reaches Meilisearch at `UPSTREAM=http://127.0.0.1:7701`**, Meilisearch's own loopback mapping, not by the compose service name (host networking isn't on the compose network). Keep that mapping.
+
+Meilisearch itself still publishes `127.0.0.1:7701` the normal way, so it has the same exposure whenever its container is **recreated**: an upgrade, or a compose change. See "Upgrading Meilisearch" below.
+
 ## API keys
 
 The master key never leaves the server. WordPress gets two keys minted from it, per environment:
@@ -388,6 +406,9 @@ Start with `wp lwtv meili status`. It answers most of the questions below.
 | `Meilisearch is not configured. Missing in wp-config.php: …` | Constants missing on this environment | Add the ones it names. |
 | `User has blocked requests through HTTP` | `WP_HTTP_BLOCK_EXTERNAL` without the host allowed | Add `WP_ACCESSIBLE_HOSTS` (above). |
 | `Server unreachable: cURL error 7` / `28` | Container down, or nginx not proxying | On the server: `docker ps`, then `cd docker/meilisearch-lwtv && docker compose up -d`. Check `curl -s http://127.0.0.1:7701/health` says `available`. |
+| `HTTP 403: lwtv_guard_forbidden` on saves, reindexes or `status` | This environment's indexing key isn't in the guard's `TRUSTED_KEYS` (new or rotated key), so the guard treats it like the public key | Add it to `guard.env` on the server, then `sudo docker compose up -d meili-guard`. |
+| Searches answer `HTTP 400: lwtv_search_param_not_allowed`; the modal falls back to WordPress search | The theme sends a search parameter the guard doesn't allow | Add it to `ALLOWED` in the guard's `rules.js` on the server, then `sudo docker compose restart meili-guard`. |
+| `docker compose up` fails: `iptables failed: … -I DOCKER … No chain/target/match by that name` | The server's firewall tooling wiped Docker's chain (see "Search guard") | For the guard: make sure its service uses `network_mode: host`, not `ports:`. For Meilisearch: see "Upgrading Meilisearch". |
 | `HTTP 401` / `HTTP 403: invalid_api_key` | Wrong key, revoked key, or a key scoped to another environment's indexes | Check the prefix matches the key's `indexes`; re-mint if needed. |
 | `HTTP 403: invalid_api_key` on **one** line of `status` (e.g. `Index stats:`) while the others work | The key is valid but lacks that action (Meilisearch words a missing permission as "invalid") | Compare the key's `actions` (`GET /keys`) with the list above. Actions can't be added to a key: mint a new one and delete the old. |
 | `index_not_found`, or the Dashboard says "the … index isn't set up on this site" | Index never built on this environment (saves are skipping it) | `wp lwtv meili reindex --type=<type> --fresh`. The notice can lag up to five minutes. |
@@ -419,6 +440,8 @@ The index holds nothing that isn't in WordPress, so there are no backups to rest
 
 1. Change the image tag in `docker-compose.yml` (e.g. `v1.57.0` → the new version). Read the release notes for breaking changes first.
 2. `cd docker/meilisearch-lwtv && sudo docker compose pull && sudo docker compose up -d`. `MEILI_UPGRADE_DB=true` migrates the data in place.
+
+   This recreates the Meilisearch container, which publishes `127.0.0.1:7701` again, and that can hit the wiped `DOCKER` chain (see "Search guard"). If `up -d` fails with `No chain/target/match by that name`, search is down until it's fixed. Run `sudo systemctl restart docker`, which rebuilds Docker's chains as it starts, then run `sudo docker compose up -d` again straight away, before the firewall tooling has a chance to wipe them. So do upgrades at a quiet time. If this keeps happening, move Meilisearch to host networking as well: `network_mode: host`, `MEILI_HTTP_ADDR=127.0.0.1:7701`, and no `ports:`. Nothing else changes, because the guard and the `curl` commands already use `127.0.0.1:7701`.
 3. `curl -s http://127.0.0.1:7701/version -H "Authorization: Bearer $MEILI_MASTER_KEY"` to confirm.
 4. On each environment: `wp lwtv meili status --type=all`. If anything looks off, `wp lwtv meili reindex --type=all --fresh`: the indexes are fully derived from WordPress, so rebuilding is always safe.
 
