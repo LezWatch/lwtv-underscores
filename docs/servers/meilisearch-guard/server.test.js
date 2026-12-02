@@ -8,11 +8,14 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
+import { networkInterfaces } from 'node:os';
 
 const seen = [];
 let fake;
 let guard;
 let base;
+let guardPort;
+let startup = '';
 
 before( async () => {
 	fake = http.createServer( ( req, res ) => {
@@ -45,11 +48,13 @@ before( async () => {
 				UPSTREAM: `http://127.0.0.1:${ fake.address().port }`,
 				TRUSTED_KEYS: 'index-key',
 				PORT: String( port ),
+				HOST: '127.0.0.1',
 			},
 			stdio: [ 'ignore', 'pipe', 'inherit' ],
 		}
 	);
-	await new Promise( ( resolve ) => guard.stdout.once( 'data', resolve ) );
+	startup = String( await once( guard.stdout, 'data' ) );
+	guardPort = port;
 	base = `http://127.0.0.1:${ port }`;
 } );
 
@@ -191,3 +196,19 @@ test( 'no key passes (health, preflight), and a huge search is refused', async (
 		{ status: 413, reached: false }
 	);
 } );
+
+const outside = Object.values( networkInterfaces() )
+	.flat()
+	.find( ( net ) => 'IPv4' === net.family && ! net.internal );
+
+test(
+	'with HOST=127.0.0.1 it only answers on loopback',
+	{ skip: ! outside && 'no non-loopback IPv4 address here' },
+	async () => {
+		assert.match( startup, /listening on 127\.0\.0\.1:/ );
+		await assert.rejects(
+			fetch( `http://${ outside.address }:${ guardPort }/health` ),
+			'a non-loopback address must not reach the guard'
+		);
+	}
+);

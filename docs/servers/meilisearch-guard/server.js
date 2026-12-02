@@ -5,10 +5,13 @@
  * rules.js; this file only reads, decides and forwards. No dependencies.
  *
  * Environment:
- * - UPSTREAM      Meilisearch, e.g. http://meilisearch:7700 (the compose service).
+ * - UPSTREAM      Meilisearch, e.g. http://127.0.0.1:7701 with host networking
+ *                 (see README.md), or http://meilisearch:7700 on a compose network.
  * - TRUSTED_KEYS  Comma-separated indexing keys (every environment's), passed
  *                 through untouched. Never the search keys.
- * - PORT          Where to listen inside the container (default 8080).
+ * - PORT          Port to listen on (default 8080).
+ * - HOST          Address to listen on (default: all). With host networking,
+ *                 set 127.0.0.1 so only nginx on the same server can reach it.
  *
  * Nothing is logged about a request but its method, path and outcome when
  * something goes wrong: bodies hold search terms, headers hold keys.
@@ -26,6 +29,7 @@ import {
 const upstream = new URL( process.env.UPSTREAM || 'http://meilisearch:7700' );
 const trusted = trustedHashes( process.env.TRUSTED_KEYS );
 const port = Number( process.env.PORT || 8080 );
+const host = process.env.HOST || undefined;
 
 if ( 0 === trusted.length ) {
 	// Still safe (every keyed request is checked), but indexing would fail.
@@ -183,9 +187,9 @@ const server = http.createServer( ( req, res ) => {
 	} );
 } );
 
-server.listen( port, () => {
+server.listen( port, host, () => {
 	console.log(
-		`meili-guard: listening on ${ port }, forwarding to ${ upstream.origin }, ${ trusted.length } trusted key(s)`
+		`meili-guard: listening on ${ host || '*' }:${ port }, forwarding to ${ upstream.origin }, ${ trusted.length } trusted key(s)`
 	);
 } );
 

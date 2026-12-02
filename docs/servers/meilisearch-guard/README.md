@@ -53,15 +53,15 @@ On the search server, next to the existing Meilisearch compose file (`docs/integ
        user: "node"
        working_dir: /app
        command: ["node", "server.js"]
+       network_mode: host
        volumes:
          - /home/[USERNAME]/docker/meilisearch-lwtv/guard:/app:ro
        env_file:
          - ./guard.env
        environment:
-         - UPSTREAM=http://meilisearch:7700
-         - PORT=8080
-       ports:
-         - "127.0.0.1:7702:8080"
+         - UPSTREAM=http://127.0.0.1:7701
+         - HOST=127.0.0.1
+         - PORT=7702
        read_only: true
        cap_drop:
          - ALL
@@ -77,7 +77,7 @@ On the search server, next to the existing Meilisearch compose file (`docs/integ
        restart: always
    ```
 
-   `UPSTREAM` uses the compose service name, so the guard reaches Meilisearch on the compose network. Keep Meilisearch's own `127.0.0.1:7701:7700` mapping: it's how you reach Meilisearch directly from the server itself (the `curl` commands in the integration doc), and it's loopback-only, so nobody outside can skip the guard.
+   The guard uses the server's own network (`network_mode: host`) and has no `ports:` block, so Docker never has to change the firewall for it (see "If it won't start" below). `HOST=127.0.0.1` is load-bearing: with host networking the guard listens on the server itself, and without it port 7702 would be open on every interface, letting anyone skip nginx. It reaches Meilisearch through Meilisearch's existing loopback mapping (`127.0.0.1:7701:7700`); keep that mapping, it's also how you `curl` Meilisearch directly from the server (the commands in the integration doc).
 
 4. Start it and check it:
 
@@ -89,13 +89,17 @@ On the search server, next to the existing Meilisearch compose file (`docs/integ
    docker logs meilisearch-lwtv-guard
    ```
 
-   The log should say `listening on 8080, forwarding to http://meilisearch:7700, 3 trusted key(s)` (or however many you listed).
+   The log should say `listening on 127.0.0.1:7702, forwarding to http://127.0.0.1:7701, 3 trusted key(s)` (or however many keys you listed).
 
    ```bash
    curl -s http://127.0.0.1:7702/health
    ```
 
-   That should answer `{"status":"available"}`.
+   That should answer `{"status":"available"}`. And from outside the server (your own machine), this should fail to connect:
+
+   ```bash
+   curl -s -m 5 http://search.lezwatchtv.com:7702/health
+   ```
 
 5. Point nginx at the guard. Find the search server block:
 
@@ -134,6 +138,10 @@ With the production search key (from `#lwtv-meili-config` in any page's source) 
 4. On the site: the header search modal returns results, and the results page (`/?s=…`) works.
 5. In wp-admin: Search → Settings → Status shows the server as reachable. Search → MS Logs lists tasks. Saving an actor still updates search (its task appears in MS Logs).
 6. Repeat 4 and 5 on staging and lwtv.local, since all three use this server.
+
+## If it won't start
+
+`docker compose up` failing with `iptables failed: … -I DOCKER … No chain/target/match by that name` means Docker's firewall chain has been wiped, typically by the host's own firewall tooling reloading its rules after Docker started. On ds15712 the `DOCKER` chain is missing from both `iptables` and `iptables-legacy`. Containers that already have published ports keep working; new port mappings fail, and restarting Docker may not bring Meilisearch's own mapping back. That's why the guard uses host networking and publishes nothing. Don't switch it back to a `ports:` mapping on this server.
 
 ## Roll back
 
