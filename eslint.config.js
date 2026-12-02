@@ -48,4 +48,18 @@ module.exports = [
 			},
 		},
 	},
+
+	{
+		// The Meilisearch guard runs under plain Node in a container on the
+		// search server, not in the browser: console is its log, and its
+		// tests use node:test, not vitest.
+		files: [ 'docs/servers/meilisearch-guard/**/*.js' ],
+		languageOptions: {
+			globals: globals.node,
+		},
+		rules: {
+			'no-console': 'off',
+			'vitest/no-import-node-test': 'off',
+		},
+	},
 ];

@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- An nginx guard for the search server (`docs/servers/meilisearch-search-guard.conf` and its njs script). It lets a search through only when every parameter is one the site sends, so the public search key can't be used to list or rebuild actors' other names. It's applied on the search server, not by deploying the theme.
+- A guard for the search server (`docs/servers/meilisearch-guard/`): a small Node proxy between nginx and Meilisearch. The indexing keys pass through untouched; anything else (the public search key, tenant tokens) may only search, with only the parameters the site sends, so it can't be used to list or rebuild actors' other names. It's installed on the search server as a container, not by deploying the theme.
 
 ### Fixed
 

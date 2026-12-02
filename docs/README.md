@@ -62,7 +62,7 @@ Reference docs for how the theme and plugin work. Code comments point here with 
 - [SQL optimization](servers/sql-optimization.md): taxonomy character counts.
 - [GitHub](github/): actions, secrets and workflows.
 - [nginx security headers](servers/nginx-security-headers.conf): response headers for cached pages served straight from disk.
-- [Meilisearch search guard](servers/meilisearch-search-guard.conf) (+ [its njs script](servers/meilisearch-search-guard.js)): for the nginx in front of the search server; lets through only the search parameters the site sends, so the public key can't probe actors' other names.
+- [Meilisearch guard](servers/meilisearch-guard/README.md): a proxy container between nginx and Meilisearch on the search server; the public key may only search, with only the parameters the site sends, so it can't probe actors' other names.
 - [Changelogs](changelogs/): per-major-version release notes.
 
 ## Plans
