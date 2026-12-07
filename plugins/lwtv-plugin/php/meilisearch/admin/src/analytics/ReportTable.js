@@ -39,7 +39,7 @@ export default function ReportTable( { id, caption, rows, columns, action } ) {
 						<th scope="col">
 							{ __( 'Search', 'lwtv-underscores' ) }
 						</th>
-						<th scope="col">
+						<th scope="col" className="lwtv-analytics__scope">
 							{ __( 'Scope', 'lwtv-underscores' ) }
 						</th>
 						<th scope="col" className="lwtv-analytics__num">
@@ -68,18 +68,22 @@ export default function ReportTable( { id, caption, rows, columns, action } ) {
 						rows.map( ( row ) => (
 							<tr key={ `${ row.term }\u0000${ row.scope }` }>
 								<td className="lwtv-analytics__term">
-									{ row.masked ? (
-										<em>
-											{ __(
-												'(hidden name)',
-												'lwtv-underscores'
-											) }
-										</em>
-									) : (
-										row.term
-									) }
+									<span className="lwtv-analytics__term-text">
+										{ row.masked ? (
+											<em>
+												{ __(
+													'(hidden name)',
+													'lwtv-underscores'
+												) }
+											</em>
+										) : (
+											row.term
+										) }
+									</span>
 								</td>
-								<td>{ scopeLabel( row.scope ) }</td>
+								<td className="lwtv-analytics__scope">
+									{ scopeLabel( row.scope ) }
+								</td>
 								<td className="lwtv-analytics__num">
 									{ Number( row.searches ).toLocaleString() }
 								</td>

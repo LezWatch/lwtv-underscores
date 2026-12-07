@@ -86,8 +86,12 @@
 			outline-offset: 2px;
 		}
 
+		// Sized to its columns, not stretched across the screen, so each
+		// number sits next to its heading.
 		table {
+			width: auto;
 			min-width: 32rem;
+			max-width: 100%;
 		}
 
 		caption {
@@ -102,11 +106,28 @@
 			white-space: nowrap;
 		}
 
-		// Long terms wrap instead of widening the table.
+		// Long terms wrap at 24rem instead of widening the table. The cap is
+		// on an inner block: max-width on a table cell isn't reliable.
 		.lwtv-analytics__term {
 			min-width: 10rem;
 			white-space: normal;
 			overflow-wrap: anywhere;
+		}
+
+		.lwtv-analytics__term-text {
+			display: block;
+			max-width: 24rem;
+		}
+
+		.lwtv-analytics__scope {
+			width: 8rem;
+		}
+
+		// Beat .widefat th's left alignment so headings line up with numbers.
+		th.lwtv-analytics__num,
+		td.lwtv-analytics__num {
+			width: 7rem;
+			text-align: end;
 		}
 	}
 
