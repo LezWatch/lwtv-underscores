@@ -84,7 +84,10 @@ export default function DismissedList( { onUndo, onClose } ) {
 								<th scope="col">
 									{ __( 'Search', 'lwtv-underscores' ) }
 								</th>
-								<th scope="col">
+								<th
+									scope="col"
+									className="lwtv-analytics__scope"
+								>
 									{ __( 'Scope', 'lwtv-underscores' ) }
 								</th>
 								<th scope="col">
@@ -103,9 +106,13 @@ export default function DismissedList( { onUndo, onClose } ) {
 								return (
 									<tr key={ id }>
 										<td className="lwtv-analytics__term">
-											{ row.term }
+											<span className="lwtv-analytics__term-text">
+												{ row.term }
+											</span>
 										</td>
-										<td>{ scopeLabel( row.scope ) }</td>
+										<td className="lwtv-analytics__scope">
+											{ scopeLabel( row.scope ) }
+										</td>
 										<td>
 											{ row.by
 												? sprintf(
