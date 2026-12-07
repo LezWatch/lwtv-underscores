@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use LWTV\Admin_Menu\Build\Health_Report;
 use LWTV\Admin_Menu\Validation;
+use LWTV\Admin_Menu\Watch_Data_Check;
 
 class Dashboard_Widgets implements Component {
 
@@ -29,7 +30,7 @@ class Dashboard_Widgets implements Component {
 	 * Custom Dashboard Widget
 	 */
 	public function custom_dashboard_widgets() {
-		if ( current_user_can( 'upload_files' ) ) {
+		if ( current_user_can( Validation::CAPABILITY ) ) {
 			wp_add_dashboard_widget( 'lwtv_data_check_widget', __( 'LezWatch.TV Tools', 'lwtv-underscores' ), array( $this, 'check_dashboard_content' ) );
 		}
 	}
@@ -42,7 +43,9 @@ class Dashboard_Widgets implements Component {
 	 * @return void
 	 */
 	public function check_dashboard_content() {
-		$is_admin = current_user_can( 'manage_options' );
+		// Admin here means "can open Watch Data Check": it decides both the
+		// stale-check warnings and whether the watch rows appear at all.
+		$is_admin = current_user_can( Watch_Data_Check::CAPABILITY );
 		$report   = Health_Report::build( Validation::health_checks(), time(), $is_admin );
 		$labels   = array(
 			'fix_now'   => __( 'Fix now', 'lwtv-underscores' ),
@@ -100,7 +103,7 @@ class Dashboard_Widgets implements Component {
 					foreach ( $rows as $row ) :
 						$url   = add_query_arg(
 							array(
-								'page' => 'lwtv_data_check',
+								'page' => $row['page'],
 								'tab'  => 'tab_' . $row['link_tab'],
 							),
 							admin_url( 'admin.php' )
@@ -145,7 +148,7 @@ class Dashboard_Widgets implements Component {
 				<p class="lwtv-health__asof"><?php esc_html_e( 'The tools have not been run yet.', 'lwtv-underscores' ); ?></p>
 			<?php endif; ?>
 
-			<a href="<?php echo esc_url( admin_url( 'admin.php?page=lwtv_data_check' ) ); ?>" class="button-secondary"><?php esc_html_e( 'Go to the Tools Dashboard', 'lwtv-underscores' ); ?></a>
+			<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . Validation::PAGE ) ); ?>" class="button-secondary"><?php esc_html_e( 'Go to the Tools Dashboard', 'lwtv-underscores' ); ?></a>
 		</div>
 		<?php
 	}

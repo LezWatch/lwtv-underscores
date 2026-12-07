@@ -3,7 +3,8 @@
  * Validation: Watch Providers For LezWatch.TV
  *
  * Hosts with no provider term (a stored worklist, fixable here) and hosts
- * claimed by two terms (read live, report only).
+ * claimed by two terms (read live, report only). A tab on the admin-only
+ * Watch Data Check page.
  * See docs/architecture/watch-providers.md#watch-providers-tab.
  */
 
@@ -14,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use LWTV\_Helpers\Admin_Notice;
+use LWTV\Admin_Menu\Watch_Data_Check;
 use LWTV\CPTs\Shows\Watching\Watch_Host_Names;
 use LWTV\CPTs\Shows\Watching\Watch_Hosts;
 use LWTV\CPTs\Shows\Watching\Watch_Term_Match;
@@ -44,12 +46,13 @@ class Watch_Providers {
 	const NOTICE_PREFIX = 'lwtv_watch_notice_';
 
 	/**
-	 * Capability needed to create terms.
+	 * Capability for the tab and every admin-post action on it.
 	 *
-	 * Reading the list only needs the page's own cap; writing to a taxonomy
-	 * should need taxonomy rights.
+	 * Admins only: these actions create and assign provider terms. Editors have
+	 * manage_categories, so that was not enough. Checked in each handler as
+	 * well as on the page, because a POST to admin-post.php never sees the menu.
 	 */
-	const CAP_MANAGE = 'manage_categories';
+	const CAP_MANAGE = Watch_Data_Check::CAPABILITY;
 
 	/**
 	 * Hook the admin-post handlers.
@@ -72,6 +75,12 @@ class Watch_Providers {
 	 * @return void
 	 */
 	public static function make(): void {
+		// The menu guards the route, not the method; see Validator\Report::make().
+		if ( ! current_user_can( self::CAP_MANAGE ) ) {
+			echo '<p>' . esc_html__( 'You do not have permission to view this report.', 'lwtv-underscores' ) . '</p>';
+			return;
+		}
+
 		self::show_notice();
 
 		$items = Findings_Store::load( Watch_Hosts::FINDINGS_UNREGISTERED );
@@ -243,7 +252,7 @@ class Watch_Providers {
 		$field = $has_items ? 'recheck' : 'rerun';
 		$label = $has_items ? __( 'Recheck', 'lwtv-underscores' ) : __( 'Run Scan', 'lwtv-underscores' );
 		?>
-		<form action="<?php echo esc_url( admin_url( 'admin.php?page=lwtv_data_check&tab=tab_watch_providers' ) ); ?>" method="post">
+		<form action="<?php echo esc_url( admin_url( 'admin.php?page=' . Watch_Data_Check::PAGE . '&tab=tab_watch_providers' ) ); ?>" method="post">
 			<?php wp_nonce_field( self::NONCE ); ?>
 			<input type="hidden" value="true" name="<?php echo esc_attr( $field ); ?>" />
 			<p class="submit">
@@ -880,7 +889,7 @@ class Watch_Providers {
 	 * @return void
 	 */
 	private static function redirect_back(): void {
-		wp_safe_redirect( admin_url( 'admin.php?page=lwtv_data_check&tab=tab_watch_providers' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . Watch_Data_Check::PAGE . '&tab=tab_watch_providers' ) );
 		exit;
 	}
 }

@@ -50,7 +50,7 @@ class Watch_Hosts {
 	const STATUS_KEY = 'watch_providers';
 
 	/**
-	 * Findings backing the Watch Providers tab's worklist.
+	 * Findings backing the Watch Providers worklist on the Watch Data Check page.
 	 */
 	const FINDINGS_UNREGISTERED = 'lwtv_watch_unregistered';
 

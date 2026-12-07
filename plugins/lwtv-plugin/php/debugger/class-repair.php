@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use LWTV\_Helpers\Admin_Notice;
+use LWTV\Admin_Menu\Validation;
 use LWTV\Debugger\Build\Findings;
 use LWTV\Debugger\Build\Issue_Registry;
 
@@ -284,7 +285,7 @@ class Repair {
 	private static function redirect_back( string $level ): void {
 		$tab = self::LEVELS[ $level ]['tab'] ?? 'intro';
 
-		wp_safe_redirect( admin_url( 'admin.php?page=lwtv_data_check&tab=' . $tab ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . Validation::PAGE . '&tab=' . $tab ) );
 		exit;
 	}
 }

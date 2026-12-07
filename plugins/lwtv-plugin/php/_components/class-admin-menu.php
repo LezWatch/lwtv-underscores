@@ -17,6 +17,7 @@ use LWTV\Admin_Menu\Exclusions;
 use LWTV\Admin_Menu\Pwa_Menu;
 use LWTV\Admin_Menu\Streaming_Services;
 use LWTV\Admin_Menu\Validation;
+use LWTV\Admin_Menu\Watch_Data_Check;
 use LWTV\Debugger\Repair;
 use LWTV\Validator\Watch_Providers;
 use LWTV\Validator\Watch_Term_Check;
@@ -76,6 +77,7 @@ class Admin_Menu implements Component {
 			$submenu['lwtv'][] = array( 'Scheduled Actions', 'read', admin_url( 'tools.php?page=action-scheduler' ) );
 
 			( new Exclusions() )->init();
+			( new Watch_Data_Check() )->init();
 			( new Api_Usage() )->init();
 		}
 	}
@@ -140,7 +142,7 @@ class Admin_Menu implements Component {
 	 */
 	public function admin_enqueue_scripts( $hook ) {
 		// Load on our tool pages, and the dashboard for the Data Health widget.
-		$my_hooks = array( 'index.php', 'toplevel_page_lwtv', 'lezwatch-tv_page_lwtv-auto-posting', 'lezwatch-tv_page_lwtv_data_check', 'lezwatch-tv_page_lwtv_monitor_check', 'lezwatch-tv_page_lwtv_exclusion_check', 'lezwatch-tv_page_lwtv_api_usage', 'toplevel_page_lwtv_pwa_services' );
+		$my_hooks = array( 'index.php', 'toplevel_page_lwtv', 'lezwatch-tv_page_lwtv-auto-posting', 'lezwatch-tv_page_lwtv_data_check', 'lezwatch-tv_page_lwtv_monitor_check', 'lezwatch-tv_page_lwtv_exclusion_check', 'lezwatch-tv_page_lwtv_watch_data_check', 'lezwatch-tv_page_lwtv_api_usage', 'toplevel_page_lwtv_pwa_services' );
 		if ( in_array( $hook, $my_hooks, true ) ) {
 				wp_enqueue_style( 'lwtv_data_check_admin', LWTV_PLUGIN_URL . '/assets/css/lwtv-tools.css', array(), '1.10.0' );
 		}

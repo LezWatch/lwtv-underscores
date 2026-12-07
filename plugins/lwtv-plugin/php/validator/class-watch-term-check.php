@@ -3,7 +3,8 @@
  * Validation: Watch Term Check For LezWatch.TV
  *
  * Shows what `wp lwtv debug watchurls` last found: provider terms whose URLs no
- * longer work, or no longer point at the provider we think they do.
+ * longer work, or no longer point at the provider we think they do. A tab on
+ * the admin-only Watch Data Check page.
  *
  * Findings are keyed to terms, not posts, so Validation::table_content() (which
  * assumes post IDs and calls get_the_title()) can't render them.
@@ -17,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use LWTV\_Helpers\Admin_Notice;
 use LWTV\Admin_Menu\Validation;
+use LWTV\Admin_Menu\Watch_Data_Check;
 use LWTV\CPTs\Shows\Watching\Watch_Hosts;
 use LWTV\CPTs\Shows\Watching\Watch_Url_Health;
 use LWTV\Debugger\Findings_Store;
@@ -73,12 +75,14 @@ class Watch_Term_Check {
 	const NOTICE_PREFIX = 'lwtv_watchcheck_notice_';
 
 	/**
-	 * Capability needed to trigger a re-check.
+	 * Capability for the tab and every admin-post action on it.
 	 *
-	 * Reading the report only needs the page's own cap; making the site go and
-	 * fetch a few dozen third-party URLs should need more than that.
+	 * Admins only: these actions fire live sweeps of third-party URLs and
+	 * confirm or retire provider terms. Editors have manage_categories, so that
+	 * was not enough. Checked in each handler as well as on the page, because a
+	 * POST to admin-post.php never sees the menu.
 	 */
-	const CAP_MANAGE = 'manage_categories';
+	const CAP_MANAGE = Watch_Data_Check::CAPABILITY;
 
 	/**
 	 * Dashicon and label per outcome.
@@ -119,6 +123,12 @@ class Watch_Term_Check {
 	 * @return void
 	 */
 	public static function make(): void {
+		// The menu guards the route, not the method; see Validator\Report::make().
+		if ( ! current_user_can( self::CAP_MANAGE ) ) {
+			echo '<p>' . esc_html__( 'You do not have permission to view this report.', 'lwtv-underscores' ) . '</p>';
+			return;
+		}
+
 		self::show_notice();
 
 		$items = Findings_Store::load( Watch_URLs::FINDINGS_PROBLEMS );
@@ -419,7 +429,7 @@ class Watch_Term_Check {
 				<?php esc_html_e( 'No published show reaches these terms, so a dead URL here is not reaching a reader, and re-checking it cannot clear the row. The decision these need is whether the term should exist at all: a service that has shut down can be retired, which deletes the term and takes its rows off this report for good.', 'lwtv-underscores' ); ?>
 			</p>
 			<p class="description">
-				<?php esc_html_e( 'Two different things read as zero here. A term that genuinely serves nothing, and a term that has lost its host — the losing side of a contested host counts zero, and so does a term whose stored URL cannot be parsed, because neither one ever enters the host map shows are matched through. Check the Watch Providers tab before retiring anything you expected to be in use.', 'lwtv-underscores' ); ?>
+				<?php esc_html_e( 'Two different things read as zero here. A term that genuinely serves nothing, and a term that has lost its host — the losing side of a contested host counts zero, and so does a term whose stored URL cannot be parsed, because neither one ever enters the host map shows are matched through. Check Watch Providers, on this page, before retiring anything you expected to be in use.', 'lwtv-underscores' ); ?>
 			</p>
 			<?php self::render_table( $unused, true ); ?>
 		</details>
@@ -869,7 +879,7 @@ class Watch_Term_Check {
 	 * @return void
 	 */
 	private static function redirect_back(): void {
-		wp_safe_redirect( admin_url( 'admin.php?page=lwtv_data_check&tab=tab_watch_term_check' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . Watch_Data_Check::PAGE . '&tab=tab_watch_term_check' ) );
 		exit;
 	}
 }
