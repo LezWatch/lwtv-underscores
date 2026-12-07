@@ -35,4 +35,32 @@ class SearchLogRangeTest extends TestCase {
 
 		$this->assertSame( '2026-10-30 04:00:00', $out['start'] );
 	}
+
+	public function test_previous_is_the_same_span_one_period_back(): void {
+		$now = ( new \DateTimeImmutable( '2026-11-30 15:00:00', new \DateTimeZone( 'UTC' ) ) )->getTimestamp();
+		$out = Search_Log_Range::previous( 7, $now, new \DateTimeZone( 'America/New_York' ) );
+
+		$this->assertSame( 7, $out['days'] );
+		$this->assertSame( '2026-11-17 05:00:00', $out['start'] );
+		// Same elapsed time into its last day as now is into today.
+		$this->assertSame( '2026-11-23 15:00:00', $out['end'] );
+	}
+
+	public function test_previous_keeps_site_wall_time_across_dst(): void {
+		// 10:00 EST on 5 November; a week back is 10:00 EDT on 29 October.
+		$now = ( new \DateTimeImmutable( '2026-11-05 15:00:00', new \DateTimeZone( 'UTC' ) ) )->getTimestamp();
+		$out = Search_Log_Range::previous( 7, $now, new \DateTimeZone( 'America/New_York' ) );
+
+		$this->assertSame( '2026-10-23 04:00:00', $out['start'] );
+		$this->assertSame( '2026-10-29 14:00:00', $out['end'] );
+	}
+
+	public function test_previous_ends_where_the_current_range_starts_at_most(): void {
+		$now     = ( new \DateTimeImmutable( '2026-11-30 15:00:00', new \DateTimeZone( 'UTC' ) ) )->getTimestamp();
+		$tz      = new \DateTimeZone( 'America/New_York' );
+		$current = Search_Log_Range::bounds( 30, $now, $tz );
+		$out     = Search_Log_Range::previous( 30, $now, $tz );
+
+		$this->assertLessThan( $current['start'], $out['end'] );
+	}
 }

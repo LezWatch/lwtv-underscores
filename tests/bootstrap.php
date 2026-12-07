@@ -227,3 +227,5 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-sear
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-range.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-report.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-csv.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-worklist.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-daily.php';
