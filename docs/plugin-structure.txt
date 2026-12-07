@@ -127,8 +127,10 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── class-auto-posting.php - Auto-posting configuration for social media
     │   ├── class-debugging.php - Debug logging settings and display
     │   ├── class-exclusions.php - Lists any exclusions or overrides applied by admins (i.e. forcing someone to show as queer)
-    │   ├── class-validation.php - Data consistency checks (each one runs weekly)
+    │   ├── class-validation.php - Data consistency checks (each one runs weekly); renders both Data Validation and Watch Data Check
+    │   ├── class-watch-data-check.php - Admin-only Watch Data Check page (watch-provider checks), rendered by Validation
     │   ├── build/ - Pure decision logic for the admin screens (no WordPress calls)
+    │   │   ├── class-tool-pages.php - Pure: which admin page each validation check is listed on, and where an old bookmark for a moved check goes
     │   │   ├── class-exclusion-registry.php - Which meta values count as an editorial override, and how the Exclusion Checker describes each one
     │   │   ├── class-api-known-consumers.php - Pure: the known API consumers list (who a CSV consumer label is, how to reach them, whether the traffic is ours)
     │   │   ├── class-api-route-matcher.php - Pure: maps a logged request path onto the registered REST route that serves it, so raw paths group by route
