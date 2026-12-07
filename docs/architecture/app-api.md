@@ -24,7 +24,7 @@ Conventions the builders enforce: missing values are `null` (never `""`, `0` or 
 | Class | Owns |
 |---|---|
 | `App_Envelope` | The envelope, `data_version`, and plain-text helpers |
-| `App_Show_Record` | One show in contract field order: terms to ids, `trigger`, `star`, `queer_death`, score rounding, years, similar ids as ints |
+| `App_Show_Record` | One show in contract field order: terms to ids, `trigger`, `star`, `queer_death`, score rounding, years, similar ids as ints, `we_love` (`'on'` only) and `seasons` (positive int or null) |
 | `App_Catalogue` | Records sorted by id, similar ids that point at no catalogue show dropped, and the used-terms-only dictionaries |
 | `Service_Map` | Provider-to-service grouping (see [Grouping](#grouping-providers-into-services)) |
 | `App_Availability` | Stored provider meta compacted into ids, with provider, service and region dictionaries; empty types, regions and shows left out; ranks each region's services by streamable shows (`flatrate`, `free`, `ads` only) |
@@ -60,7 +60,7 @@ A flush deletes the transient immediately and again on `shutdown`. The second de
 | Save, trash, untrash or delete of a show | Both |
 | Term created, edited or deleted in a catalogue taxonomy (`lez_formats`, `lez_country`, `lez_stations`, `lez_genres`, `lez_tropes`, `lez_triggers`, `lez_stars`) | Catalogue |
 | Term created, edited or deleted in `lez_watch_urls` | Availability |
-| Meta added, updated or deleted on a show for `lezshows_the_score`, `lezshows_on_air`, `lezshows_triggerwarning`, `lezshows_similar_shows`, `lezshows_tmdb_id` and the three Airdates keys | Catalogue |
+| Meta added, updated or deleted on a show for `lezshows_the_score`, `lezshows_on_air`, `lezshows_triggerwarning`, `lezshows_similar_shows`, `lezshows_tmdb_id`, `lezshows_worthit_show_we_love`, `lezshows_seasons` and the three Airdates keys | Catalogue |
 | Meta written for the watch-provider data key (`Watch_Providers_Task::META_DATA`) | Availability |
 
 **Known gaps.** `wp_set_object_terms()` called without a save, and `delete_post_meta_by_key()`, fire none of these hooks, so they do not flush. The 24 hour TTL covers them.
