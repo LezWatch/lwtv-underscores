@@ -67,6 +67,8 @@ class AppShowRecordTest extends TestCase {
 				'score'        => '84.4',
 				'tmdb_id'      => '210001',
 				'similar'      => array( '90002' ),
+				'we_love'      => 'on',
+				'seasons'      => '5',
 			),
 			$overrides
 		);
@@ -97,6 +99,8 @@ class AppShowRecordTest extends TestCase {
 				'viewer_votes',
 				'tmdb_id',
 				'similar',
+				'we_love',
+				'seasons',
 			),
 			array_keys( $record )
 		);
@@ -122,6 +126,8 @@ class AppShowRecordTest extends TestCase {
 				'viewer_votes' => null,
 				'tmdb_id'      => 210001,
 				'similar'      => array( 90002 ),
+				'we_love'      => true,
+				'seasons'      => 5,
 			),
 			$record
 		);
@@ -260,5 +266,29 @@ class AppShowRecordTest extends TestCase {
 		$this->assertNull( App_Show_Record::build( $this->raw( array( 'tmdb_id' => '0' ) ) )['tmdb_id'] );
 		$this->assertNull( App_Show_Record::build( $this->raw( array( 'tmdb_id' => '' ) ) )['tmdb_id'] );
 		$this->assertNull( App_Show_Record::build( $this->raw( array( 'tmdb_id' => null ) ) )['tmdb_id'] );
+	}
+
+	public function test_we_love_is_true_only_for_on(): void {
+		$this->assertTrue( App_Show_Record::build( $this->raw( array( 'we_love' => 'on' ) ) )['we_love'] );
+		$this->assertFalse( App_Show_Record::build( $this->raw( array( 'we_love' => '' ) ) )['we_love'] );
+		$this->assertFalse( App_Show_Record::build( $this->raw( array( 'we_love' => 'off' ) ) )['we_love'] );
+		$this->assertFalse( App_Show_Record::build( $this->raw( array( 'we_love' => true ) ) )['we_love'] );
+
+		$raw = $this->raw();
+		unset( $raw['we_love'] );
+		$this->assertFalse( App_Show_Record::build( $raw )['we_love'] );
+	}
+
+	public function test_seasons_positive_int_else_null(): void {
+		$this->assertSame( 5, App_Show_Record::build( $this->raw( array( 'seasons' => '5' ) ) )['seasons'] );
+		$this->assertSame( 3, App_Show_Record::build( $this->raw( array( 'seasons' => 3 ) ) )['seasons'] );
+		$this->assertNull( App_Show_Record::build( $this->raw( array( 'seasons' => '0' ) ) )['seasons'] );
+		$this->assertNull( App_Show_Record::build( $this->raw( array( 'seasons' => '' ) ) )['seasons'] );
+		$this->assertNull( App_Show_Record::build( $this->raw( array( 'seasons' => 'abc' ) ) )['seasons'] );
+		$this->assertNull( App_Show_Record::build( $this->raw( array( 'seasons' => '-2' ) ) )['seasons'] );
+
+		$raw = $this->raw();
+		unset( $raw['seasons'] );
+		$this->assertNull( App_Show_Record::build( $raw )['seasons'] );
 	}
 }
