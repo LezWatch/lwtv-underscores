@@ -64,6 +64,7 @@ class Meilisearch {
 
 		// Search analytics: the log table and the other-names mask list.
 		add_action( 'admin_init', array( Search_Log_Store::class, 'maybe_install' ) );
+		add_action( 'admin_init', array( Search_Log_Dismissals::class, 'maybe_install' ) );
 		Search_Log_Masks::register();
 		( new Search_Log_Endpoint() )->register();
 		( new Search_Analytics_Page() )->register();

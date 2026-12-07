@@ -8,13 +8,7 @@
  */
 import { __ } from '@wordpress/i18n';
 
-const SCOPES = {
-	all: __( 'All', 'lwtv-underscores' ),
-	shows: __( 'Shows', 'lwtv-underscores' ),
-	characters: __( 'Characters', 'lwtv-underscores' ),
-	actors: __( 'Actors', 'lwtv-underscores' ),
-	content: __( 'Content', 'lwtv-underscores' ),
-};
+import { scopeLabel } from './format';
 
 /**
  * @param {Object}                   props         Props.
@@ -31,6 +25,7 @@ export default function ReportTable( { id, caption, rows, columns, action } ) {
 
 	return (
 		<div
+			id={ id }
 			className="lwtv-analytics__table"
 			role="region"
 			aria-labelledby={ captionId }
@@ -44,7 +39,7 @@ export default function ReportTable( { id, caption, rows, columns, action } ) {
 						<th scope="col">
 							{ __( 'Search', 'lwtv-underscores' ) }
 						</th>
-						<th scope="col">
+						<th scope="col" className="lwtv-analytics__scope">
 							{ __( 'Scope', 'lwtv-underscores' ) }
 						</th>
 						<th scope="col" className="lwtv-analytics__num">
@@ -73,18 +68,22 @@ export default function ReportTable( { id, caption, rows, columns, action } ) {
 						rows.map( ( row ) => (
 							<tr key={ `${ row.term }\u0000${ row.scope }` }>
 								<td className="lwtv-analytics__term">
-									{ row.masked ? (
-										<em>
-											{ __(
-												'(hidden name)',
-												'lwtv-underscores'
-											) }
-										</em>
-									) : (
-										row.term
-									) }
+									<span className="lwtv-analytics__term-text">
+										{ row.masked ? (
+											<em>
+												{ __(
+													'(hidden name)',
+													'lwtv-underscores'
+												) }
+											</em>
+										) : (
+											row.term
+										) }
+									</span>
 								</td>
-								<td>{ SCOPES[ row.scope ] || row.scope }</td>
+								<td className="lwtv-analytics__scope">
+									{ scopeLabel( row.scope ) }
+								</td>
 								<td className="lwtv-analytics__num">
 									{ Number( row.searches ).toLocaleString() }
 								</td>

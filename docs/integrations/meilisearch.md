@@ -352,18 +352,31 @@ wp lwtv meili dictionary apply # re-send it to every index and wait; each index 
 
 wp-admin → **Search → Analytics** (admins only) shows what visitors searched for. It keeps no personal data: no IP address, user, cookie or browser details. Searches by anyone who can edit posts are never logged, so testing your own searches won't show up. How it works: [architecture](../architecture/meilisearch.md#search-analytics).
 
-**Reading the page.** Pick **7, 30 or 90 days** (the URL keeps `&range=`; 7 is the default). Four cards sit on top:
+**Reading the page.** It's built for a weekly look. Pick **7, 30 or 90 days** (the URL keeps `&range=`; 7 is the default). At the top, one line:
 
-- **Total searches:** every logged search. One visitor refining a search within 5 seconds counts once.
-- **Zero-result rate:** searches that found nothing, out of searches Meilisearch answered. Searches that fell back to WordPress search aren't counted either way.
-- **Average response time:** how long the search took in the visitor's browser, in ms (for the results page, the wait for the page).
-- **Fallback rate:** searches where Meilisearch failed or timed out and WordPress search took over, out of all searches.
+- **Searches:** every logged search. One visitor refining a search within 5 seconds counts once.
+- **Found nothing:** searches that found nothing, out of searches Meilisearch answered. Searches that fell back to WordPress search aren't counted either way.
+- **Typical response:** the median time in the visitor's browser, in ms (for the results page, the wait for the page), with the time 95% of searches beat.
+- **Fell back:** searches where Meilisearch failed or timed out and WordPress search took over, out of all searches.
 
-Then three tables (top 50 each):
+Each says how it changed since the same length of time before (for 7 days, the 7 days before that).
 
-- **Top zero-result searches:** what people looked for and didn't find: missing shows, abbreviations, ship names. **+ Add synonym** opens Search → Synonyms, where you add the pair.
-- **Top searches:** the most common, with average hits (a dash when every search for it fell back). **Test** opens Search → Compare with the term, and the index when it wasn't "All", already searched.
+Below it, two charts: **searches per day** and **found nothing per day**. Past 30 days each bar is a week. Hover a day, or tab to the chart and use the arrow keys, to read its numbers.
+
+**To review** is the worklist: every search that found nothing, one row per term, most searched first. Each row says where it found nothing and, if somewhere else found it, where. Filter by:
+
+- **Found elsewhere:** nothing in the scope picked (say Shows), but another scope finds it. Often a show that's missing, or a network or genre searched as a show. **Search shows** opens TV Shows searched for the term, drafts included.
+- **Never found:** nothing anywhere it was searched. A typo, another language, or something not in the database yet. **Add synonym** opens Search → Synonyms with a new one-way entry for the term ready to fill in; **Search shows** is there too.
+- **Likely noise:** fewer than 3 letters. **Dismiss all noise** clears them in one go.
+
+**New** means it didn't fail in the period before. **Dismiss** takes a row off the list in every scope it failed in; a row that failed in several scopes also has a button per scope. A dismissed search comes back if it fails again more than 30 days after it was dismissed. **N dismissed** lists them, with who dismissed each and when, and **Undo**.
+
+Beside the list: the **top 10 searches** (each opens Search → Compare with the term, and the index when it wasn't "All", already searched) and a **Speed** count of slow and fallback searches. Below, the full tables (top 50 each):
+
+- **Top searches:** the most common, with average hits (a dash when every search for it fell back). **Test** opens Compare.
 - **Slow and fallback searches:** over 1,500 ms or fell back, with average time and fallback count. A term here more than once is worth a look.
+
+**Clear all logs** is inside **Manage logs** at the bottom. It deletes every logged search and keeps dismissals.
 
 A term in *italics* as "(hidden name)" was an actor's other name, replaced before it was saved. It has no Test link. The counts are real.
 

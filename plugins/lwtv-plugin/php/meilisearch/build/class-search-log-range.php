@@ -62,4 +62,24 @@ class Search_Log_Range {
 			'end'   => $end->format( 'Y-m-d H:i:s' ),
 		);
 	}
+
+	/**
+	 * The bounds of the period before: the same span, moved back by $days site
+	 * days. It ends as far into its last day as now is into today, so a
+	 * part-finished today compares with an equally part-finished day.
+	 *
+	 * @param int           $days Range in days (as returned by days()).
+	 * @param int           $now  Current Unix time.
+	 * @param \DateTimeZone $tz   Site timezone.
+	 * @return array{days:int, start:string, end:string} UTC `Y-m-d H:i:s`.
+	 */
+	public static function previous( int $days, int $now, \DateTimeZone $tz ): array {
+		// Moved in site wall time, so a DST change between the two periods doesn't shift it by an hour.
+		$then = ( new \DateTimeImmutable( '@' . $now ) )
+			->setTimezone( $tz )
+			->modify( '-' . $days . ' days' )
+			->getTimestamp();
+
+		return self::bounds( $days, $then, $tz );
+	}
 }

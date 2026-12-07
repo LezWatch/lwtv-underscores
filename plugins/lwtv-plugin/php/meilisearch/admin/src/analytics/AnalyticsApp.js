@@ -1,7 +1,9 @@
 /**
- * The Search Analytics screen: a 7 / 30 / 90 day range (kept in the URL as
- * &range=), four summary cards and three tables, with a CSV download and a
- * button that deletes every logged search.
+ * The Search Analytics screen, for a weekly review: a 7 / 30 / 90 day range
+ * (kept in the URL as &range=), a one-line summary with changes since the
+ * previous period, searches and zero-result rate per day, and the worklist of
+ * failed searches to act on or dismiss. Top searches and speed sit beside it;
+ * the full top and slow tables, the CSV and Clear are below.
  */
 import apiFetch from '@wordpress/api-fetch';
 import { Button, Notice, Spinner } from '@wordpress/components';
@@ -9,10 +11,15 @@ import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 import useAnnounce, { LiveRegion } from '../shared/useAnnounce';
-import Cards, { DASH, ms } from './Cards';
+import DailyCharts from './DailyCharts';
+import DismissedList from './DismissedList';
+import { DASH, ms } from './numbers';
+import { num } from './format';
 import RangePicker from './RangePicker';
 import ReportTable from './ReportTable';
-import { COMPARE_URL, CSV_URL, RANGES, REST, RULES_URL } from './config';
+import SummaryLine from './SummaryLine';
+import Worklist from './Worklist';
+import { COMPARE_URL, CSV_URL, DISMISSALS, RANGES, REST } from './config';
 import './style.scss';
 
 /**
@@ -85,6 +92,9 @@ export default function AnalyticsApp() {
 	const [ clearing, setClearing ] = useState( false );
 	const [ clearError, setClearError ] = useState( '' );
 	const [ cleared, setCleared ] = useState( '' );
+	const [ dismissing, setDismissing ] = useState( false );
+	const [ dismissError, setDismissError ] = useState( '' );
+	const [ showDismissed, setShowDismissed ] = useState( false );
 	const [ announcement, say ] = useAnnounce();
 	// Only the newest request may fill the screen.
 	const latest = useRef( 0 );
@@ -184,6 +194,63 @@ export default function AnalyticsApp() {
 			.finally( () => setClearing( false ) );
 	};
 
+	// Dismiss a term in some scopes, then reload so counts and charts agree.
+	const dismiss = ( term, scopes ) => {
+		setDismissing( true );
+		setDismissError( '' );
+		return apiFetch( {
+			path: `/${ DISMISSALS }`,
+			method: 'POST',
+			data: { term, scopes },
+		} )
+			.then( () => {
+				say(
+					sprintf(
+						/* translators: %s: search term. */
+						__( 'Dismissed “%s”.', 'lwtv-underscores' ),
+						term
+					)
+				);
+				return load( days );
+			} )
+			.catch( ( e ) =>
+				setDismissError(
+					e?.message ||
+						__(
+							'Could not dismiss that search.',
+							'lwtv-underscores'
+						)
+				)
+			)
+			.finally( () => setDismissing( false ) );
+	};
+
+	const undo = ( term, scope ) =>
+		apiFetch( {
+			path: `/${ DISMISSALS }`,
+			method: 'DELETE',
+			data: { term, scope },
+		} )
+			.then( () => {
+				say(
+					sprintf(
+						/* translators: %s: search term. */
+						__( '“%s” is back on the list.', 'lwtv-underscores' ),
+						term
+					)
+				);
+				return load( days );
+			} )
+			.catch( ( e ) =>
+				setDismissError(
+					e?.message ||
+						__(
+							'Could not undo that dismissal.',
+							'lwtv-underscores'
+						)
+				)
+			);
+
 	if ( ! data ) {
 		return loadError ? (
 			<Notice status="error" isDismissible={ false }>
@@ -195,6 +262,11 @@ export default function AnalyticsApp() {
 	}
 
 	const empty = ! data.summary || ! data.summary.total;
+	// Searches slower than the threshold or served by the fallback (the table's top groups).
+	const slowCount = ( data.slow || [] ).reduce(
+		( n, row ) => n + Number( row.searches || 0 ),
+		0
+	);
 
 	return (
 		<div className="lwtv-analytics" aria-busy={ loading }>
@@ -212,18 +284,6 @@ export default function AnalyticsApp() {
 							{ __( 'Download CSV', 'lwtv-underscores' ) }
 						</a>
 					) }
-					<Button
-						variant="secondary"
-						isDestructive
-						onClick={ clearAll }
-						isBusy={ clearing }
-						disabled={ clearing }
-						// Keep focus on the button while it works.
-						accessibleWhenDisabled
-						__next40pxDefaultSize
-					>
-						{ __( 'Clear all logs', 'lwtv-underscores' ) }
-					</Button>
 				</div>
 			</div>
 
@@ -250,27 +310,109 @@ export default function AnalyticsApp() {
 				</p>
 			) : (
 				<>
-					<Cards summary={ data.summary } />
+					<SummaryLine
+						summary={ data.summary }
+						change={ data.change }
+						days={ days }
+					/>
+					<DailyCharts daily={ data.daily } />
 
-					<ReportTable
-						id="lwtv-analytics-zero"
-						caption={ __(
-							'Top zero-result searches',
-							'lwtv-underscores'
-						) }
-						rows={ data.zero || [] }
-						columns={ [] }
-						action={ () =>
-							RULES_URL ? (
-								<a href={ RULES_URL }>
+					{ dismissError && (
+						<Notice
+							status="error"
+							onRemove={ () => setDismissError( '' ) }
+						>
+							{ dismissError }
+						</Notice>
+					) }
+
+					<div className="lwtv-analytics__columns">
+						<div className="lwtv-analytics__main">
+							{ showDismissed ? (
+								<DismissedList
+									onUndo={ undo }
+									onClose={ () => setShowDismissed( false ) }
+								/>
+							) : (
+								<Worklist
+									worklist={ data.worklist || {} }
+									busy={ dismissing }
+									onDismiss={ dismiss }
+									onDismissed={ () =>
+										setShowDismissed( true )
+									}
+								/>
+							) }
+						</div>
+
+						<aside className="lwtv-analytics__side">
+							<section className="card lwtv-analytics__panel">
+								<h2>
+									{ __( 'Top searches', 'lwtv-underscores' ) }
+								</h2>
+								<ol className="lwtv-analytics__top">
+									{ ( data.top || [] )
+										.slice( 0, 10 )
+										.map( ( row ) => (
+											<li
+												key={ `${ row.term }\u0000${ row.scope }` }
+											>
+												{ row.masked ||
+												! COMPARE_URL ? (
+													<span>
+														{ row.masked
+															? __(
+																	'(hidden name)',
+																	'lwtv-underscores'
+																)
+															: row.term }
+													</span>
+												) : (
+													<a href={ testUrl( row ) }>
+														{ row.term }
+													</a>
+												) }
+												<span>
+													{ num( row.searches ) }
+												</span>
+											</li>
+										) ) }
+								</ol>
+								<a href="#lwtv-analytics-top">
 									{ __(
-										'+ Add synonym',
+										'All top searches',
 										'lwtv-underscores'
 									) }
 								</a>
-							) : null
-						}
-					/>
+							</section>
+
+							<section className="card lwtv-analytics__panel">
+								<h2>{ __( 'Speed', 'lwtv-underscores' ) }</h2>
+								<p>
+									{ sprintf(
+										/* translators: %s: number of slow or fallback searches. */
+										_n(
+											'%s search was slow or fell back to WordPress search.',
+											'%s searches were slow or fell back to WordPress search.',
+											slowCount,
+											'lwtv-underscores'
+										),
+										num( slowCount )
+									) }
+								</p>
+								<a href="#lwtv-analytics-slow">
+									{ __(
+										'See slow and fallback searches',
+										'lwtv-underscores'
+									) }
+								</a>
+							</section>
+						</aside>
+					</div>
+
+					<h2 className="lwtv-analytics__reports-title">
+						{ __( 'Full reports', 'lwtv-underscores' ) }
+					</h2>
 
 					<ReportTable
 						id="lwtv-analytics-top"
@@ -324,6 +466,28 @@ export default function AnalyticsApp() {
 					/>
 				</>
 			) }
+
+			<details className="lwtv-analytics__manage">
+				<summary>{ __( 'Manage logs', 'lwtv-underscores' ) }</summary>
+				<p>
+					{ __(
+						'Logged searches older than 90 days are deleted every night. Clearing deletes every logged search now and can’t be undone. Dismissed searches are kept.',
+						'lwtv-underscores'
+					) }
+				</p>
+				<Button
+					variant="secondary"
+					isDestructive
+					onClick={ clearAll }
+					isBusy={ clearing }
+					disabled={ clearing }
+					// Keep focus on the button while it works.
+					accessibleWhenDisabled
+					__next40pxDefaultSize
+				>
+					{ __( 'Clear all logs…', 'lwtv-underscores' ) }
+				</Button>
+			</details>
 		</div>
 	);
 }

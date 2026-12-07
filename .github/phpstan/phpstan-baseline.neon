@@ -949,12 +949,6 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/cpts/shows/watching/class-watch-url-health.php
 
 		-
-			message: '#^Offset ''level'' on array\{level\: ''actor'', message\: ''Homepage duplicates…'', fix\: array\{''\\\\LWTV\\\\Debugger…'', ''fix_homepage…''\}, fix_label\: ''removes the homepage''\}\|array\{level\: ''actor'', message\: ''Homepage points to…'', fix\: array\{''\\\\LWTV\\\\Debugger…'', ''fix_homepage…''\}, fix_label\: ''moves it to the…''\}\|array\{level\: ''actor'', message\: ''Instagram ID is an…'', fix\: array\{''\\\\LWTV\\\\Debugger…'', ''remove_imdb_from…''\}, fix_label\: ''removes it''\}\|array\{level\: ''actor'', message\: ''The IMDb field…'', fix\: array\{''\\\\LWTV\\\\Debugger…'', ''extract_imdb_from…''\}, fix_label\: ''replaces it with…''\}\|array\{level\: ''actor'', message\: ''Twitter ID is an…'', fix\: array\{''\\\\LWTV\\\\Debugger…'', ''remove_imdb_from…''\}, fix_label\: ''removes it''\}\|array\{level\: ''actor''\|''show'', message\: ''Airdate problem\.''\|''Homepage points to…''\|''IMDb ID disagrees…''\|''IMDb ID is invalid …''\|''IMDb ID is not set\.''\|''Instagram ID is…''\|''Likely Dupe \-…''\|''No airdates\.''\|''No biography found\.''\|''No character on…''\|''No characters…''\|''No country\.''\|''No end\-date\. If the…''\|''No format\.''\|''No genres\.''\|''No image found\.''\|''No IMDb ID\.''\|''No quality rating\.''\|''No realness rating\.''\|''No screentime…''\|''No start date\.''\|''No stations\.''\|''No worthit details\.''\|''Score is 0 or not…''\|''Start date is AFTER…''\|''This actor is a…''\|''This show is a…''\|''Twitter ID is…''\|''Wikipedia URL does…''\}\|array\{level\: ''character'', message\: ''A show this…''\|''Character marked as…''\|''Dead but missing…''\|''Missing Queer IRL…''\|''No actors listed…''\|''No actors listed\.''\|''No role set\.''\|''No show name set\.''\|''No shows listed\.''\|''No years on air set\.''\|''Tagged Queer IRL,…''\}\|array\{level\: ''character'', message\: ''No cliché set\.'', fix\: array\{''\\\\LWTV\\\\Debugger…'', ''add_none_cliche''\}, fix_label\: ''adds the "none"…''\}\|array\{level\: ''show'', message\: ''No queer characters…'', fix\: array\{''\\\\LWTV\\\\Debugger\\\\Shows'', ''flag_no_characters''\}, fix_label\: ''flags it as having…'', manual\: true\}\|array\{level\: ''show'', message\: ''No Thumb score\.'', fix\: array\{''\\\\LWTV\\\\Debugger\\\\Shows'', ''set_thumb_tbd''\}, fix_label\: ''sets it to TBD''\}\|array\{level\: ''show'', message\: ''No tropes set\.'', fix\: array\{''\\\\LWTV\\\\Debugger\\\\Shows'', ''add_none_trope''\}, fix_label\: ''adds the "none"…''\}\|array\{level\: ''show'', message\: ''On\-air meta does…''\|''Show has no on\-air…'', fix\: array\{''\\\\LWTV\\\\Debugger\\\\OnAir'', ''fix_on_air_status''\}, fix_label\: ''recalculates the on…''\}\|array\{level\: ''show'', message\: ''The IMDb field…'', fix\: array\{''\\\\LWTV\\\\Debugger\\\\Shows'', ''extract_imdb_from…''\}, fix_label\: ''replaces it with…''\}\|array\{level\: ''watch_term'', message\: ''Another provider…''\|''Not re\-checked yet…''\|''The host blocked us…''\|''The URL answers,…''\|''The URL does not…''\|''This term has no…''\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/debugger/build/class-issue-registry.php
-
-		-
 			message: '#^Offset ''term'' on array\{issue\: ''show\-missing\-trope'', term\: ''lez_tropes''\}\|array\{issue\: ''show\-no\-country'', term\: ''lez_country''\}\|array\{issue\: ''show\-no\-format'', term\: ''lez_formats''\}\|array\{issue\: ''show\-no\-genres'', term\: ''lez_genres''\}\|array\{issue\: ''show\-no\-stations'', term\: ''lez_stations''\} in isset\(\) always exists and is not nullable\.$#'
 			identifier: isset.offset
 			count: 1
@@ -2375,18 +2369,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/statistics/templates/actors.php
-
-		-
-			message: '#^Offset 0 on non\-empty\-list\<array\{label\: mixed, count\: mixed, pct\: 0\|float, class\: literal\-string&non\-falsy\-string\}\> on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/statistics/templates/actors/gender.php
-
-		-
-			message: '#^Offset 0 on non\-empty\-list\<array\{label\: mixed, count\: mixed, pct\: 0\|float, class\: literal\-string&non\-falsy\-string\}\> on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/statistics/templates/actors/sexuality.php
 
 		-
 			message: '#^Parameter \#1 \$text of function esc_html expects string, int given\.$#'

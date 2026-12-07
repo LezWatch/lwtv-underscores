@@ -82,4 +82,88 @@ class Search_Log_Report {
 
 		return $out;
 	}
+
+	/**
+	 * A percentile of response times, nearest-rank.
+	 *
+	 * @param array $counts Rows of {ms, n}: how many searches took each time, in any order.
+	 * @param float $p      Percentile, 0 to 100.
+	 * @return int|null Milliseconds, or null with no searches.
+	 */
+	public static function percentile( array $counts, float $p ): ?int {
+		$times = array();
+		foreach ( $counts as $row ) {
+			$n = (int) ( $row['n'] ?? 0 );
+			if ( $n > 0 ) {
+				$ms           = (int) ( $row['ms'] ?? 0 );
+				$times[ $ms ] = ( $times[ $ms ] ?? 0 ) + $n;
+			}
+		}
+
+		$total = array_sum( $times );
+		if ( 0 === $total ) {
+			return null;
+		}
+
+		ksort( $times );
+		$rank = max( 1, (int) ceil( max( 0.0, min( 100.0, $p ) ) / 100 * $total ) );
+		$seen = 0;
+		foreach ( $times as $ms => $n ) {
+			$seen += $n;
+			if ( $seen >= $rank ) {
+				return (int) $ms;
+			}
+		}
+
+		return (int) array_key_last( $times );
+	}
+
+	/**
+	 * The median and 95th-percentile response times.
+	 *
+	 * @param array $counts Rows of {ms, n}.
+	 * @return array{p50_ms:?int, p95_ms:?int}
+	 */
+	public static function timing( array $counts ): array {
+		return array(
+			'p50_ms' => self::percentile( $counts, 50 ),
+			'p95_ms' => self::percentile( $counts, 95 ),
+		);
+	}
+
+	/**
+	 * How the summary changed since the previous period. Each change is null
+	 * when either period can't give it.
+	 *
+	 * @param array $current  {total, zero_rate, p50_ms, fallback_rate}.
+	 * @param array $previous The same, for the previous period.
+	 * @return array{total_pct:?float, zero_rate_pts:?float, p50_ms:?int, fallback_rate_pts:?float}
+	 *     total_pct is the percent change in searches; the rates change in percentage points.
+	 */
+	public static function change( array $current, array $previous ): array {
+		$before = (int) ( $previous['total'] ?? 0 );
+
+		return array(
+			'total_pct'         => $before > 0 ? round( ( (int) ( $current['total'] ?? 0 ) - $before ) / $before * 100, 1 ) : null,
+			'zero_rate_pts'     => self::difference( $current['zero_rate'] ?? null, $previous['zero_rate'] ?? null ),
+			'p50_ms'            => isset( $current['p50_ms'], $previous['p50_ms'] ) ? (int) $current['p50_ms'] - (int) $previous['p50_ms'] : null,
+			'fallback_rate_pts' => self::difference( $current['fallback_rate'] ?? null, $previous['fallback_rate'] ?? null ),
+		);
+	}
+
+	/**
+	 * A difference in percentage points, or null.
+	 *
+	 * @param mixed $now    Current rate.
+	 * @param mixed $before Previous rate.
+	 * @return float|null One decimal.
+	 */
+	private static function difference( $now, $before ): ?float {
+		if ( null === $now || null === $before ) {
+			return null;
+		}
+
+		// round() of a -0.0 result would print as "-0".
+		return round( (float) $now - (float) $before, 1 ) + 0.0;
+	}
 }

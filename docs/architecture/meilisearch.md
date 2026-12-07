@@ -382,18 +382,26 @@ An actor's other names (`lezactors_other_names`, which can be dead names) are ne
 
 ### Reports
 
-`Search_Analytics_Page` adds the submenu page (menu priority 24, after Compare at 23), prints `#lwtv-meili-analytics-root` and loads the one admin bundle on that screen. `Search_Analytics_Rest` serves `lwtv/v1/meili-analytics` (`manage_options` plus the REST nonce): `GET ?range=` returns `{ days, start, end, summary, zero, top, slow }`, `DELETE` clears the table and returns `{ deleted }`.
+`Search_Analytics_Page` adds the submenu page (menu priority 24, after Compare at 23), prints `#lwtv-meili-analytics-root` and loads the one admin bundle on that screen. `Search_Analytics_Rest` serves `lwtv/v1/meili-analytics` (`manage_options` plus the REST nonce): `GET ?range=` returns `{ days, start, end, summary, change, daily, worklist, zero, top, slow }`, `DELETE` clears the table and returns `{ deleted }`. The screen is built for a weekly review (#790): a summary line, two daily charts, then the worklist of failed searches with Top searches and Speed beside it, and the full top and slow tables below. Clear sits in a closed "Manage logs" section at the foot.
 
-- **Range.** `Search_Log_Range::days()` accepts 7, 30 or 90 (anything else becomes 7). `bounds()` runs from site-time midnight `days - 1` days ago to now, as UTC `Y-m-d H:i:s`.
-- **Cards** (`Search_Log_Report::summary()`):
-  - Total searches: all rows.
-  - Zero-result rate: rows with no hits **and not a fallback** ÷ rows that are not fallbacks, one decimal.
-  - Average response time: mean of `response_time_ms` over all rows, whole ms.
-  - Fallback rate: fallback rows ÷ all rows, one decimal.
-  - A rate with no rows to measure is null. An empty range shows "No searches logged in this range." in place of the cards and tables.
-- **Top zero-result searches:** non-fallback rows with 0 hits, grouped by term and scope, most searches first, top 50 (`Search_Log_Report::LIMIT`). "+ Add synonym" goes to Search → Synonyms (the list's page; it doesn't prefill the term).
-- **Top searches:** grouped by term and scope, searches and average hits, top 50. **Average hits skips fallback rows** (a fallback's 0 isn't a real count); a group that is all fallbacks shows a dash. "Test" goes to Search → Compare with `&q=<term>`, plus `&type=<scope>` when the scope isn't `all`. Compare reads both once on load, picks the index if it has a radio for it, and runs the search.
-- **Slow and fallback searches:** rows with `used_fallback = 1` or `response_time_ms > 1500` (`SLOW_MS`), grouped by term and scope, with searches, average time and fallback count, top 50.
+- **Range.** `Search_Log_Range::days()` accepts 7, 30 or 90 (anything else becomes 7). `bounds()` runs from site-time midnight `days - 1` days ago to now, as UTC `Y-m-d H:i:s`. `previous()` is the same length of time just before it (now moved back `days` in site time), for the changes.
+- **Summary line** (`Search_Log_Report::summary()` plus `timing()`):
+  - Searches: all rows.
+  - Found nothing: rows with no hits **and not a fallback** ÷ rows that are not fallbacks, one decimal.
+  - Typical response: the median (`p50_ms`), with the 95th percentile (`p95_ms`) beside it. `percentile()` is nearest-rank over `{ ms, n }` counts from `Search_Log_Store::timing()`, so no row list is held. The mean (`avg_ms`) is still returned.
+  - Fell back: fallback rows ÷ all rows, one decimal.
+  - A rate with no rows to measure is null. An empty range shows "No searches logged in this range." in place of everything else.
+  - **Changes** (`change( current, previous )`): searches in percent, the two rates in points, the median in ms; null when either period has nothing to compare. They are written in words ("up 12%", "40 ms faster"), never colour or an arrow alone.
+- **Daily charts** (`Build\Search_Log_Daily::series()`): searches per day as bars, and the zero-result rate per day as a line. The store counts rows in 15-minute UTC buckets (`daily()`), so the build can place them on site-time days whatever the offset (half- and quarter-hour zones included). Over 30 days (`WEEKLY_AFTER`) the points are weeks ending today, so only the first can be short. Plain SVG, no chart library. The columns are one `role="slider"` (one Tab stop; arrows, Home and End move between days; `aria-valuetext` reads the day), with a live readout and a screen-reader table of the same numbers.
+- **Worklist** (`Build\Search_Log_Worklist::build()`, pure and unit-tested): one row per term (folded with `Search_Log_Mask::fold()`, the most-searched spelling shown), with the scopes it found nothing in. `Search_Log_Store::worklist()` reads, for every term that failed in the range, its zero-result count, hit searches, average hits over hit rows and last zero-result time per scope, capped at 5,000 rows (`WORKLIST_LIMIT`). Fallback rows never count as failures. Masked terms never appear. The REST answer carries the first 500 items (`WORKLIST_ITEMS`) and the full `total`. Groups:
+  - **Found elsewhere:** nothing in the scope picked, but another scope it wasn't failing in found it (average hits shown). Action: **Search shows** (the TV Shows list, every status, searched for the term).
+  - **Never found:** nothing in every scope it was searched in. Actions: **Add synonym** (Search → Synonyms with `&q=<term>`, which opens a new one-way entry with the term filled in and then drops `q` from the URL) and Search shows.
+  - **Likely noise:** fewer than 3 letters (`\p{L}`). Listed on its own, with "Dismiss all noise". "All" counts found elsewhere plus never found.
+  - "New" marks a term that didn't fail in the previous period. Most searched first.
+- **Dismissals** (`Search_Log_Dismissals`, table `{prefix}lwtv_search_dismissed`: `term_key` (folded), `index_scope`, `term`, `dismissed_at` (UTC), `user_id`, unique on term and scope; installed on `admin_init`, `lwtv_search_dismissed_db_version`). **Per scope**: Dismiss on a row dismisses every scope it failed in; a row that failed in several scopes also has a button per scope. A dismissed scope comes back when it fails again more than 30 days after it was dismissed (`RESURFACE_DAYS`); until then it is left out, and still counts as failing, so it can't make the term "found elsewhere". The dismissed list (`GET/POST/DELETE lwtv/v1/meili-analytics/dismissals`) shows who dismissed what and when, with Undo. The placeholder is never stored. Clearing the logs keeps dismissals.
+- **Top searches:** grouped by term and scope, searches and average hits, top 50. **Average hits skips fallback rows** (a fallback's 0 isn't a real count); a group that is all fallbacks shows a dash. The side panel lists the top 10, each linking to Search → Compare with `&q=<term>`, plus `&type=<scope>` when the scope isn't `all`. Compare reads both once on load, picks the index if it has a radio for it, and runs the search.
+- **Slow and fallback searches:** rows with `used_fallback = 1` or `response_time_ms > 1500` (`SLOW_MS`), grouped by term and scope, with searches, average time and fallback count, top 50. The Speed panel counts them.
+- `zero` (top zero-result searches by term and scope) is still returned, for the CSV and the CLI, but the screen shows the worklist instead.
 - SQL does the grouping through `$wpdb->prepare()`; `Search_Log_Report::rows()` shapes the rows (types, rounding, the masked flag).
 
 ### CSV

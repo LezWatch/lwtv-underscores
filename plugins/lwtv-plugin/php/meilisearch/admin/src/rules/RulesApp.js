@@ -26,6 +26,29 @@ const POLL_MS = Number( config.pollMs ) || 2000;
 const POLL_MAX_MS = Number( config.pollMaxMs ) || 60000;
 const EMPTY = { two_way: [], one_way: [] };
 
+/**
+ * A search term handed over in the URL (&q=, from Search → Analytics' "Add
+ * synonym"), read once and then taken out of the URL, so a reload doesn't add
+ * the row again.
+ *
+ * @return {string} The term, or ''.
+ */
+function takeTermFromUrl() {
+	try {
+		const url = new URL( window.location.href );
+		const term = ( url.searchParams.get( 'q' ) || '' )
+			.trim()
+			.slice( 0, 191 );
+		if ( url.searchParams.has( 'q' ) ) {
+			url.searchParams.delete( 'q' );
+			window.history.replaceState( window.history.state, '', url );
+		}
+		return term;
+	} catch {
+		return '';
+	}
+}
+
 export default function RulesApp() {
 	const [ loaded, setLoaded ] = useState( false );
 	const [ loadError, setLoadError ] = useState( '' );
@@ -115,7 +138,25 @@ export default function RulesApp() {
 		apiFetch( { path: `/${ REST }` } )
 			.then( ( data ) => {
 				const synonyms = data.rules?.synonyms || EMPTY;
-				showRules( synonyms );
+				const rows = toRows( synonyms );
+				const term = takeTermFromUrl();
+				setTwoWay( rows.twoWay );
+				// A handed-over term starts a new one-way entry: people type it → [what it means].
+				setOneWay(
+					term
+						? [
+								...rows.oneWay,
+								{ key: newKey(), from: term, to: [] },
+							]
+						: rows.oneWay
+				);
+				if ( term ) {
+					setTab( 'one_way' );
+					setFocusRequest( {
+						kind: 'one_way',
+						row: rows.oneWay.length,
+					} );
+				}
 				setSaved( synonyms );
 				setWarnings( data.warnings || [] );
 				setExportFile( data.export || null );
