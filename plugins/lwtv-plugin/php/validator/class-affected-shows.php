@@ -12,7 +12,7 @@
  * unpublished posts are dropped, because those we can see.
  *
  * No JavaScript. <details> is native and degrades to an open list, which matches
- * the no-JS stance the Watch Providers tab already takes.
+ * the no-JS stance the Watch Data Check page already takes.
  */
 
 namespace LWTV\Validator;
