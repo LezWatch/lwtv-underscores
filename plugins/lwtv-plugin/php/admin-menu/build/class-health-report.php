@@ -43,10 +43,13 @@ class Health_Report {
 	 * @param  array<string, array<string, mixed>>         $checks   Per-check inputs keyed by tab slug:
 	 *                                                               name, severity, link_tab, count, cached,
 	 *                                                               stored, new, resolved, last, and optional
-	 *                                                               cron (false = not in the weekly rotation).
+	 *                                                               cron (false = not in the weekly rotation),
+	 *                                                               page (the admin page the row opens) and
+	 *                                                               admin_only (true = only admins can open it).
 	 * @param  int                                          $now     Current Unix time.
-	 * @param  bool                                         $is_admin Whether the viewer sees stale-check warnings.
-	 * @return array{tiers: array<string, list<array{key:string, name:string, count:int, new:int, resolved:int, link_tab:string, as_of:bool, last:int}>>, stale: list<array{name:string,last:int}>, last_checked: int, all_clear: bool}
+	 * @param  bool                                         $is_admin Whether the viewer sees stale-check warnings
+	 *                                                               and admin-only checks.
+	 * @return array{tiers: array<string, list<array{key:string, name:string, count:int, new:int, resolved:int, link_tab:string, page:string, as_of:bool, last:int}>>, stale: list<array{name:string,last:int}>, last_checked: int, all_clear: bool}
 	 */
 	public static function build( array $checks, int $now, bool $is_admin ): array {
 		$tiers        = array_fill_keys( self::TIERS, array() );
@@ -54,6 +57,12 @@ class Health_Report {
 		$last_checked = 0;
 
 		foreach ( $checks as $key => $check ) {
+			// A row the viewer can't open is left out entirely, including from
+			// "last checked", rather than shown as a link that refuses them.
+			if ( ! $is_admin && ! empty( $check['admin_only'] ) ) {
+				continue;
+			}
+
 			$cached = (bool) ( $check['cached'] ?? false );
 			$count  = $cached ? (int) ( $check['count'] ?? 0 ) : (int) ( $check['stored'] ?? 0 );
 			$last   = (int) ( $check['last'] ?? 0 );
@@ -88,6 +97,7 @@ class Health_Report {
 				'new'      => (int) ( $check['new'] ?? 0 ),
 				'resolved' => (int) ( $check['resolved'] ?? 0 ),
 				'link_tab' => (string) ( $check['link_tab'] ?? $key ),
+				'page'     => (string) ( $check['page'] ?? Tool_Pages::DEFAULT_PAGE ),
 				'as_of'    => ! $cached,
 				'last'     => $last,
 			);
