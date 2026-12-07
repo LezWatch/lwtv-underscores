@@ -102,7 +102,7 @@ Collisions are blocking for the same reason, from the other direction: host matc
 
 ## Watch Providers tab
 
-`Validator\Watch_Providers` ([class-watch-providers.php](../../plugins/lwtv-plugin/php/validator/class-watch-providers.php)) is the Data Validation tab for host-to-term problems. It shows two kinds, and they are read differently on purpose.
+`Validator\Watch_Providers` ([class-watch-providers.php](../../plugins/lwtv-plugin/php/validator/class-watch-providers.php)) is the tab for host-to-term problems on the admin-only Watch Data Check page (`admin.php?page=lwtv_watch_data_check`; see [validation-screen.md](validation-screen.md#pages)). Until 8.1.4 it was on Data Validation, and old bookmarks redirect admins to the new page. It shows two kinds, and they are read differently on purpose.
 
 ### Hosts with no term: a stored worklist
 
@@ -126,7 +126,7 @@ The `watchhosts` debugger check (`Debugger\Watch_Host_Collisions`, `wp lwtv debu
 | Assign to an existing term / create a term | A local write, instant and safe in a request. One form per row posting to `admin-post.php` (`ACTION_ASSIGN`). The submit button's `do` value (`suggest`, `assign`, `create`) decides which it is, never which fields happen to be filled in. |
 | Look up names | Fetches third-party hosts over HTTP, so it is hard-capped (`UI_BATCH`, `UI_TIMEOUT`, `UI_TIME_BUDGET`; see [scheduling.md](scheduling.md#admin-request-lookups)). The unbounded version is the CLI. |
 
-Writing needs `manage_categories` (`CAP_MANAGE`). The admin-post handlers are hooked from code that runs on every admin request, not from `Admin_Menu\Validation::init()`, which fires on `admin_menu` and never runs for `admin-post.php`. `ACTION_CREATE` stays registered so that a form on a stale page still works.
+The tab and every action on it are admin-only: `CAP_MANAGE` is `activate_plugins` (`Admin_Menu\Watch_Data_Check::CAPABILITY`). It used to be `manage_categories`, which editors and data editors have, so an editor's POST to `admin-post.php` would have been accepted even with the menu hidden. `make()` checks the capability too. The admin-post handlers are hooked from code that runs on every admin request, not from `Admin_Menu\Validation::init()`, which fires on `admin_menu` and never runs for `admin-post.php`. `ACTION_CREATE` stays registered so that a form on a stale page still works.
 
 **Suggestions.** `Watch_Term_Match::suggest()` offers a one-click "Assign to X" when an existing term looks like the host. `canonical()` lowercases, decodes entities (term names are stored encoded), maps `+` to `plus` and `&` to `and`, and strips everything but letters and digits. That is what lets "Paramount+" match `paramountplus.com` and "Seed&Spark" match `seedandspark.com`. Each host is tested in three forms: the proposed name, the registrable label (`watch.revry.tv` → `revry`) and the registrable domain without dots (`acorn.tv` → `acorntv`).
 
@@ -148,7 +148,7 @@ A dead link is the easy case. The expensive case still returns HTTP 200, for exa
 
 `review` means "put a human in front of it", not proof. Names shorter than `MIN_NAME_KEY` (3) after normalising, like "GO", are treated as unjudgeable rather than flagged.
 
-**Confirmed names.** When a name mismatch is a known, harmless drift (a provider now hosted on a platform that publishes its own name), an editor confirms the provider from the Watch Term Check tab. That sets `lezwatchurls_setting_confirmed_name` on the term, is term-wide, clears the name-mismatch review on every URL that term has, and suppresses it in future scans. `REASON_NAME_MISMATCH` is the only reason code, and it exists so this action can target exactly those rows.
+**Confirmed names.** When a name mismatch is a known, harmless drift (a provider now hosted on a platform that publishes its own name), an admin confirms the provider from the Watch Term Check tab on Watch Data Check. That sets `lezwatchurls_setting_confirmed_name` on the term, is term-wide, clears the name-mismatch review on every URL that term has, and suppresses it in future scans. `REASON_NAME_MISMATCH` is the only reason code, and it exists so this action can target exactly those rows.
 
 **Rechecks.** A recheck re-probes only rows whose URL is still stored on the term, compared exactly (trimmed) rather than by host. A row often exists because it told an editor to remove that URL. Re-probing a URL nobody stores would fail forever and could never be cleared from the UI, so skipping it is what clears it. An edited URL is a different fact about the term and is picked up by the next full sweep. `recheck_one()` reports `stale` separately from "it passes now", so the notice does not claim a deleted URL works.
 

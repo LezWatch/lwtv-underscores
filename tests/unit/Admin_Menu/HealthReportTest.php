@@ -304,11 +304,79 @@ class HealthReportTest extends TestCase {
 				'new'      => 2,
 				'resolved' => 1,
 				'link_tab' => 'watch_providers',
+				'page'     => 'lwtv_data_check',
 				'as_of'    => false,
 				'last'     => self::NOW,
 			),
 			$report['tiers']['fix_now'][0]
 		);
+	}
+
+	public function test_row_carries_its_own_page(): void {
+		$report = Health_Report::build(
+			array(
+				'watch_term_check' => $this->check(
+					array(
+						'count' => 3,
+						'page'  => 'lwtv_watch_data_check',
+					)
+				),
+			),
+			self::NOW,
+			true
+		);
+
+		$this->assertSame( 'lwtv_watch_data_check', $report['tiers']['fix_now'][0]['page'] );
+	}
+
+	public function test_admin_only_checks_are_invisible_to_editors(): void {
+		$checks = array(
+			'dupes'            => $this->check( array( 'count' => 1 ) ),
+			'watch_term_check' => $this->check(
+				array(
+					'count'      => 3,
+					'admin_only' => true,
+					// Never run and newer than everything else, so it would show
+					// in both stale and last_checked if it leaked.
+					'last'       => 0,
+				)
+			),
+			'watch_providers'  => $this->check(
+				array(
+					'count'      => 2,
+					'admin_only' => true,
+					'last'       => self::NOW + 60,
+				)
+			),
+		);
+
+		$editor = Health_Report::build( $checks, self::NOW, false );
+
+		$this->assertSame( array( 'dupes' ), $this->rows( $editor, 'fix_now' ) );
+		$this->assertSame( self::NOW, $editor['last_checked'] );
+
+		$admin = Health_Report::build( $checks, self::NOW, true );
+
+		$this->assertSame( array( 'watch_term_check', 'watch_providers', 'dupes' ), $this->rows( $admin, 'fix_now' ) );
+		$this->assertSame( self::NOW + 60, $admin['last_checked'] );
+		$this->assertSame( array( 'A check' ), array_column( $admin['stale'], 'name' ) );
+	}
+
+	public function test_editor_with_only_admin_rows_is_all_clear(): void {
+		$report = Health_Report::build(
+			array(
+				'watch_providers' => $this->check(
+					array(
+						'count'      => 5,
+						'admin_only' => true,
+					)
+				),
+			),
+			self::NOW,
+			false
+		);
+
+		$this->assertTrue( $report['all_clear'] );
 	}
 
 	public function test_stale_summary_counts_checks(): void {

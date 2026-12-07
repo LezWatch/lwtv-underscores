@@ -158,6 +158,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/statistics/format/class-csv.
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-api-route-matcher.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-api-usage-report.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-api-known-consumers.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-tool-pages.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-health-report.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-site-pulse.php';
 /*

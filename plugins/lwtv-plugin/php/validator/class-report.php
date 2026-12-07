@@ -7,7 +7,7 @@
  *
  * Watch Providers and Watch Term Check are deliberately not here: they render
  * term-shaped findings and run real work behind admin-post handlers, so they
- * keep their own classes.
+ * keep their own classes, on the admin-only Watch Data Check page.
  */
 
 namespace LWTV\Validator;
@@ -28,7 +28,7 @@ class Report {
 	 * because make() is a public static: the menu registration guards the route,
 	 * not the method, and a scan walks every post in a CPT.
 	 */
-	const CAPABILITY = 'upload_files';
+	const CAPABILITY = Validation::CAPABILITY;
 
 	/**
 	 * Render one report.
@@ -175,7 +175,7 @@ class Report {
 	 */
 	private static function render_form( string $tab, string $nonce, string $button, string $name ): void {
 		?>
-		<form action="<?php echo esc_url( admin_url( 'admin.php?page=lwtv_data_check&tab=tab_' . $tab ) ); ?>" method="post">
+		<form action="<?php echo esc_url( admin_url( 'admin.php?page=' . Validation::PAGE . '&tab=tab_' . $tab ) ); ?>" method="post">
 			<?php wp_nonce_field( $nonce ); ?>
 			<input type="hidden" value="true" name="<?php echo esc_attr( $name ); ?>" />
 			<?php submit_button( $button ); ?>

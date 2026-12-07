@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\Admin_Menu\Build\Tool_Pages;
 use LWTV\Validator\Report;
 use LWTV\CPTs\Shows\Watching\Watch_Hosts as CPT_Watch_Hosts;
 use LWTV\Validator\Watch_Providers;
@@ -33,6 +34,20 @@ use LWTV\Debugger\Watch_URLs;
 class Validation {
 
 	/**
+	 * Data Validation's page slug: where every TOOL_TABS entry without a
+	 * `page` key is listed.
+	 */
+	const PAGE = Tool_Pages::DEFAULT_PAGE;
+
+	/**
+	 * Capability for Data Validation.
+	 *
+	 * One constant so the submenu, Validator\Report and the dashboard widget
+	 * can't drift apart. Editors and data editors have it.
+	 */
+	const CAPABILITY = 'upload_files';
+
+	/**
 	 * Cached copy of the debugger status option.
 	 */
 	private static $options = array();
@@ -51,7 +66,8 @@ class Validation {
 	 * Tool Tabs
 	 *
 	 * One entry per tab; report tabs are rendered entirely from their entry by
-	 * Validator\Report. Keys: docs/architecture/validation-screen.md#the-tab-registry.
+	 * Validator\Report. An entry with a `page` key is listed on that page
+	 * instead of Data Validation. Keys: docs/architecture/validation-screen.md#the-tab-registry.
 	 */
 	private const TOOL_TABS = array(
 		'queer_checker'     => array(
@@ -197,6 +213,7 @@ class Validation {
 		),
 		'watch_providers'   => array(
 			'severity' => 'attention',
+			'page'     => Watch_Data_Check::PAGE,
 			// Scans when its tab is opened, not on the weekly cron rotation.
 			'cron'     => false,
 			'name'     => 'Watch Providers',
@@ -208,6 +225,7 @@ class Validation {
 		),
 		'watch_hosts'       => array(
 			'severity' => 'fix_now',
+			'page'     => Watch_Data_Check::PAGE,
 			// Reported inside the Watch Providers tab: no picker entry, and its
 			// row links to `tab`. See docs/architecture/watch-providers.md#contested-hosts.
 			'name'     => 'Contested Watch Hosts',
@@ -219,6 +237,7 @@ class Validation {
 		),
 		'watch_term_check'  => array(
 			'severity' => 'fix_now',
+			'page'     => Watch_Data_Check::PAGE,
 			'name'     => 'Watch Term Check',
 			'desc'     => 'The other half of Watch Providers: of the terms we do have, do their URLs still work and still belong to that provider? A shut-down service whose domain was resold still answers HTTP 200.',
 			'option'   => Watch_URLs::STATUS_KEY,
@@ -237,7 +256,50 @@ class Validation {
 	 * @return void
 	 */
 	public function init() {
-		add_submenu_page( 'lwtv', 'Data Validation', 'Data Validation', 'upload_files', 'lwtv_data_check', array( $this, 'settings_page' ) );
+		$hook = add_submenu_page( 'lwtv', 'Data Validation', 'Data Validation', self::CAPABILITY, self::PAGE, array( $this, 'settings_page' ) );
+
+		if ( $hook ) {
+			add_action( 'load-' . $hook, array( self::class, 'redirect_moved_tab' ) );
+		}
+	}
+
+	/**
+	 * Send an old Data Validation bookmark for a moved check to its new page.
+	 *
+	 * Runs on `load-{hook}`, before any output. Only when the viewer can open
+	 * the new page: anyone else stays here and render() shows them the intro,
+	 * since the tab isn't on this page any more.
+	 *
+	 * @return void
+	 */
+	public static function redirect_moved_tab(): void {
+		$active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$target     = Tool_Pages::moved_to( self::TOOL_TABS, $active_tab, self::PAGE );
+
+		if ( '' === $target || ! current_user_can( self::page_capability( $target ) ) ) {
+			return;
+		}
+
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page' => $target,
+					'tab'  => $active_tab,
+				),
+				admin_url( 'admin.php' )
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * The capability a page is registered with.
+	 *
+	 * @param  string $page Page slug.
+	 * @return string
+	 */
+	private static function page_capability( string $page ): string {
+		return ( Watch_Data_Check::PAGE === $page ) ? Watch_Data_Check::CAPABILITY : self::CAPABILITY;
 	}
 
 	/**
@@ -344,9 +406,10 @@ class Validation {
 	 * Per-check inputs for the dashboard Data Health widget.
 	 *
 	 * The same counts the intro table shows, so the widget and this screen
-	 * can't disagree, plus each check's severity and the tab its row opens.
+	 * can't disagree, plus each check's severity, the page and tab its row
+	 * opens, and whether only admins can open that page.
 	 *
-	 * @return array<string, array{name: string, severity: string, link_tab: string, cron: bool, count: int, cached: bool, stored: int, new: int, resolved: int, last: int}> Keyed by tab slug.
+	 * @return array<string, array{name: string, severity: string, link_tab: string, page: string, admin_only: bool, cron: bool, count: int, cached: bool, stored: int, new: int, resolved: int, last: int}> Keyed by tab slug.
 	 */
 	public static function health_checks(): array {
 		$counts = self::tab_counts();
@@ -354,20 +417,23 @@ class Validation {
 
 		foreach ( self::TOOL_TABS as $tab => $value ) {
 			$count = $counts[ $tab ];
+			$page  = Tool_Pages::page_of( $value );
 
 			$checks[ $tab ] = array(
-				'name'     => (string) $value['name'],
-				'severity' => self::entry_string( $value, 'severity' ),
-				'link_tab' => (string) ( $value['tab'] ?? $tab ),
-				'cron'     => (bool) ( $value['cron'] ?? true ),
-				'count'    => $count['count'],
-				'cached'   => $count['cached'],
-				'stored'   => $count['stored'],
+				'name'       => (string) $value['name'],
+				'severity'   => self::entry_string( $value, 'severity' ),
+				'link_tab'   => (string) ( $value['tab'] ?? $tab ),
+				'page'       => $page,
+				'admin_only' => self::CAPABILITY !== self::page_capability( $page ),
+				'cron'       => (bool) ( $value['cron'] ?? true ),
+				'count'      => $count['count'],
+				'cached'     => $count['cached'],
+				'stored'     => $count['stored'],
 				// Issues new at the last full run, the same unit as `resolved`.
 				// The picker badge's `new` counts rows instead.
-				'new'      => $count['run_new'],
-				'resolved' => $count['resolved'],
-				'last'     => $count['last'],
+				'new'        => $count['run_new'],
+				'resolved'   => $count['resolved'],
+				'last'       => $count['last'],
 			);
 		}
 
@@ -380,23 +446,43 @@ class Validation {
 	 * @return void
 	 */
 	public static function settings_page() {
+		self::render( self::PAGE, __( 'Validation Checks', 'lwtv-underscores' ) );
+	}
+
+	/**
+	 * Render one page of checks: Data Validation, or Watch Data Check.
+	 *
+	 * Both share the picker, intro and per-tab rendering below; each lists only
+	 * the TOOL_TABS entries whose page it is. A `tab` for an entry on another
+	 * page falls through to the intro (see redirect_moved_tab()).
+	 *
+	 * @param  string $page  Page slug, Validation::PAGE or Watch_Data_Check::PAGE.
+	 * @param  string $title Page heading.
+	 * @return void
+	 */
+	public static function render( string $page, string $title ): void {
+		// Defence in depth: the submenu cap guards the route, not this method.
+		if ( ! current_user_can( self::page_capability( $page ) ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'lwtv-underscores' ), '', array( 'response' => 403 ) );
+		}
+
 		// Get the active tab for later
 		$active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : 'intro'; // phpcs:ignore WordPress.Security.NonceVerification
-		$options    = is_array( self::$options ) ? self::$options : Status::all();
+		$tabs       = Tool_Pages::for_page( self::TOOL_TABS, $page );
 		?>
 		<div class="wrap">
 
-			<h1>Validation Checks</h1>
+			<h1><?php echo esc_html( $title ); ?></h1>
 
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="lwtv-tools-tabpicker">
-				<input type="hidden" name="page" value="lwtv_data_check" />
+				<input type="hidden" name="page" value="<?php echo esc_attr( $page ); ?>" />
 				<label for="lwtv-tools-tab"><strong><?php esc_html_e( 'Check:', 'lwtv-underscores' ); ?></strong></label>
 				<select name="tab" id="lwtv-tools-tab">
 					<option value="intro" <?php selected( 'intro', $active_tab ); ?>><?php esc_html_e( 'Introduction', 'lwtv-underscores' ); ?></option>
 					<?php
 					$counts = self::tab_counts();
 
-					foreach ( self::TOOL_TABS as $tab => $value ) {
+					foreach ( $tabs as $tab => $value ) {
 						// Reports into another tab; it has no page to pick.
 						if ( isset( $value['show_tab'] ) && false === $value['show_tab'] ) {
 							continue;
@@ -443,7 +529,7 @@ class Validation {
 				 * renderer with a `render` key.
 				 */
 				$slug   = str_starts_with( $active_tab, 'tab_' ) ? substr( $active_tab, 4 ) : '';
-				$config = self::TOOL_TABS[ $slug ] ?? array();
+				$config = $tabs[ $slug ] ?? array();
 
 				/*
 				 * An entry that reports into another tab has no page of its own,
@@ -453,11 +539,11 @@ class Validation {
 				 */
 				if ( ! empty( $config['tab'] ) && $config['tab'] !== $slug ) {
 					$slug   = $config['tab'];
-					$config = self::TOOL_TABS[ $slug ] ?? array();
+					$config = $tabs[ $slug ] ?? array();
 				}
 
 				if ( empty( $config ) ) {
-					self::tab_introduction();
+					self::tab_introduction( $page );
 				} elseif ( isset( $config['render'] ) ) {
 					call_user_func( $config['render'] );
 				} else {
@@ -568,9 +654,10 @@ class Validation {
 	 * Counts come from tab_counts(), the same place the tab picker's badges do, so
 	 * this table cannot disagree with the badge or with the report it links to.
 	 *
+	 * @param  string $page Page slug whose checks are listed.
 	 * @return void
 	 */
-	public static function tab_introduction() {
+	public static function tab_introduction( string $page = self::PAGE ) {
 		$counts = self::tab_counts();
 		?>
 		<div class="tab-block">
@@ -596,10 +683,10 @@ class Validation {
 				</thead>
 				<tbody>
 					<?php
-					foreach ( self::TOOL_TABS as $tab => $value ) {
+					foreach ( Tool_Pages::for_page( self::TOOL_TABS, $page ) as $tab => $value ) {
 						$url    = add_query_arg(
 							array(
-								'page' => 'lwtv_data_check',
+								'page' => $page,
 								'tab'  => 'tab_' . ( $value['tab'] ?? $tab ),
 							),
 							admin_url( 'admin.php' )

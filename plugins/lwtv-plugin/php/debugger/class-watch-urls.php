@@ -2,8 +2,9 @@
 /*
  * Check that the URLs on every watch provider term still work.
  *
- * The Watch Providers tab answers "which hosts have no term". This answers the
- * other half: of the terms we do have, are they still pointing anywhere useful.
+ * Watch Providers, on the Watch Data Check page, answers "which hosts have no
+ * term". This answers the other half: of the terms we do have, are they still
+ * pointing anywhere useful.
  *
  */
 

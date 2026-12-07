@@ -44,7 +44,8 @@ class App_Show_Record {
 	 * Build one show record.
 	 *
 	 * @param array $raw Raw values: id, slug, title, url, start, finish, on_air,
-	 *                   terms, trigger_term, trigger_meta, star, score, tmdb_id, similar.
+	 *                   terms, trigger_term, trigger_meta, star, score, tmdb_id, similar,
+	 *                   we_love, seasons.
 	 *
 	 * @return array The contract's show fields, in contract order.
 	 */
@@ -81,6 +82,8 @@ class App_Show_Record {
 			'viewer_votes' => null,
 			'tmdb_id'      => self::positive_int( $raw['tmdb_id'] ?? null ),
 			'similar'      => self::similar( $raw['similar'] ?? array(), $id ),
+			'we_love'      => 'on' === ( $raw['we_love'] ?? '' ),
+			'seasons'      => self::positive_int( $raw['seasons'] ?? null ),
 		);
 	}
 

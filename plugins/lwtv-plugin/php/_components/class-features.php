@@ -10,6 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\Admin_Menu\Validation;
+use LWTV\Admin_Menu\Watch_Data_Check;
 use LWTV\Features\BlockAgents;
 use LWTV\Features\BlockTracking;
 use LWTV\Features\Dashboard_Posts_In_Progress;
@@ -575,7 +577,7 @@ class Features implements Component {
 					'parent' => 'wp-logo-external',
 					'id'     => 'validation',
 					'title'  => __( 'Data Validation', 'lwtv-underscores' ),
-					'href'   => '/wp-admin/admin.php?page=lwtv_data_check',
+					'href'   => '/wp-admin/admin.php?page=' . Validation::PAGE,
 				)
 			);
 			$wp_admin_bar->add_node(
@@ -594,6 +596,16 @@ class Features implements Component {
 					'href'   => '/wp-admin/admin.php?page=lwtv_exclusion_check',
 				)
 			);
+			if ( current_user_can( Watch_Data_Check::CAPABILITY ) ) {
+				$wp_admin_bar->add_node(
+					array(
+						'parent' => 'wp-logo-external',
+						'id'     => 'watch-data-check',
+						'title'  => __( 'Watch Data Check', 'lwtv-underscores' ),
+						'href'   => '/wp-admin/admin.php?page=' . Watch_Data_Check::PAGE,
+					)
+				);
+			}
 		}
 	}
 }

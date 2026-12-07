@@ -68,6 +68,8 @@ class App_JSON {
 		'lezshows_triggerwarning',
 		'lezshows_similar_shows',
 		'lezshows_tmdb_id',
+		'lezshows_worthit_show_we_love',
+		'lezshows_seasons',
 		Airdates::META_START,
 		Airdates::META_FINISH,
 		Airdates::META_LEGACY,
@@ -655,6 +657,8 @@ class App_JSON {
 			'score'        => get_post_meta( $id, 'lezshows_the_score', true ),
 			'tmdb_id'      => get_post_meta( $id, 'lezshows_tmdb_id', true ),
 			'similar'      => get_post_meta( $id, 'lezshows_similar_shows', true ),
+			'we_love'      => get_post_meta( $id, 'lezshows_worthit_show_we_love', true ),
+			'seasons'      => get_post_meta( $id, 'lezshows_seasons', true ),
 		);
 	}
 

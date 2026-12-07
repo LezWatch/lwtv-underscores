@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.4] - 2026-12-07
+
+### Added
+
+- The app catalogue (`/lwtv/v2/app/catalogue`) sends `we_love` (whether a show is a Show We Love) and `seasons` (its season count, or `null` when unknown) for every show. Saving either value refreshes the catalogue.
+- LezWatch.TV → Watch Data Check (`admin.php?page=lwtv_watch_data_check`), an admin-only page for Watch Providers, Contested Watch Hosts and Watch Term Check.
+
+### Changed
+
+- The watch checks moved off Data Validation. Old Data Validation links to them take admins to Watch Data Check, and the dashboard Tools widget links each check to its own page.
+- Data Validation and the dashboard Tools widget share one capability, so editors' access can't drift between them.
+
+### Security
+
+- Creating, assigning, rechecking, confirming and retiring watch provider terms is admin-only. Editors could previously post to those actions directly.
+
 ## [8.1.3] - 2026-12-07
 
 ### Added

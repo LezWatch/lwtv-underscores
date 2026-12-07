@@ -1,8 +1,23 @@
 # Validation Screen
 
-How the Data Validation admin screen (LWTV → Data Validation, `admin.php?page=lwtv_data_check`) decides what to show for each debugger check: where the findings come from, what each count means, and how repairs and baselines fit in.
+How the Data Validation admin screen (LWTV → Data Validation, `admin.php?page=lwtv_data_check`) and its admin-only sibling, Watch Data Check (`admin.php?page=lwtv_watch_data_check`), decide what to show for each debugger check: where the findings come from, what each count means, and how repairs and baselines fit in.
 
-Main code: `Admin_Menu\Validation` ([class-validation.php](../../plugins/lwtv-plugin/php/admin-menu/class-validation.php)), `Validator\Report`, `Debugger\Findings_Store`, `Debugger\Status`, `Debugger\Repair`, `Debugger\Baseline_Store`.
+Main code: `Admin_Menu\Validation` ([class-validation.php](../../plugins/lwtv-plugin/php/admin-menu/class-validation.php)), `Admin_Menu\Watch_Data_Check`, `Admin_Menu\Build\Tool_Pages`, `Validator\Report`, `Debugger\Findings_Store`, `Debugger\Status`, `Debugger\Repair`, `Debugger\Baseline_Store`.
+
+## Pages
+
+The checks are split across two pages that share one registry and one renderer (`Validation::render( $page, $title )`): the picker, the intro "Current Status" table, the per-tab counts and the `tab` redirect below. Each page lists only the entries whose `page` is its own (`Tool_Pages::for_page()`).
+
+| Page | Slug | Capability | Checks |
+|---|---|---|---|
+| Data Validation | `lwtv_data_check` (`Validation::PAGE`) | `upload_files` (`Validation::CAPABILITY`) | Everything without a `page` key |
+| Watch Data Check | `lwtv_watch_data_check` (`Watch_Data_Check::PAGE`) | `activate_plugins` (`Watch_Data_Check::CAPABILITY`) | Watch Providers, Contested Watch Hosts, Watch Term Check |
+
+`Validation::CAPABILITY` is the one place Data Validation's capability lives. The submenu, `Validator\Report::CAPABILITY` and the dashboard widget all read it, so they can't drift apart. Editors and data editors have `upload_files`; the parent **LezWatch.TV** menu needs only `read`.
+
+The watch checks are admin-only because they create, assign and retire provider terms and fire live URL sweeps. Watch Data Check is registered inside `Admin_Menu::add_settings_page()`'s admins-only block, next to Exclusions and API Usage. Its admin-post handlers check the same capability (`Watch_Providers::CAP_MANAGE`, `Watch_Term_Check::CAP_MANAGE`), and so do both `make()` methods and `Validation::render()`. The menu guards the route, not the code behind it.
+
+**Old bookmarks.** `page=lwtv_data_check&tab=tab_watch_providers` (or any tab that now lives elsewhere) is redirected on `load-{hook}`, before output, by `Validation::redirect_moved_tab()` (`Tool_Pages::moved_to()` decides). Only a viewer who can open the target page is redirected. Anyone else stays on Data Validation and sees the intro, because the tab isn't on that page.
 
 ## The tab registry
 
@@ -19,6 +34,7 @@ Main code: `Admin_Menu\Validation` ([class-validation.php](../../plugins/lwtv-pl
 | `severity` | Dashboard widget tier: `fix_now`, `attention` or `backlog`. Missing or unknown lands in `attention` (`Health_Report::DEFAULT_TIER`), so a new check is never hidden. See [Dashboard widget](#dashboard-widget) |
 | `cron` | `false` for a check outside the weekly rotation (Watch Providers scans when its tab opens), so the dashboard widget never calls it stale |
 | `show_tab`, `tab` | `show_tab => false` keeps an entry out of the picker; `tab` names the tab its row links to instead |
+| `page` | The page the entry is listed on. Missing means Data Validation (`Tool_Pages::DEFAULT_PAGE`). See [Pages](#pages). An entry and the entry its `tab` names must share a page |
 
 `wp lwtv debug` keeps a parallel registry (`WP_CLI_LWTV_Debug::get_checks()`) for the CLI and cron rotation.
 
@@ -108,7 +124,9 @@ In the report, only `new` issues are flagged. Marking everything else "open" wou
 
 The "LezWatch.TV Tools" dashboard widget (`_Components\Dashboard_Widgets`) is a Data Health summary of this screen. Design: [2026-11-20-dashboard-data-health-design.md](../superpowers/specs/2026-11-20-dashboard-data-health-design.md).
 
-- **Inputs.** `Validation::health_checks()`: the same [per-tab counts](#per-tab-counts) as the intro table (so the two never disagree), plus each entry's `severity`, name and link tab. `Admin_Menu\Build\Health_Report` (pure, unit-tested) does the grouping.
+- **Inputs.** `Validation::health_checks()`: the same [per-tab counts](#per-tab-counts) as the intro table (so the two never disagree), plus each entry's `severity`, name, link tab, `page` and `admin_only` (its page needs more than `Validation::CAPABILITY`). `Admin_Menu\Build\Health_Report` (pure, unit-tested) does the grouping.
+- **Links.** Each row links to its own `page`, so the watch rows open Watch Data Check.
+- **Admin-only rows.** `Health_Report::build()` drops `admin_only` checks entirely for non-admins: no row, no stale line, and no effect on "Last checked". An editor never sees a link they can't open. "Admin" here is `Watch_Data_Check::CAPABILITY`, which also gates the stale lines.
 - **Tiers.** Rows group into Fix now / Needs attention / Backlog by `severity`, sorted by count. Zero-count rows and empty tiers are hidden. When findings have expired the row falls back to the stored count, drawn as an outlined pill, like the intro table.
 - **Trend.** "+N new, N fixed" from the last full run's baseline diff. Both halves come from the status summary (`new`, `resolved`), so both count issues. The picker badge's "new" counts rows instead, so the two can differ when one post has several issues. Rows drawn from expired findings show "as of N ago" instead of a trend.
 - **Stale checks** (admins only). A check whose last run is more than 8 days old (`Health_Report::STALE_AFTER`), or that has never run, gets a red line. Each check runs once a week, so 8 days means it missed its slot. Entries with `cron => false` are exempt. Two or more stale checks collapse into one summary line (`Health_Report::stale_summary()`) with a "Show which" toggle.
