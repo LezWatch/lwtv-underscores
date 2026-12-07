@@ -74,7 +74,7 @@ $gen_segments[] = array(
 );
 
 // Headline from the leading slice.
-$gen_lead = $gen_segments[0] ?? array( 'pct' => 0 );
+$gen_lead = $gen_segments[0];
 $gen_in10 = ( $gen_lead['pct'] > 0 ) ? (int) round( $gen_lead['pct'] / 10 ) : 0;
 
 // translators: %1$1d is the X-in-10 number for the largest Gender Demographic, %2$2s is the name of the gender.

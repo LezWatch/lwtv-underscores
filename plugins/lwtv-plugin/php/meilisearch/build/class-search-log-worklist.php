@@ -178,19 +178,16 @@ class Search_Log_Worklist {
 					'hits'      => array(),
 				);
 			}
-			$term = &$terms[ $key ];
-
-			$term['spellings'][ $raw ] = ( $term['spellings'][ $raw ] ?? 0 ) + $zero;
+			$terms[ $key ]['spellings'][ $raw ] = ( $terms[ $key ]['spellings'][ $raw ] ?? 0 ) + $zero;
 			if ( $zero > 0 ) {
-				$term['zero'][ $scope ] = ( $term['zero'][ $scope ] ?? 0 ) + $zero;
+				$terms[ $key ]['zero'][ $scope ] = ( $terms[ $key ]['zero'][ $scope ] ?? 0 ) + $zero;
 				// UTC `Y-m-d H:i:s` compares correctly as a string.
-				$term['last'][ $scope ] = max( $term['last'][ $scope ] ?? '', $last );
+				$terms[ $key ]['last'][ $scope ] = max( $terms[ $key ]['last'][ $scope ] ?? '', $last );
 			}
 			if ( $hits > 0 ) {
-				$avg                      = isset( $row['avg_hits'] ) ? (float) $row['avg_hits'] : 0.0;
-				$term['hits'][ $scope ][] = array( $hits, $avg );
+				$avg                               = isset( $row['avg_hits'] ) ? (float) $row['avg_hits'] : 0.0;
+				$terms[ $key ]['hits'][ $scope ][] = array( $hits, $avg );
 			}
-			unset( $term );
 		}
 
 		$out = array();

@@ -503,7 +503,7 @@ class Issue_Registry {
 		$types = array();
 
 		foreach ( self::ISSUES as $issue_type => $issue ) {
-			if ( ( $issue['level'] ?? '' ) === $level ) {
+			if ( $issue['level'] === $level ) {
 				$types[] = $issue_type;
 			}
 		}
