@@ -8,13 +8,7 @@
  */
 import { __ } from '@wordpress/i18n';
 
-const SCOPES = {
-	all: __( 'All', 'lwtv-underscores' ),
-	shows: __( 'Shows', 'lwtv-underscores' ),
-	characters: __( 'Characters', 'lwtv-underscores' ),
-	actors: __( 'Actors', 'lwtv-underscores' ),
-	content: __( 'Content', 'lwtv-underscores' ),
-};
+import { scopeLabel } from './format';
 
 /**
  * @param {Object}                   props         Props.
@@ -31,6 +25,7 @@ export default function ReportTable( { id, caption, rows, columns, action } ) {
 
 	return (
 		<div
+			id={ id }
 			className="lwtv-analytics__table"
 			role="region"
 			aria-labelledby={ captionId }
@@ -84,7 +79,7 @@ export default function ReportTable( { id, caption, rows, columns, action } ) {
 										row.term
 									) }
 								</td>
-								<td>{ SCOPES[ row.scope ] || row.scope }</td>
+								<td>{ scopeLabel( row.scope ) }</td>
 								<td className="lwtv-analytics__num">
 									{ Number( row.searches ).toLocaleString() }
 								</td>

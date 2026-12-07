@@ -225,13 +225,29 @@ class SearchLogWorklistTest extends TestCase {
 		$this->assertFalse( $new['aptycial'] );
 	}
 
-	public function test_dismissed_terms_are_hidden_and_counted(): void {
+	/**
+	 * A dismissal, as Search_Log_Dismissals::all() returns it.
+	 *
+	 * @param string $term  Term.
+	 * @param string $scope Scope.
+	 * @param string $at    Dismissed at, UTC.
+	 * @return array
+	 */
+	private function dismissal( string $term, string $scope, string $at ): array {
+		return array(
+			'term'         => $term,
+			'scope'        => $scope,
+			'dismissed_at' => $at,
+		);
+	}
+
+	public function test_dismissed_term_is_hidden_and_counted(): void {
 		$out = Search_Log_Worklist::build(
 			array(
 				$this->row( 'Dustfall', 'all', 3, 0, null, '2026-12-06 12:00:00' ),
 				$this->row( 'aptycial', 'all', 5 ),
 			),
-			array( 'dismissed' => array( 'dustfall' => '2026-12-01 09:00:00' ) )
+			array( 'dismissed' => array( $this->dismissal( 'dustfall', 'all', '2026-12-01 09:00:00' ) ) )
 		);
 
 		$this->assertSame( array( 'aptycial' ), array_column( $out['items'], 'term' ) );
@@ -239,48 +255,98 @@ class SearchLogWorklistTest extends TestCase {
 		$this->assertSame( 1, $out['dismissed'] );
 	}
 
-	public function test_dismissed_term_resurfaces_when_it_fails_after_30_days(): void {
+	public function test_dismissing_one_scope_keeps_the_others(): void {
 		$out = Search_Log_Worklist::build(
 			array(
-				// Last failed 31 days after it was dismissed.
-				$this->row( 'Dustfall', 'all', 3, 0, null, '2026-12-02 09:00:01' ),
+				$this->row( 'aptycial', 'all', 3 ),
+				$this->row( 'aptycial', 'shows', 2 ),
 			),
-			array( 'dismissed' => array( 'dustfall' => '2026-11-01 09:00:00' ) )
+			array( 'dismissed' => array( $this->dismissal( 'aptycial', 'shows', '2026-12-01 09:00:00' ) ) )
 		);
 
-		$this->assertSame( array( 'Dustfall' ), array_column( $out['items'], 'term' ) );
-		$this->assertSame( 0, $out['dismissed'] );
+		$this->assertCount( 1, $out['items'] );
+		$this->assertSame( 3, $out['items'][0]['searches'] );
+		$this->assertSame( array( 'all' ), array_column( $out['items'][0]['scopes'], 'scope' ) );
+		$this->assertSame( 1, $out['dismissed'] );
 	}
 
-	public function test_dismissed_term_stays_hidden_within_30_days(): void {
+	public function test_dismissed_scope_still_rules_out_found_elsewhere(): void {
+		// Shows failed and is dismissed; All found it. The visible All row has hits, so nothing is left to review.
 		$out = Search_Log_Worklist::build(
 			array(
-				// Exactly 30 days after: still hidden.
-				$this->row( 'Dustfall', 'all', 3, 0, null, '2026-12-01 09:00:00' ),
+				$this->row( 'the hunting wives', 'shows', 8 ),
+				$this->row( 'the hunting wives', 'all', 0, 20, '42.0' ),
 			),
-			array( 'dismissed' => array( 'dustfall' => '2026-11-01 09:00:00' ) )
+			array( 'dismissed' => array( $this->dismissal( 'the hunting wives', 'shows', '2026-12-01 09:00:00' ) ) )
 		);
 
 		$this->assertSame( array(), $out['items'] );
 		$this->assertSame( 1, $out['dismissed'] );
 	}
 
-	public function test_resurfacing_uses_the_latest_failure_across_scopes(): void {
+	public function test_dismissed_scope_resurfaces_when_it_fails_after_30_days(): void {
 		$out = Search_Log_Worklist::build(
 			array(
-				$this->row( 'Dustfall', 'all', 1, 0, null, '2026-11-05 09:00:00' ),
-				$this->row( 'Dustfall', 'shows', 1, 0, null, '2026-12-10 09:00:00' ),
+				// Last failed 31 days after it was dismissed.
+				$this->row( 'Dustfall', 'all', 3, 0, null, '2026-12-02 09:00:01' ),
 			),
-			array( 'dismissed' => array( 'dustfall' => '2026-11-01 09:00:00' ) )
+			array( 'dismissed' => array( $this->dismissal( 'Dustfall', 'all', '2026-11-01 09:00:00' ) ) )
 		);
 
 		$this->assertSame( array( 'Dustfall' ), array_column( $out['items'], 'term' ) );
+		$this->assertSame( 0, $out['dismissed'] );
 	}
 
-	public function test_dismissed_keys_are_folded_too(): void {
+	public function test_dismissed_scope_stays_hidden_within_30_days(): void {
+		$out = Search_Log_Worklist::build(
+			array(
+				// Exactly 30 days after: still hidden.
+				$this->row( 'Dustfall', 'all', 3, 0, null, '2026-12-01 09:00:00' ),
+			),
+			array( 'dismissed' => array( $this->dismissal( 'Dustfall', 'all', '2026-11-01 09:00:00' ) ) )
+		);
+
+		$this->assertSame( array(), $out['items'] );
+		$this->assertSame( 1, $out['dismissed'] );
+	}
+
+	public function test_resurfacing_is_judged_per_scope(): void {
+		$out = Search_Log_Worklist::build(
+			array(
+				$this->row( 'Dustfall', 'all', 1, 0, null, '2026-11-05 09:00:00' ),
+				$this->row( 'Dustfall', 'shows', 2, 0, null, '2026-12-10 09:00:00' ),
+			),
+			array(
+				'dismissed' => array(
+					$this->dismissal( 'Dustfall', 'all', '2026-11-01 09:00:00' ),
+					$this->dismissal( 'Dustfall', 'shows', '2026-11-01 09:00:00' ),
+				),
+			)
+		);
+
+		// Shows failed again after its hold; All didn't.
+		$this->assertSame( array( 'shows' ), array_column( $out['items'][0]['scopes'], 'scope' ) );
+		$this->assertSame( 2, $out['items'][0]['searches'] );
+		$this->assertSame( '2026-12-10 09:00:00', $out['items'][0]['last_zero_at'] );
+		$this->assertSame( 1, $out['dismissed'] );
+	}
+
+	public function test_a_new_scope_shows_a_dismissed_term_again(): void {
+		$out = Search_Log_Worklist::build(
+			array(
+				$this->row( 'Dustfall', 'all', 3 ),
+				$this->row( 'Dustfall', 'characters', 1 ),
+			),
+			array( 'dismissed' => array( $this->dismissal( 'Dustfall', 'all', '2026-12-05 09:00:00' ) ) )
+		);
+
+		$this->assertSame( array( 'characters' ), array_column( $out['items'][0]['scopes'], 'scope' ) );
+	}
+
+	public function test_dismissed_terms_are_folded_too(): void {
 		$out = Search_Log_Worklist::build(
 			array( $this->row( 'Dustfall', 'all', 3 ) ),
-			array( 'dismissed' => array( 'DUSTFALL ' => '2026-12-05 09:00:00' ) )
+			array( 'dismissed' => array( $this->dismissal( 'DUSTFALL ', 'all', '2026-12-05 09:00:00' ) ) )
 		);
 
 		$this->assertSame( array(), $out['items'] );

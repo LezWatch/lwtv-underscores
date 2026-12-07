@@ -429,6 +429,170 @@ class Search_Log_Store {
 	}
 
 	/**
+	 * Most term-and-scope groups the worklist reads. Far above what 90 days
+	 * of failed searches produce; it only bounds a runaway table.
+	 */
+	const WORKLIST_LIMIT = 5000;
+
+	/**
+	 * Rows for Build\Search_Log_Worklist::build(): every term that found
+	 * nothing at least once in the range, grouped by term and scope, with
+	 * that term's successful searches in other scopes too.
+	 *
+	 * Fallback rows count in neither zero nor hit_searches: their hit counts
+	 * aren't Meilisearch's.
+	 *
+	 * @param string $start UTC `Y-m-d H:i:s`, inclusive.
+	 * @param string $end   UTC `Y-m-d H:i:s`, inclusive.
+	 * @return array Rows of {query_term, index_scope, zero, hit_searches, avg_hits, last_zero_at}.
+	 */
+	public static function worklist( string $start, string $end ): array {
+		if ( ! self::ready() ) {
+			return array();
+		}
+
+		global $wpdb;
+
+		$table = self::table();
+
+		// The join matches with the column's collation (case-insensitive), so
+		// "The hunting wives" brings in the hits of "the hunting wives".
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Custom table.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT l.query_term, l.index_scope,
+					SUM( l.used_fallback = 0 AND l.hits_count = 0 ) AS zero,
+					SUM( l.used_fallback = 0 AND l.hits_count > 0 ) AS hit_searches,
+					AVG( CASE WHEN l.used_fallback = 0 AND l.hits_count > 0 THEN l.hits_count END ) AS avg_hits,
+					MAX( CASE WHEN l.used_fallback = 0 AND l.hits_count = 0 THEN l.created_at END ) AS last_zero_at
+				FROM %i AS l
+				INNER JOIN (
+					SELECT DISTINCT query_term
+					FROM %i
+					WHERE created_at >= %s AND created_at <= %s
+						AND used_fallback = 0 AND hits_count = 0
+				) AS failed ON failed.query_term = l.query_term
+				WHERE l.created_at >= %s AND l.created_at <= %s
+				GROUP BY l.query_term, l.index_scope
+				LIMIT %d',
+				$table,
+				$table,
+				$start,
+				$end,
+				$start,
+				$end,
+				self::WORKLIST_LIMIT
+			),
+			ARRAY_A
+		);
+
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Terms that found nothing at least once in a range, for the worklist's
+	 * "new this week" flag.
+	 *
+	 * @param string $start UTC `Y-m-d H:i:s`, inclusive.
+	 * @param string $end   UTC `Y-m-d H:i:s`, inclusive.
+	 * @return string[]
+	 */
+	public static function failed_terms( string $start, string $end ): array {
+		if ( ! self::ready() ) {
+			return array();
+		}
+
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Custom table.
+		$terms = $wpdb->get_col(
+			$wpdb->prepare(
+				'SELECT DISTINCT query_term
+				FROM %i
+				WHERE created_at >= %s AND created_at <= %s
+					AND used_fallback = 0 AND hits_count = 0
+				LIMIT %d',
+				self::table(),
+				$start,
+				$end,
+				self::WORKLIST_LIMIT
+			)
+		);
+
+		return is_array( $terms ) ? array_map( 'strval', $terms ) : array();
+	}
+
+	/**
+	 * Counts in 15-minute UTC buckets, for Build\Search_Log_Daily::series(),
+	 * which moves each bucket onto its site-time day. 15 minutes fits every
+	 * real timezone offset.
+	 *
+	 * @param string $start UTC `Y-m-d H:i:s`, inclusive.
+	 * @param string $end   UTC `Y-m-d H:i:s`, inclusive.
+	 * @return array Rows of {bucket (UTC `Y-m-d H:i:s`), total, zero, non_fallback}.
+	 */
+	public static function daily( string $start, string $end ): array {
+		if ( ! self::ready() ) {
+			return array();
+		}
+
+		global $wpdb;
+
+		// %% is a literal % for DATE_FORMAT once prepare() has run.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Custom table.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT CONCAT( DATE_FORMAT( created_at, '%%Y-%%m-%%d %%H:' ), LPAD( FLOOR( MINUTE( created_at ) / 15 ) * 15, 2, '0' ), ':00' ) AS bucket,
+					COUNT(*) AS total,
+					SUM( used_fallback = 0 AND hits_count = 0 ) AS zero,
+					SUM( used_fallback = 0 ) AS non_fallback
+				FROM %i
+				WHERE created_at >= %s AND created_at <= %s
+				GROUP BY bucket",
+				self::table(),
+				$start,
+				$end
+			),
+			ARRAY_A
+		);
+
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * How many searches took each response time, for
+	 * Build\Search_Log_Report::timing(). Grouped in SQL so a long range
+	 * doesn't send every row to PHP.
+	 *
+	 * @param string $start UTC `Y-m-d H:i:s`, inclusive.
+	 * @param string $end   UTC `Y-m-d H:i:s`, inclusive.
+	 * @return array Rows of {ms, n}.
+	 */
+	public static function timing( string $start, string $end ): array {
+		if ( ! self::ready() ) {
+			return array();
+		}
+
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Custom table.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT response_time_ms AS ms, COUNT(*) AS n
+				FROM %i
+				WHERE created_at >= %s AND created_at <= %s
+				GROUP BY response_time_ms',
+				self::table(),
+				$start,
+				$end
+			),
+			ARRAY_A
+		);
+
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
 	 * Rows to export, for Search_Log_Csv::rows().
 	 *
 	 * One chunk of the range, oldest first: the rows after $after_id, up to

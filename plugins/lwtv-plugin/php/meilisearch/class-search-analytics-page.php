@@ -89,6 +89,9 @@ class Search_Analytics_Page {
 				),
 				'rulesUrl'   => admin_url( 'admin.php?page=' . Search_Rules_Page::SLUG ),
 				'compareUrl' => admin_url( 'admin.php?page=' . Compare_Page::SLUG ),
+				// The JS appends &s=<term>: every status, so a draft or a trashed show turns up too.
+				'showsUrl'   => admin_url( 'edit.php?post_type=post_type_shows&post_status=all' ),
+				'dismissals' => Meilisearch::API_VERSION . Search_Analytics_Rest::DISMISSALS_ROUTE,
 				'ranges'     => Search_Log_Range::DAYS,
 			)
 		);

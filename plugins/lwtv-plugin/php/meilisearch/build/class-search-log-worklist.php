@@ -14,6 +14,10 @@
  * - never:     found nothing in any scope it was searched in.
  * - noise:     fewer than MIN_LETTERS letters (digits, symbols, stray keys).
  *
+ * Dismissals are per term and scope: a dismissed scope's failures are held
+ * back until that scope fails again more than RESURFACE_DAYS after it was
+ * dismissed. A term shows while any of its failing scopes isn't held back.
+ *
  * @package LWTV
  */
 
@@ -26,8 +30,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Search_Log_Worklist {
 
 	/**
-	 * A dismissed term comes back when it fails again more than this many
-	 * days after it was dismissed.
+	 * A dismissed scope of a term comes back when it fails again more than
+	 * this many days after it was dismissed.
 	 */
 	const RESURFACE_DAYS = 30;
 
@@ -71,17 +75,20 @@ class Search_Log_Worklist {
 	 *     Optional.
 	 *
 	 *     @type string[] $previous  Terms that failed in the previous period.
-	 *     @type array    $dismissed Term (any spelling) => dismissed at, UTC `Y-m-d H:i:s`.
+	 *     @type array    $dismissed Rows of {term (any spelling), scope, dismissed_at (UTC `Y-m-d H:i:s`)}.
 	 * }
 	 * @return array{items: array, counts: array{all:int, elsewhere:int, never:int, noise:int}, dismissed: int}
 	 *     Each item is {term, key, group, searches, scopes: [{scope, searches}],
-	 *     found_in: [{scope, avg_hits}], new: bool, last_zero_at: string}.
+	 *     found_in: [{scope, avg_hits}], new: bool, last_zero_at: string}, counting
+	 *     only the scopes not held back. dismissed counts the held-back term scopes.
 	 */
 	public static function build( array $rows, array $options = array() ): array {
 		$previous  = self::keys( $options['previous'] ?? array() );
 		$dismissed = array();
-		foreach ( (array) ( $options['dismissed'] ?? array() ) as $term => $at ) {
-			$dismissed[ self::key( (string) $term ) ] = (string) $at;
+		foreach ( (array) ( $options['dismissed'] ?? array() ) as $row ) {
+			if ( is_array( $row ) ) {
+				$dismissed[ self::key( (string) ( $row['term'] ?? '' ) ) ][ (string) ( $row['scope'] ?? '' ) ] = (string) ( $row['dismissed_at'] ?? '' );
+			}
 		}
 
 		$terms = self::merge( $rows );
@@ -91,12 +98,23 @@ class Search_Log_Worklist {
 		$held   = 0;
 
 		foreach ( $terms as $key => $term ) {
-			if ( 0 === $term['searches'] ) {
-				continue;
+			$scopes = array();
+			$last   = '';
+			foreach ( $term['zero_scopes'] as $scope ) {
+				$at = $dismissed[ $key ][ $scope['scope'] ] ?? null;
+				if ( null !== $at && ! self::resurfaced( $at, $scope['last_zero_at'] ) ) {
+					++$held;
+					continue;
+				}
+				$scopes[] = array(
+					'scope'    => $scope['scope'],
+					'searches' => $scope['searches'],
+				);
+				// UTC `Y-m-d H:i:s` compares correctly as a string.
+				$last = max( $last, $scope['last_zero_at'] );
 			}
 
-			if ( isset( $dismissed[ $key ] ) && ! self::resurfaced( $dismissed[ $key ], $term['last_zero_at'] ) ) {
-				++$held;
+			if ( array() === $scopes ) {
 				continue;
 			}
 
@@ -107,11 +125,11 @@ class Search_Log_Worklist {
 				'term'         => $term['term'],
 				'key'          => $key,
 				'group'        => $group,
-				'searches'     => $term['searches'],
-				'scopes'       => $term['zero_scopes'],
+				'searches'     => (int) array_sum( array_column( $scopes, 'searches' ) ),
+				'scopes'       => $scopes,
 				'found_in'     => 'elsewhere' === $group ? $term['found_in'] : array(),
 				'new'          => ! isset( $previous[ $key ] ),
-				'last_zero_at' => $term['last_zero_at'],
+				'last_zero_at' => $last,
 			);
 		}
 
@@ -133,7 +151,8 @@ class Search_Log_Worklist {
 	 * Merge the rows of each term: every spelling and every scope.
 	 *
 	 * @param array $rows SQL rows.
-	 * @return array Key => {term, searches, zero_scopes, found_in, last_zero_at}.
+	 * @return array Key => {term, zero_scopes: [{scope, searches, last_zero_at}], found_in},
+	 *     zero_scopes most searched first.
 	 */
 	private static function merge( array $rows ): array {
 		$terms = array();
@@ -153,10 +172,10 @@ class Search_Log_Worklist {
 
 			if ( ! isset( $terms[ $key ] ) ) {
 				$terms[ $key ] = array(
-					'spellings'    => array(),
-					'zero'         => array(),
-					'hits'         => array(),
-					'last_zero_at' => '',
+					'spellings' => array(),
+					'zero'      => array(),
+					'last'      => array(),
+					'hits'      => array(),
 				);
 			}
 			$term = &$terms[ $key ];
@@ -164,14 +183,12 @@ class Search_Log_Worklist {
 			$term['spellings'][ $raw ] = ( $term['spellings'][ $raw ] ?? 0 ) + $zero;
 			if ( $zero > 0 ) {
 				$term['zero'][ $scope ] = ( $term['zero'][ $scope ] ?? 0 ) + $zero;
+				// UTC `Y-m-d H:i:s` compares correctly as a string.
+				$term['last'][ $scope ] = max( $term['last'][ $scope ] ?? '', $last );
 			}
 			if ( $hits > 0 ) {
 				$avg                      = isset( $row['avg_hits'] ) ? (float) $row['avg_hits'] : 0.0;
 				$term['hits'][ $scope ][] = array( $hits, $avg );
-			}
-			// UTC `Y-m-d H:i:s` compares correctly as a string.
-			if ( $last > $term['last_zero_at'] ) {
-				$term['last_zero_at'] = $last;
 			}
 			unset( $term );
 		}
@@ -185,8 +202,9 @@ class Search_Log_Worklist {
 			$zero_scopes = array();
 			foreach ( $term['zero'] as $scope => $n ) {
 				$zero_scopes[] = array(
-					'scope'    => (string) $scope,
-					'searches' => $n,
+					'scope'        => (string) $scope,
+					'searches'     => $n,
+					'last_zero_at' => $term['last'][ $scope ],
 				);
 			}
 
@@ -202,11 +220,9 @@ class Search_Log_Worklist {
 			}
 
 			$out[ $key ] = array(
-				'term'         => $spelling,
-				'searches'     => array_sum( $term['zero'] ),
-				'zero_scopes'  => $zero_scopes,
-				'found_in'     => $found_in,
-				'last_zero_at' => $term['last_zero_at'],
+				'term'        => $spelling,
+				'zero_scopes' => $zero_scopes,
+				'found_in'    => $found_in,
 			);
 		}
 
@@ -228,7 +244,7 @@ class Search_Log_Worklist {
 	}
 
 	/**
-	 * Whether a dismissed term has failed again after the hold.
+	 * Whether a dismissed scope has failed again after the hold.
 	 *
 	 * @param string $dismissed_at UTC `Y-m-d H:i:s`.
 	 * @param string $last_zero_at UTC `Y-m-d H:i:s`, or ''.

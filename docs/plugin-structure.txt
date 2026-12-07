@@ -589,13 +589,15 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   ├── class-dictionary.php - Pure: the Search Rules dictionary (clean, limit to 100 terms of 64 characters, one-word warning, order-free compare)
     │   │   ├── class-rules-export.php - Pure: the Search Rules export file { version, synonyms } and reading one back
     │   │   ├── class-task-rows.php - Pure: /tasks results as Status tab rows, this site's indexes and whitelisted fields only
+    │   │   ├── class-search-log-daily.php - Search analytics: searches and zero-result rate per site-time day (weeks past 30 days) for the charts
     │   │   ├── class-search-log-cap.php - Search analytics: the per-minute cap (120 rows) and whether another row fits
     │   │   ├── class-search-log-csv.php - Search analytics: the CSV rows, site-time dates and the formula guard
     │   │   ├── class-search-log-dedupe.php - Search analytics: update the browser's last row or insert a new one (5-second window)
     │   │   ├── class-search-log-entry.php - Search analytics: validates one incoming entry, and the same-site check
     │   │   ├── class-search-log-mask.php - Search analytics: folds terms and decides whether one is an actor's other name (the placeholder)
     │   │   ├── class-search-log-range.php - Search analytics: 7/30/90-day ranges as UTC bounds from site-time midnight
-    │   │   └── class-search-log-report.php - Search analytics: shapes the SQL aggregates into cards and table rows
+    │   │   ├── class-search-log-report.php - Search analytics: shapes the SQL aggregates into the summary, percentiles, changes and table rows
+    │   │   └── class-search-log-worklist.php - Search analytics: failed searches grouped per term (found elsewhere, never found, noise), per-scope dismissals and the 30-day resurface
     │   ├── class-client.php - The only HTTP client for Meilisearch
     │   ├── class-compare-page.php - Admin "Search Compare" tool (Characters / Shows / Actors / Content): Meilisearch, WordPress and (while active) SearchWP side by side, with the WordPress and SearchWP REST routes
     │   ├── class-config.php - Reads the LWTV_MEILI_* constants
@@ -654,13 +656,18 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │       ├── logs/ - Search → MS Logs
     │   │       │   ├── LogsApp.js - The MS Logs page: the search server's last 15 tasks for this site's indexes, with failed tasks' errors
     │   │       │   └── style.scss - MS Logs table, status pills and phone layout
-    │   │       └── analytics/ - Search → Analytics screen (the cards, range picker and three report tables)
-    │   │           ├── AnalyticsApp.js - The Analytics screen: range, CSV, Clear, and the report tables
-    │   │           ├── Cards.js - The four summary cards
-    │   │           ├── config.js - Reads the page config (REST path, CSV, Synonyms and Compare URLs)
+    │   │       └── analytics/ - Search → Analytics screen (weekly review: summary, daily charts, worklist, reports)
+    │   │           ├── AnalyticsApp.js - The Analytics screen: range, CSV, summary, charts, worklist, side panels, report tables and Manage logs
+    │   │           ├── config.js - Reads the page config (REST paths, CSV, Synonyms, Compare and TV Shows URLs)
+    │   │           ├── DailyCharts.js - Searches per day (bars) and zero-result rate (line) in plain SVG, keyboard slider and screen-reader table
+    │   │           ├── DismissedList.js - Dismissed term scopes with who and when, and Undo
+    │   │           ├── format.js - Scope labels, numbers and day labels
     │   │           ├── index.js - Mounts the Analytics screen
+    │   │           ├── numbers.js - Dash, percent and ms formatting
     │   │           ├── RangePicker.js - The 7 / 30 / 90 day picker
     │   │           ├── ReportTable.js - One report table: term, scope, counts, and an action link per row
+    │   │           ├── SummaryLine.js - One line of totals with changes since the previous period in words
+    │   │           ├── Worklist.js - Failed searches to review: group filter, why each failed, actions and per-scope dismiss
     │   │           └── style.scss - Analytics styles
     │   ├── class-search-rules-page.php - Search > Synonyms (manage_options): submenu item, mount point, enqueues the built app on its screen only
     │   ├── class-search-rules-rest.php - Search Rules REST API, synonyms only (lwtv/v1/meili-rules: GET, POST, /apply, /import, /test), admins only
@@ -679,7 +686,8 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── class-search-logs-page.php - Search > MS Logs submenu (third, before Compare): mount point and the admin build
     │   ├── class-dictionary-rest.php - REST for Search > Settings > Dictionary (manage_options): read and save the dictionary, then apply it through each index's Apply job
     │   ├── class-search-analytics-page.php - Search → Analytics: the submenu page, its mount point and the CSV download
-    │   ├── class-search-analytics-rest.php - Search → Analytics REST: the report (GET) and Clear (DELETE), admins only
+    │   ├── class-search-analytics-rest.php - Search → Analytics REST: the report (GET), Clear (DELETE) and dismissals (GET, POST, DELETE), admins only
+    │   ├── class-search-log-dismissals.php - Search analytics: the `lwtv_search_dismissed` table (per term and scope; install, list, dismiss, undo)
     │   ├── class-search-log-endpoint.php - Public `POST lwtv/v1/search-log`: always 204; same-site, editor, validate, mask, cap, dedupe, write
     │   ├── class-search-log-masks.php - Search analytics: the folded list of actors' other names (option), rebuilt on actor save, status change and delete
     │   └── class-search-log-store.php - Search analytics: the `lwtv_search_logs` table (install, insert, update, report queries, prune, clear, mask old rows)
