@@ -230,3 +230,8 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-sear
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-csv.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-worklist.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-daily.php';
+// Data Architecture docs generator: ACF JSON arrays in, doc model / Markdown out.
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/docs/build/class-acf-schema.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/docs/build/class-acf-diff.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/docs/build/class-meta-registry.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/docs/format/class-markdown.php';
