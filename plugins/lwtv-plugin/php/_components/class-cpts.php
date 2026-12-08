@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use LWTV\CPTs\{ Actors, Characters, Shows, Post_Meta, Related_Posts, TVMaze };
 use LWTV\CPTs\Actors\Privacy as Actor_Privacy;
+use LWTV\CPTs\Characters\Privacy as Character_Privacy;
 use LWTV\CPTs\Shows\Shows_Like_This;
 
 /**
@@ -283,7 +284,7 @@ class CPTs implements Component, Templater {
 	 * @return void|array
 	 */
 	public function maybe_show_actor_note( $post_id, $return_echo = true ) {
-		( new Characters() )->privacy_warning( $post_id, $return_echo );
+		( new Character_Privacy() )->get_warning( $post_id, $return_echo );
 	}
 
 	/**
