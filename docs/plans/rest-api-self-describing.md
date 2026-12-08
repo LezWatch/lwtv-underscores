@@ -183,7 +183,7 @@ Nothing else changed: no new 400s, no new defaults, no response filtering.
 Pre-existing bugs found (not fixed here):
 
 - `/export/raw/actors` and `/export/raw/characters` exhaust 256 MB and answer 500 on lwtv.local. They work at 2 GB.
-- `/stats/{characters|actors|shows}/complex` is keyed by name, so two items with the same name overwrite each other. Page 1 of characters has 91 entries, not 100.
+- `/stats/{characters|actors|shows}/complex` is keyed by name, so two items with the same name overwrite each other. Page 1 of characters has 91 entries, not 100. Fixed in #816: keyed by slug, with the title in `name`.
 - `/what-happened/2016-05` reports more deaths in the month (58) than in the year (51).
 - `what-happened` logs `Undefined array key "for_year"` (`class-what-happened-json.php:251`), and `on_air.for_year` is always `null`.
 - The doc-side fixes in section 2 are for the docs-site sync, which will replace those pages.
