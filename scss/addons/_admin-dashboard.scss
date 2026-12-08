@@ -9,6 +9,10 @@
 	  LezWatch.TV Tools (Data Health) widget is meant to reuse them.
 	- `lwtv-pulse-*` is Site Pulse only: the "Added this week" tiles and the
 	  API route rows.
+	- `lwtv-health__*` is Data Health only: tier rows, trend chips, the
+	  stalled-checks list and the footer.
+
+	The shared card markup is the Dashboard_Card trait in _components.
 
 	Tones are good / warn / bad / neutral. A tone always comes with text (the
 	pill says "3 unread", "All clear"), so colour is never the only signal.
@@ -133,6 +137,13 @@
 		border-color: var(--lwtv-dash-border);
 	}
 
+	.dashicons {
+		flex: none;
+		font-size: 0.875rem;
+		width: 0.875rem;
+		height: 0.875rem;
+	}
+
 	&--good {
 		color: var(--lwtv-dash-good-text);
 		background: var(--lwtv-dash-good-bg);
@@ -155,6 +166,15 @@
 	flex: none;
 	padding: 0.125rem 0.5rem;
 	border-radius: 999px;
+}
+
+.lwtv-dash-pill--stale {
+	border-style: dashed;
+	background: var(--lwtv-dash-surface);
+
+	&.lwtv-dash-pill--neutral {
+		border-color: var(--lwtv-dash-muted);
+	}
 }
 
 .lwtv-dash-chip {
@@ -379,4 +399,47 @@
 	font-size: 0.75rem;
 	overflow-wrap: anywhere;
 	word-break: normal;
+}
+
+/* Data Health: tier rows */
+.lwtv-health__rows > li {
+	min-height: 2.75rem;
+}
+
+// Trend chips sit beside the count and wrap under the name on narrow widths.
+.lwtv-health__figures {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.375rem;
+	margin-left: auto;
+}
+
+/* Data Health: stalled checks */
+.lwtv-health__stale {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		margin: 0 0 0.25rem;
+		overflow-wrap: anywhere;
+	}
+}
+
+.lwtv-health__details {
+	margin-top: 0.5rem;
+
+	summary {
+		cursor: pointer;
+		margin-bottom: 0.25rem;
+	}
+}
+
+/* Data Health: footer */
+.lwtv-health__asof {
+	margin: 0;
+	font-size: 0.75rem;
+	color: var(--lwtv-dash-muted);
 }

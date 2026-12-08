@@ -93,7 +93,8 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── interface-templater.php - Interface for classes that return template functions.
     │   ├── class-meilisearch.php - Boots the Meilisearch prototype when its constants are set (`meilisearch/`)
     │   ├── class-relationships.php - Installs and maintains the character link table (`relationships/`)
-    │   └── class-site-pulse.php - Site Pulse dashboard widget: inbox, added-this-week tiles, background jobs, API errors (`admin-menu/build/class-site-pulse.php`)
+    │   ├── class-site-pulse.php - Site Pulse dashboard widget: inbox, added-this-week tiles, background jobs, API errors (`admin-menu/build/class-site-pulse.php`)
+    │   └── trait-dashboard-card.php - Shared section-card, pill and chip markup for the Site Pulse and Data Health dashboard widgets
     ├── _helpers/ - Helper files
     │   ├── class-autoload.php - Autoloader
     │   ├── class-calendar-database-optimizer.php - Database query optimization for calendar

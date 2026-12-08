@@ -27,6 +27,8 @@ use LWTV\Admin_Menu\Build\Site_Pulse as Pulse;
 
 class Site_Pulse implements Component {
 
+	use Dashboard_Card;
+
 	/**
 	 * Action Scheduler groups our background jobs run in.
 	 */
@@ -156,32 +158,6 @@ class Site_Pulse implements Component {
 	}
 
 	/**
-	 * Open a section card: icon, title and a status pill with text.
-	 *
-	 * @param string $slug  Section slug, for the heading id.
-	 * @param string $icon  Dashicon name, without the `dashicons-` prefix.
-	 * @param string $title Section title.
-	 * @param string $tone  good, warn, bad or neutral (from Pulse).
-	 * @param string $pill  Pill text.
-	 */
-	private function open_card( string $slug, string $icon, string $title, string $tone, string $pill ): void {
-		$id = 'lwtv-pulse-' . $slug;
-		echo '<section class="lwtv-dash-card lwtv-dash-card--' . esc_attr( $tone ) . '" aria-labelledby="' . esc_attr( $id ) . '">';
-		echo '<header class="lwtv-dash-card__head">';
-		echo '<span class="dashicons dashicons-' . esc_attr( $icon ) . '" aria-hidden="true"></span>';
-		echo '<h3 class="lwtv-dash-card__title" id="' . esc_attr( $id ) . '">' . esc_html( $title ) . '</h3>';
-		echo '<span class="lwtv-dash-pill lwtv-dash-pill--' . esc_attr( $tone ) . '">' . esc_html( $pill ) . '</span>';
-		echo '</header><div class="lwtv-dash-card__body">';
-	}
-
-	/**
-	 * Close a section card.
-	 */
-	private function close_card(): void {
-		echo '</div></section>';
-	}
-
-	/**
 	 * Unavailable-data pill text, shared by the admin sections.
 	 */
 	private static function unavailable(): string {
@@ -200,7 +176,7 @@ class Site_Pulse implements Component {
 			? sprintf( _n( '%s unread', '%s unread', $status['count'], 'lwtv-underscores' ), number_format_i18n( $status['count'] ) )
 			: __( 'All read', 'lwtv-underscores' );
 
-		$this->open_card( 'inbox', 'email-alt', __( 'Inbox', 'lwtv-underscores' ), $status['tone'], $pill );
+		$this->open_card( 'lwtv-pulse-inbox', 'email-alt', __( 'Inbox', 'lwtv-underscores' ), $status['tone'], $pill );
 
 		if ( empty( $inbox['rows'] ) ) {
 			echo '<p>' . esc_html__( 'No message forms found.', 'lwtv-underscores' ) . '</p>';
@@ -250,7 +226,7 @@ class Site_Pulse implements Component {
 		/* translators: %s: number of posts published this week */
 		$pill = sprintf( _n( '%s new', '%s new', $total, 'lwtv-underscores' ), number_format_i18n( $total ) );
 
-		$this->open_card( 'added', 'plus-alt', __( 'Added this week', 'lwtv-underscores' ), 'neutral', $pill );
+		$this->open_card( 'lwtv-pulse-added', 'plus-alt', __( 'Added this week', 'lwtv-underscores' ), 'neutral', $pill );
 		echo '<div class="lwtv-pulse-tiles">';
 		foreach ( $rows as $row ) {
 			$tile = Pulse::tile( $row['this'], $row['last'] );
@@ -367,7 +343,7 @@ class Site_Pulse implements Component {
 			default => self::unavailable(),
 		};
 
-		$this->open_card( 'jobs', 'clock', __( 'Background jobs', 'lwtv-underscores' ), $tone, $pill );
+		$this->open_card( 'lwtv-pulse-jobs', 'clock', __( 'Background jobs', 'lwtv-underscores' ), $tone, $pill );
 
 		if ( ! $jobs['available'] ) {
 			echo '<p>' . esc_html__( 'Action Scheduler unavailable.', 'lwtv-underscores' ) . '</p>';
@@ -422,7 +398,7 @@ class Site_Pulse implements Component {
 		// Same arguments as the API Usage page's default view, so the two share a cache and agree.
 		$data = Api_Usage::load( (string) Api_Usage::RANGE_DAYS, Api_Known_Consumers::internal_labels( Api_Usage::known_consumers() ) );
 		if ( isset( $data['error'] ) || ! isset( $data['report']['routes'] ) ) {
-			$this->open_card( 'api', 'rest-api', $title, 'neutral', self::unavailable() );
+			$this->open_card( 'lwtv-pulse-api', 'rest-api', $title, 'neutral', self::unavailable() );
 			echo '<p>' . esc_html__( 'API usage data unavailable.', 'lwtv-underscores' ) . '</p>';
 		} else {
 			$rows   = Pulse::api( $data['report']['routes'] );
@@ -435,7 +411,7 @@ class Site_Pulse implements Component {
 				default => sprintf( _n( '%s route with 404s', '%s routes with 404s', count( $rows ), 'lwtv-underscores' ), number_format_i18n( count( $rows ) ) ),
 			};
 
-			$this->open_card( 'api', 'rest-api', $title, $status['tone'], $pill );
+			$this->open_card( 'lwtv-pulse-api', 'rest-api', $title, $status['tone'], $pill );
 
 			if ( empty( $rows ) ) {
 				/* translators: %d: number of days */
@@ -461,15 +437,5 @@ class Site_Pulse implements Component {
 
 		echo '<a href="' . esc_url( admin_url( 'admin.php?page=lwtv_api_usage' ) ) . '" class="button button-secondary lwtv-dash-button">' . esc_html__( 'Go to API Usage', 'lwtv-underscores' ) . '</a>';
 		$this->close_card();
-	}
-
-	/**
-	 * One chip.
-	 *
-	 * @param string $tone Tone from Pulse::api_chips().
-	 * @param string $text Chip text.
-	 */
-	private function render_chip( string $tone, string $text ): void {
-		echo '<span class="lwtv-dash-chip lwtv-dash-chip--' . esc_attr( $tone ) . '">' . esc_html( $text ) . '</span>';
 	}
 }
