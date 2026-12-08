@@ -186,6 +186,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-service
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-availability.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-service-report.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-purge.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-whats-on-show-cache.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-route-args.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-schema.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-openapi.php';
