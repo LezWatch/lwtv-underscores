@@ -39,6 +39,12 @@
 		"typography": {
 			"customFontSize": false,
 			"defaultFontSizes": false,
+			"textShadow": true,
+			"defaultTextShadowPresets": false,
+			"textShadowPresets": [
+				{ "slug": "lwtv-lift", "name": "Lift", "textShadow": "var(--lwtv-text-shadow-lift, 0.05em 0.05em 0.1em rgba(0, 0, 0, 0.35))" },
+				{ "slug": "lwtv-pink", "name": "Pink", "textShadow": "var(--lwtv-text-shadow-pink, 0.06em 0.06em 0 #e690ac)" }
+			],
 			"fontFamilies": [
 				{ "slug": "open-sans", "name": "Open Sans", "fontFamily": "\"Open Sans\", sans-serif" },
 				{ "slug": "oswald", "name": "Oswald", "fontFamily": "\"Oswald\", sans-serif" }

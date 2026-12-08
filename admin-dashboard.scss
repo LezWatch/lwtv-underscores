@@ -1,0 +1,10 @@
+@charset "utf-8";
+
+/*
+The stylesheet for the wp-admin Dashboard widgets (Site Pulse, and the
+LezWatch.TV Tools / Data Health widget). Built to
+plugins/lwtv-plugin/assets/css/admin-dashboard.min.css and enqueued on
+index.php only. Not layered: it has to beat core's dashboard rules.
+*/
+
+@use "scss/addons/admin-dashboard";

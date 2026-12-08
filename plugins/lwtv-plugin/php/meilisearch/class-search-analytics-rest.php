@@ -3,7 +3,9 @@
  * Name: Search Analytics REST
  * Description: The REST API behind Search → Analytics.
  *
- * Admins only (manage_options), with the standard REST nonce. Reads the
+ * Reading (the two GETs) is open to editors (edit_others_posts); every write
+ * (clear, dismiss, undo) stays admins only (manage_options). Each route checks
+ * on its own, whatever the screen shows. All need the standard REST nonce. Reads the
  * search log through Search_Log_Store and shapes it with Build\Search_Log_Report.
  *
  * - GET    lwtv/v1/meili-analytics?range=7|30|90  {days, start, end, summary, change, daily,
@@ -35,6 +37,7 @@ class Search_Analytics_Rest {
 	const ROUTE            = '/meili-analytics';
 	const DISMISSALS_ROUTE = '/meili-analytics/dismissals';
 	const CAPABILITY       = 'manage_options';
+	const VIEW_CAPABILITY  = 'edit_others_posts';
 
 	/**
 	 * Most worklist items one response carries; the counts cover them all.
@@ -56,7 +59,8 @@ class Search_Analytics_Rest {
 	 * @return void
 	 */
 	public function routes(): void {
-		$allowed = array( $this, 'allowed' );
+		$can_read   = array( $this, 'can_read' );
+		$can_manage = array( $this, 'allowed' );
 
 		register_rest_route(
 			Meilisearch::API_VERSION,
@@ -65,7 +69,7 @@ class Search_Analytics_Rest {
 				array(
 					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'read' ),
-					'permission_callback' => $allowed,
+					'permission_callback' => $can_read,
 					'show_in_index'       => false,
 					'args'                => array(
 						// Anything but 7/30/90 becomes 7 (Search_Log_Range::days()), so no enum.
@@ -78,7 +82,7 @@ class Search_Analytics_Rest {
 				array(
 					'methods'             => \WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'clear' ),
-					'permission_callback' => $allowed,
+					'permission_callback' => $can_manage,
 					'show_in_index'       => false,
 				),
 				'schema' => array( Admin_Schema::class, 'analytics' ),
@@ -97,13 +101,13 @@ class Search_Analytics_Rest {
 				array(
 					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'dismissals' ),
-					'permission_callback' => $allowed,
+					'permission_callback' => $can_read,
 					'show_in_index'       => false,
 				),
 				array(
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'dismiss' ),
-					'permission_callback' => $allowed,
+					'permission_callback' => $can_manage,
 					'show_in_index'       => false,
 					'args'                => array(
 						'term'   => $term,
@@ -121,7 +125,7 @@ class Search_Analytics_Rest {
 				array(
 					'methods'             => \WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'undo' ),
-					'permission_callback' => $allowed,
+					'permission_callback' => $can_manage,
 					'show_in_index'       => false,
 					'args'                => array(
 						'term'  => $term,
@@ -139,12 +143,21 @@ class Search_Analytics_Rest {
 	}
 
 	/**
-	 * Admins only.
+	 * Writes: admins only.
 	 *
 	 * @return bool
 	 */
 	public function allowed(): bool {
 		return current_user_can( self::CAPABILITY );
+	}
+
+	/**
+	 * Reads: editors and up.
+	 *
+	 * @return bool
+	 */
+	public function can_read(): bool {
+		return current_user_can( self::VIEW_CAPABILITY );
 	}
 
 	/**

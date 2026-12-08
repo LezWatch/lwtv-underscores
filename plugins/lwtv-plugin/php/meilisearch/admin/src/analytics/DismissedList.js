@@ -1,12 +1,13 @@
 /**
- * The dismissed term scopes, newest first, each with an Undo.
+ * The dismissed term scopes, newest first, each with an Undo (admins only;
+ * editors see the list without it).
  */
 import apiFetch from '@wordpress/api-fetch';
 import { Button, Notice, Spinner } from '@wordpress/components';
 import { useCallback, useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { DISMISSALS } from './config';
+import { CAN_MANAGE, DISMISSALS } from './config';
 import { scopeLabel } from './format';
 
 /**
@@ -93,11 +94,16 @@ export default function DismissedList( { onUndo, onClose } ) {
 								<th scope="col">
 									{ __( 'Dismissed', 'lwtv-underscores' ) }
 								</th>
-								<th scope="col">
-									<span className="screen-reader-text">
-										{ __( 'Actions', 'lwtv-underscores' ) }
-									</span>
-								</th>
+								{ CAN_MANAGE && (
+									<th scope="col">
+										<span className="screen-reader-text">
+											{ __(
+												'Actions',
+												'lwtv-underscores'
+											) }
+										</span>
+									</th>
+								) }
 							</tr>
 						</thead>
 						<tbody>
@@ -126,30 +132,34 @@ export default function DismissedList( { onUndo, onClose } ) {
 													)
 												: row.dismissed_at }
 										</td>
-										<td>
-											<Button
-												variant="secondary"
-												size="compact"
-												isBusy={ busy === id }
-												disabled={ !! busy }
-												accessibleWhenDisabled
-												onClick={ () => undo( row ) }
-												aria-label={ sprintf(
-													/* translators: 1: search term, 2: scope. */
-													__(
-														'Undo dismissing “%1$s” in %2$s',
+										{ CAN_MANAGE && (
+											<td>
+												<Button
+													variant="secondary"
+													size="compact"
+													isBusy={ busy === id }
+													disabled={ !! busy }
+													accessibleWhenDisabled
+													onClick={ () =>
+														undo( row )
+													}
+													aria-label={ sprintf(
+														/* translators: 1: search term, 2: scope. */
+														__(
+															'Undo dismissing “%1$s” in %2$s',
+															'lwtv-underscores'
+														),
+														row.term,
+														scopeLabel( row.scope )
+													) }
+												>
+													{ __(
+														'Undo',
 														'lwtv-underscores'
-													),
-													row.term,
-													scopeLabel( row.scope )
-												) }
-											>
-												{ __(
-													'Undo',
-													'lwtv-underscores'
-												) }
-											</Button>
-										</td>
+													) }
+												</Button>
+											</td>
+										) }
 									</tr>
 								);
 							} ) }

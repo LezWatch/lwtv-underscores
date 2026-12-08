@@ -41,6 +41,7 @@ Reference docs for how the theme and plugin work. Code comments point here with 
 
 - [Cron Schedule](operations/cron-schedule.md): what the scheduled WP-CLI jobs run, and when.
 - [API Usage](operations/api-usage.md): the admin page for lwtv/v1 traffic, the daily log rollup it reads, and the `LWTV_API_USAGE_CSV` constant.
+- [Data Architecture docs](operations/data-architecture-docs.md): generating the docs.lezwatchtv.com Data Architecture page from acf-json with `wp lwtv docs data-architecture`, and how its changelog treats renames.
 - [PHP 8.6](operations/php-8.6.md): what the 8.6 checks found, what was fixed or deferred, and the staging checklist before moving the site.
 - [CMB2 to ACF Migration](operations/migrations/cmb2-to-acf.md): field mappings and run order.
 - [Bootstrap 6 Content Migration](operations/migrations/bootstrap-6.md): moving stored Bootstrap 5 classes to v6, and retiring the legacy stylesheet.

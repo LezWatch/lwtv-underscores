@@ -163,12 +163,12 @@ foreach ( $dead_records as $dl_date => $dl_group ) {
 
 </p>
 <div class="lwtv-death-list-wrap">
-	<table id="DeadCharactersTable" class="tablesorter lwtv-death-list">
+	<table id="DeadCharactersTable" class="lwtv-death-list" data-lwtv-sort>
 		<thead>
 			<tr>
-				<th><?php esc_html_e( 'Name', 'lwtv-underscores' ); ?></th>
-				<th><?php esc_html_e( 'Date', 'lwtv-underscores' ); ?></th>
-				<th class="lwtv-death-list-num"><?php esc_html_e( 'Days Since Prev Death', 'lwtv-underscores' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Name', 'lwtv-underscores' ); ?></th>
+				<th scope="col" aria-sort="descending"><?php esc_html_e( 'Date', 'lwtv-underscores' ); ?></th>
+				<th scope="col" class="lwtv-death-list-num" data-sort-type="number"><?php esc_html_e( 'Days Since Prev Death', 'lwtv-underscores' ); ?></th>
 			</tr>
 		</thead>
 		<tbody>
@@ -183,7 +183,7 @@ foreach ( $dead_records as $dl_date => $dl_group ) {
 				<tr>
 					<td><a href="<?php echo esc_url( $dl_r['url'] ); ?>"><?php echo esc_html( $dl_r['name'] ); ?></a></td>
 					<td><?php echo esc_html( $dl_r['date'] ); ?></td>
-					<td class="lwtv-death-list-num" data-text="<?php echo esc_attr( $dl_r['since'] >= 0 ? (string) $dl_r['since'] : '-1' ); ?>"><?php echo esc_html( $dl_num . $dl_star ); ?></td>
+					<td class="lwtv-death-list-num" data-sort="<?php echo esc_attr( $dl_r['since'] >= 0 ? (string) $dl_r['since'] : '-1' ); ?>"><?php echo esc_html( $dl_num . $dl_star ); ?></td>
 				</tr>
 				<?php
 			}

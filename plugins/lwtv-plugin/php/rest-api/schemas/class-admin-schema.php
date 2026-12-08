@@ -1,9 +1,10 @@
 <?php
 /**
  * Name: Admin Schema
- * Description: Args and response schemas for the admin-only lwtv/v1 routes:
+ * Description: Args and response schemas for the admin lwtv/v1 routes:
  * the Meilisearch settings pages, the search-log beacon and the actor
- * name check.
+ * name check. Most need manage_options; search analytics reads are open
+ * to editors, and the name check needs edit_actors.
  *
  * These routes are hidden from the public REST index (show_in_index false)
  * and only appear in `wp lwtv api-docs --include-private`. Hiding changes
@@ -368,7 +369,7 @@ class Admin_Schema {
 	public static function analytics(): array {
 		return Schema::route(
 			__( 'Search analytics', 'lwtv-underscores' ),
-			__( 'GET: the search report for a range. DELETE: clear the log, answering {deleted}.', 'lwtv-underscores' ),
+			__( 'GET (editors and up): the search report for a range. DELETE (admins): clear the log, answering {deleted}.', 'lwtv-underscores' ),
 			Schema::obj(
 				array(
 					'days'     => Schema::scalar( 'integer' ),
@@ -395,7 +396,7 @@ class Admin_Schema {
 	public static function dismissals(): array {
 		return Schema::route(
 			__( 'Dismissed searches', 'lwtv-underscores' ),
-			__( 'Searches hidden from the worklist. GET lists them; POST dismisses a term (400 lwtv_search_dismiss_failed when nothing was); DELETE undoes one scope.', 'lwtv-underscores' ),
+			__( 'Searches hidden from the worklist. GET (editors and up) lists them; POST (admins) dismisses a term (400 lwtv_search_dismiss_failed when nothing was); DELETE (admins) undoes one scope.', 'lwtv-underscores' ),
 			Schema::variants(
 				array(
 					'GET'    => Schema::list_of(

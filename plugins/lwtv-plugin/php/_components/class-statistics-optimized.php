@@ -21,7 +21,7 @@ class Statistics_Optimized implements Component, Templater {
 	 * Versions of scripts.
 	 */
 	const VERSIONING = array(
-		'tablesorter'    => '2.32.0',
+		'table-sort'     => '1.0.0',
 		'stats-overview' => '1.3.0',
 	);
 
