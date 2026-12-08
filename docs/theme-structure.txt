@@ -46,7 +46,8 @@ CSS Files:
 ├── style.css
 ├── style.css.map
 ├── style.min.css
-└── style.scss
+├── style.scss
+└── admin-dashboard.scss - Entry for the wp-admin Dashboard widget styles; builds to `plugins/lwtv-plugin/assets/css/admin-dashboard.min.css`
 
 Config / meta files:
 
@@ -119,7 +120,8 @@ root `style.scss`; `_dynamic.scss` is generated at build time by
 │   ├── _stats.scss
 │   ├── _blocks-compat.scss - Block markup fixes loaded outside `@layer components` so they beat core's unlayered block CSS (aligned image gutters once theme.json drops the outer wrapper)
 │   ├── _meili-search.scss - Meilisearch search modal: native dialog, 44px tabs, rows (dark overrides in `_colors-dark.scss`)
-│   └── _meili-search-page.scss - Meilisearch results page: tab links, rows with excerpt and bigger image, pagination (dark overrides in `_colors-dark.scss`)
+│   ├── _meili-search-page.scss - Meilisearch results page: tab links, rows with excerpt and bigger image, pagination (dark overrides in `_colors-dark.scss`)
+│   └── _admin-dashboard.scss - Dashboard widgets: shared `lwtv-dash-*` cards, status pills, chips, stat cells; Site Pulse `lwtv-pulse-*` tiles and API rows
 └── partials/ - Core styles
     ├── _colors-dark.scss - Dark mode overrides via the `mixins.color-mode(dark)` mixin
     ├── _colors.scss

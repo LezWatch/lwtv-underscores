@@ -75,6 +75,8 @@ if ( bootstrapInstalled !== bootstrapWanted ) {
 	await cp( root + '/_build_scripts/webpackdist/css/style-editor.min.css', root + '/style-editor.min.css' );
 	await cp( root + '/_build_scripts/webpackdist/css/style-editor.min.css', root + '/style-editor.css' );
 
+	// CSS Plugins
+	await cp( root + '/_build_scripts/webpackdist/css/admin-dashboard.min.css', root + '/plugins/lwtv-plugin/assets/css/admin-dashboard.min.css' );
 	console.log('CSS files have been moved!');
 
 	// Call the versioning script

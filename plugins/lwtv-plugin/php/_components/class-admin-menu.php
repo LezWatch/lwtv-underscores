@@ -146,5 +146,11 @@ class Admin_Menu implements Component {
 		if ( in_array( $hook, $my_hooks, true ) ) {
 				wp_enqueue_style( 'lwtv_data_check_admin', LWTV_PLUGIN_URL . '/assets/css/lwtv-tools.css', array(), '1.10.0' );
 		}
+
+		// Dashboard widget cards, pills and chips (built from scss/addons/_admin-dashboard.scss).
+		if ( 'index.php' === $hook ) {
+			$css = 'assets/css/admin-dashboard.min.css';
+			wp_enqueue_style( 'lwtv_admin_dashboard', LWTV_PLUGIN_URL . '/' . $css, array(), (string) filemtime( LWTV_PLUGIN_PATH . '/' . $css ) );
+		}
 	}
 }
