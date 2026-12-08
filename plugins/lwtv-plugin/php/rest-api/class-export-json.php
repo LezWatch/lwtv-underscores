@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use LWTV\Queeries\Post_Type;
 use LWTV\Queeries\Taxonomy_Optimized as Queery_Taxonomy;
+use LWTV\Rest_API\Build\Export_Batches;
 use LWTV\Rest_API\Build\Export_Rows;
 use LWTV\CPTs\Characters as CPT_Characters;
 use LWTV\CPTs\Shows as CPT_Shows;
@@ -24,6 +25,13 @@ use LWTV\CPTs\Actors as CPT_Actors;
 use LWTV\Rest_API\Schemas\Global_Schema;
 
 class Export_JSON {
+
+	/**
+	 * Posts per batch in /export/raw/. Each batch primes its caches in a few
+	 * queries and releases them before the next one starts.
+	 */
+	const RAW_BATCH_SIZE = 100;
+
 	/**
 	 * Constructor
 	 *
@@ -253,38 +261,64 @@ class Export_JSON {
 	 */
 	public function export_raw( $item ) {
 
+		$exporters = array(
+			'actors'     => 'export_actor',
+			'characters' => 'export_character',
+			'shows'      => 'export_show',
+		);
+
 		// Default to empty. This will properly error later.
-		$return = array();
-
-		if ( in_array( $item, array( 'characters', 'shows', 'actors' ), true ) ) {
-			$the_loop = ( new Post_Type() )->make( 'post_type_' . $item );
-
-			if ( ! is_object( $the_loop ) || ! $the_loop->have_posts() ) {
-				return $return;
-			}
-
-			while ( $the_loop->have_posts() ) {
-				$the_loop->the_post();
-				$post = get_post();
-
-				switch ( $item ) {
-					case 'actor':
-					case 'actors':
-						$return[] = self::export_actor( $post->post_name, 'raw' );
-						break;
-					case 'character':
-					case 'characters':
-						$return[] = self::export_character( $post->post_name, 'raw' );
-						break;
-					case 'show':
-					case 'shows':
-						$return[] = self::export_show( $post->post_name, 'raw' );
-						break;
-				}
-			}
+		if ( ! isset( $exporters[ $item ] ) ) {
+			return array();
 		}
 
-		return $return;
+		// IDs only. Loading every post object up front, and then letting each
+		// post's meta, terms and ACF values pile up in the runtime cache, is
+		// what ran actors and characters out of memory (#815).
+		$ids = ( new Post_Type() )->get_ids( 'post_type_' . $item );
+		if ( empty( $ids ) ) {
+			return array();
+		}
+
+		$method = $exporters[ $item ];
+
+		return Export_Batches::map(
+			$ids,
+			self::RAW_BATCH_SIZE,
+			fn( $id ) => $this->$method( $id, 'raw' ),
+			static function ( array $batch ) {
+				// One query each for the batch's posts, meta and terms.
+				_prime_post_caches( $batch, true, true );
+			},
+			array( $this, 'release_raw_batch' )
+		);
+	}
+
+	/**
+	 * Drop what a raw-export batch left in memory.
+	 *
+	 * Flushing the runtime cache clears only this request's in-memory copy;
+	 * a persistent object cache keeps its entries. ACF keeps its own store of
+	 * loaded field values, which is reset too. Without runtime-flush support
+	 * nothing is released, rather than deleting entries from a shared cache.
+	 *
+	 * @param array<int> $batch IDs just exported (unused; the flush is global).
+	 *
+	 * @return void
+	 */
+	public function release_raw_batch( array $batch ): void {
+		unset( $batch );
+
+		if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' ) ) {
+			wp_cache_flush_runtime();
+		}
+
+		if ( function_exists( 'acf_get_store' ) ) {
+			$values = acf_get_store( 'values' );
+			if ( $values ) {
+				$values->reset();
+			}
+		}
 	}
 
 	/**

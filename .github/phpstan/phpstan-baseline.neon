@@ -1579,18 +1579,6 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/rest-api/class-byq.php
 
 		-
-			message: '#^Call to method have_posts\(\) on an unknown class LWTV\\Queeries\\WP_Query\.$#'
-			identifier: class.notFound
-			count: 2
-			path: ../../plugins/lwtv-plugin/php/rest-api/class-export-json.php
-
-		-
-			message: '#^Call to method the_post\(\) on an unknown class LWTV\\Queeries\\WP_Query\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/rest-api/class-export-json.php
-
-		-
 			message: '#^Method LWTV\\Rest_API\\Export_JSON\:\:export_full\(\) should return array but returns WP_Error\.$#'
 			identifier: return.type
 			count: 2
