@@ -171,7 +171,8 @@ class Stats_Schema {
 			'url'             => Schema::scalar( 'string', '', array( 'format' => 'uri' ) ),
 		);
 
-		$by_name  = __( 'Keyed by name, 100 per page. Two items with the same name share a key, so a page can hold fewer than 100.', 'lwtv-underscores' );
+		$by_post  = __( 'Keyed by post slug (unique), 100 per page. The title is in each entry as name.', 'lwtv-underscores' );
+		$named    = fn( array $fields ) => Schema::obj( array( 'name' => Schema::scalar( 'string', __( 'The post title.', 'lwtv-underscores' ) ) ) + $fields );
 		$by_slug  = __( 'Keyed by term slug.', 'lwtv-underscores' );
 		$summary  = Schema::obj(
 			array(
@@ -189,7 +190,7 @@ class Stats_Schema {
 
 		return array(
 			'characters/simple'    => $summary,
-			'characters/complex'   => Schema::keyed( Schema::obj( $character ), $by_name ),
+			'characters/complex'   => Schema::keyed( $named( $character ), $by_post ),
 			'characters/sexuality' => $wrap( 'characters', Schema::keyed( $term, $by_slug ) ),
 			'characters/gender'    => $wrap( 'characters', Schema::keyed( $term, $by_slug ) ),
 			'characters/romantic'  => $wrap( 'characters', Schema::keyed( $term, $by_slug ) ),
@@ -204,7 +205,7 @@ class Stats_Schema {
 					'sexuality' => $string_n,
 				)
 			),
-			'actors/complex'       => Schema::keyed( Schema::obj( $actor ), $by_name ),
+			'actors/complex'       => Schema::keyed( $named( $actor ), $by_post ),
 			'actors/sexuality'     => $wrap( 'actors', Schema::keyed( $term, $by_slug ) ),
 			'actors/gender'        => $wrap( 'actors', Schema::keyed( $term, $by_slug ) ),
 			'actors/queer-irl'     => $wrap(
@@ -227,7 +228,7 @@ class Stats_Schema {
 					'genres'   => $string_n,
 				)
 			),
-			'shows/complex'        => Schema::keyed( Schema::obj( $show ), $by_name ),
+			'shows/complex'        => Schema::keyed( $named( $show ), $by_post ),
 			'shows/nations'        => $taxonomy,
 			'shows/formats'        => $wrap(
 				'shows',

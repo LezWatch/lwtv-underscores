@@ -79,6 +79,21 @@ class StatsSchemaTest extends TestCase {
 		$this->assertArrayNotHasKey( 'default', $three['page'] );
 	}
 
+	/**
+	 * #816: complex entries are keyed by slug, with the title inside as `name`.
+	 */
+	public function test_complex_entries_carry_their_name(): void {
+		$branches = Stats_Schema::branches();
+		foreach ( array( 'characters', 'actors', 'shows' ) as $type ) {
+			$branch = $branches[ $type . '/complex' ];
+			$entry  = $branch['additionalProperties']['properties'];
+
+			$this->assertSame( 'name', array_key_first( $entry ), $type );
+			$this->assertSame( 'string', $entry['name']['type'], $type );
+			$this->assertStringContainsString( 'slug', $branch['description'], $type );
+		}
+	}
+
 	public function test_args_never_turn_on_core_validation(): void {
 		foreach ( Stats_Schema::args( array( 'type', 'format', 'page' ) ) as $arg ) {
 			$this->assertNull( $arg['sanitize_callback'] );
