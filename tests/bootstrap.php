@@ -179,6 +179,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/plugins/gravity-forms/build/
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/relationships/build/class-link-rows.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-export-rows.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-death-years.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-death-month-count.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-complex-entries.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-envelope.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-show-record.php';

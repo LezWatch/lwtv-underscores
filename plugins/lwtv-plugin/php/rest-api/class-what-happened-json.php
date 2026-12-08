@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use LWTV\Queeries\Post_Meta_And_Tax;
 use LWTV\Queeries\Post_Type;
-use LWTV\Rest_API\BYQ;
+use LWTV\Rest_API\Build\Death_Month_Count;
 use LWTV\CPTs\Actors as CPT_Actors;
 use LWTV\CPTs\Characters as CPT_Characters;
 use LWTV\CPTs\Shows as CPT_Shows;
@@ -158,7 +158,8 @@ class What_Happened_JSON {
 		}
 
 		// Calculate death
-		$death_query_year         = ( new Dead() )->get_dead_characters_for_year( $datetime->format( 'Y' ) );
+		$dead                     = new Dead();
+		$death_query_year         = $dead->get_dead_characters_for_year( $datetime->format( 'Y' ) );
 		$count_array['dead_year'] = count( $death_query_year );
 
 		switch ( $format ) {
@@ -166,15 +167,14 @@ class What_Happened_JSON {
 				$count_array['dead'] = count( $death_query_year );
 				break;
 			case 'month':
-				$death_query       = $death_query_year;
-				$death_list_array  = ( new BYQ() )->list_of_dead_characters( $death_query );
-				$death_query_count = 0;
-				foreach ( $death_list_array as $the_dead ) {
-					if ( $datetime->format( 'm' ) === gmdate( 'm', $the_dead['died'] ) ) {
-						++$death_query_count;
-					}
-				}
-				$count_array['dead'] = $death_query_count;
+				// Count the year's dead characters with a death in this month,
+				// each once (#817). Same rows and same character set as the
+				// year count, so the month can't come out larger.
+				$count_array['dead'] = Death_Month_Count::count(
+					$dead->get_death_date_rows(),
+					wp_list_pluck( $death_query_year, 'ID' ),
+					$datetime->format( 'Y-m' )
+				);
 				break;
 			case 'day':
 				global $wpdb;
@@ -254,15 +254,6 @@ class What_Happened_JSON {
 		// Information for shows
 		$show_data = self::count_shows( $datetime->format( 'Y' ) );
 
-		if ( is_null( $show_data ) ) {
-			$show_data = array(
-				'for_year' => $datetime->format( 'Y' ),
-				'current'  => 0,
-				'started'  => 0,
-				'ended'    => 0,
-			);
-		}
-
 		$count_array['on_air'] = array(
 			'for_year' => $show_data['for_year'],
 			'current'  => $show_data['current'],
@@ -278,7 +269,7 @@ class What_Happened_JSON {
 	 *
 	 * @param string|false $thisyear Four-digit year, or false for the current one.
 	 *
-	 * @return array{current: int, ended: int, started: int}
+	 * @return array{for_year: string, current: int, ended: int, started: int}
 	 */
 	public function count_shows( $thisyear = false ) {
 
@@ -289,9 +280,10 @@ class What_Happened_JSON {
 
 		$thisyear        = ( ! $thisyear ) ? $dt->format( 'Y' ) : $thisyear;
 		$shows_this_year = array(
-			'current' => 0,
-			'ended'   => 0,
-			'started' => 0,
+			'for_year' => (string) $thisyear,
+			'current'  => 0,
+			'ended'    => 0,
+			'started'  => 0,
 		);
 
 		/*

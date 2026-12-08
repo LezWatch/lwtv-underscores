@@ -138,9 +138,12 @@ class Dead {
 	 * (lezchars_death_year_N_date). A single postmeta scan returns them all,
 	 * request-cached so repeated callers within one request share the result.
 	 *
+	 * Public so the what-happened month count reads the same rows as the
+	 * year count.
+	 *
 	 * @return array List of [ 'post_id' => string, 'meta_value' => string ] rows.
 	 */
-	private function get_death_date_rows() {
+	public function get_death_date_rows() {
 		global $wpdb;
 
 		$raw_cache_key = 'lwtv_dead_years_raw';
