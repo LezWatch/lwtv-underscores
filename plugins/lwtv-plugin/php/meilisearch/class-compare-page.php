@@ -28,6 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use LWTV\Meilisearch\Build\Compare_Search;
 use LWTV\_Components\Meilisearch;
+use LWTV\Rest_API\Schemas\Admin_Schema;
 
 class Compare_Page {
 
@@ -245,8 +246,10 @@ class Compare_Page {
 		$route = array(
 			'methods'             => 'GET',
 			'permission_callback' => fn() => current_user_can( self::CAPABILITY ),
+			'show_in_index'       => false,
 			'args'                => array(
 				'q'    => array(
+					'description'       => __( 'The search to run.', 'lwtv-underscores' ),
 					'required'          => true,
 					'type'              => 'string',
 					'minLength'         => 1,
@@ -254,17 +257,32 @@ class Compare_Page {
 					'validate_callback' => fn( $value ) => is_string( $value ) && '' !== trim( $value ),
 				),
 				'type' => array(
-					'type'    => 'string',
-					'enum'    => $this->indexes->types(),
-					'default' => 'characters',
+					'description' => __( 'Index type to compare.', 'lwtv-underscores' ),
+					'type'        => 'string',
+					'enum'        => $this->indexes->types(),
+					'default'     => 'characters',
 				),
 			),
 		);
 
-		register_rest_route( Meilisearch::API_VERSION, '/meili-compare/wordpress', array_merge( $route, array( 'callback' => array( $this, 'wordpress_results' ) ) ) );
+		register_rest_route(
+			Meilisearch::API_VERSION,
+			'/meili-compare/wordpress',
+			array(
+				array_merge( $route, array( 'callback' => array( $this, 'wordpress_results' ) ) ),
+				'schema' => array( Admin_Schema::class, 'compare' ),
+			)
+		);
 
 		// SearchWP: delete with the plugin (docs/runbooks/retiring-searchwp.md).
-		register_rest_route( Meilisearch::API_VERSION, '/meili-compare/searchwp', array_merge( $route, array( 'callback' => array( $this, 'searchwp_results' ) ) ) );
+		register_rest_route(
+			Meilisearch::API_VERSION,
+			'/meili-compare/searchwp',
+			array(
+				array_merge( $route, array( 'callback' => array( $this, 'searchwp_results' ) ) ),
+				'schema' => array( Admin_Schema::class, 'compare' ),
+			)
+		);
 	}
 
 	/**

@@ -21,6 +21,7 @@ use LWTV\_Components\Meilisearch;
 use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Index_Overrides;
 use LWTV\Meilisearch\Build\Typo_Tolerance;
+use LWTV\Rest_API\Schemas\Admin_Schema;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -72,12 +73,16 @@ class Index_Settings_Rest {
 					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'read' ),
 					'permission_callback' => $allowed,
+					'show_in_index'       => false,
 				),
 				array(
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'save' ),
 					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+					'args'                => Admin_Schema::index_settings_args( __( 'Index settings: searchableAttributes, rankingRules, filterableAttributes, sortableAttributes, stopWords.', 'lwtv-underscores' ) ),
 				),
+				'schema' => array( Admin_Schema::class, 'index_settings' ),
 			)
 		);
 
@@ -85,9 +90,14 @@ class Index_Settings_Rest {
 			Meilisearch::API_VERSION,
 			self::ROUTE . '/reset',
 			array(
-				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => array( $this, 'reset' ),
-				'permission_callback' => $allowed,
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'reset' ),
+					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+					'args'                => Admin_Schema::index_key_args( false ),
+				),
+				'schema' => array( Admin_Schema::class, 'index_settings' ),
 			)
 		);
 
@@ -95,9 +105,14 @@ class Index_Settings_Rest {
 			Meilisearch::API_VERSION,
 			self::ROUTE . '/keep',
 			array(
-				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => array( $this, 'keep' ),
-				'permission_callback' => $allowed,
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'keep' ),
+					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+					'args'                => Admin_Schema::index_key_args( true ),
+				),
+				'schema' => array( Admin_Schema::class, 'index_settings' ),
 			)
 		);
 	}

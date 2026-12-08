@@ -18,6 +18,7 @@ use LWTV\CPTs\Actors as CPT_Actors;
 use LWTV\CPTs\Characters as CPT_Characters;
 use LWTV\CPTs\Shows as CPT_Shows;
 use LWTV\Rest_API\Build\Death_Years;
+use LWTV\Rest_API\Schemas\Stats_Schema;
 
 class Stats_JSON {
 
@@ -50,50 +51,28 @@ class Stats_JSON {
 	 *   - /lwtv/v1/stats/{type}/{format}/{page|id|slug}
 	 */
 	public function rest_api_init() {
-
-		// Basic Stats
-		register_rest_route(
-			'lwtv/v1',
-			'/stats/',
-			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'stats_rest_api_callback' ),
-				'permission_callback' => '__return_true',
-			)
+		$routes = array(
+			'/stats/'                       => array(),
+			'/stats/(?P<type>[a-zA-Z.\-]+)' => array( 'type' ),
+			'/stats/(?P<type>[a-zA-Z.\-]+)/(?P<format>[a-zA-Z\-]+)' => array( 'type', 'format' ),
+			'/stats/(?P<type>[a-zA-Z.\-]+)/(?P<format>[a-zA-Z\-]+)/(?P<page>[a-zA-Z0-9\-]+)' => array( 'type', 'format', 'page' ),
 		);
 
-		// Stat Types
-		register_rest_route(
-			'lwtv/v1',
-			'/stats/(?P<type>[a-zA-Z.\-]+)',
-			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'stats_rest_api_callback' ),
-				'permission_callback' => '__return_true',
-			)
-		);
-
-		// Stat Types and Format
-		register_rest_route(
-			'lwtv/v1',
-			'/stats/(?P<type>[a-zA-Z.\-]+)/(?P<format>[a-zA-Z\-]+)',
-			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'stats_rest_api_callback' ),
-				'permission_callback' => '__return_true',
-			)
-		);
-
-		// Stat Types and Format AND PER PAGE
-		register_rest_route(
-			'lwtv/v1',
-			'/stats/(?P<type>[a-zA-Z.\-]+)/(?P<format>[a-zA-Z\-]+)/(?P<page>[a-zA-Z0-9\-]+)',
-			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'stats_rest_api_callback' ),
-				'permission_callback' => '__return_true',
-			)
-		);
+		foreach ( $routes as $route => $segments ) {
+			register_rest_route(
+				'lwtv/v1',
+				$route,
+				array(
+					array(
+						'methods'             => 'GET',
+						'callback'            => array( $this, 'stats_rest_api_callback' ),
+						'permission_callback' => '__return_true',
+						'args'                => Stats_Schema::args( $segments ),
+					),
+					'schema' => array( Stats_Schema::class, 'schema' ),
+				)
+			);
+		}
 	}
 
 	/**
@@ -134,7 +113,7 @@ class Stats_JSON {
 
 		// Valid Data
 		// Formats are validated by each get_*() method, so there is one list per type.
-		$valid_type = array( 'characters', 'actors', 'shows', 'death', 'years', 'first-year', 'stations', 'nations', 'none' );
+		$valid_type = Stats_Schema::TYPES;
 
 		// Sanity Check
 		if ( ! in_array( $stat_type, $valid_type, true ) ) {
@@ -199,7 +178,7 @@ class Stats_JSON {
 		// phpcs:enable
 
 		// Validate Data
-		$valid_format = array( 'simple', 'complex', 'sexuality', 'gender', 'queer-irl', 'id' );
+		$valid_format = Stats_Schema::FORMATS['actors'];
 
 		// Sanity Check
 		if ( ! in_array( $format, $valid_format, true ) ) {
@@ -278,7 +257,7 @@ class Stats_JSON {
 		// phpcs:enable
 
 		// Validate Data
-		$valid_format = array( 'simple', 'complex', 'sexuality', 'gender', 'romantic', 'cliches', 'on-air', 'id' );
+		$valid_format = Stats_Schema::FORMATS['characters'];
 
 		// Sanity Check
 		if ( ! in_array( $format, $valid_format, true ) ) {
@@ -395,7 +374,7 @@ class Stats_JSON {
 
 		// Validate Data
 		// years-keyed is /stats/years/, not a /stats/death/ format.
-		$valid_format = array( 'simple', 'complex', 'years', 'years-keyed', 'list' );
+		$valid_format = Stats_Schema::FORMATS['death'];
 
 		// Sanity Check
 		if ( ! in_array( $format, $valid_format, true ) ) {
@@ -467,7 +446,7 @@ class Stats_JSON {
 		// phpcs:enable
 
 		// Validate Data
-		$valid_format = array( 'simple', 'complex', 'nations', 'formats', 'stars', 'triggers', 'loved', 'we-love-it', 'worth-it', 'tropes', 'genres', 'intersections', 'on-air', 'id', 'name' );
+		$valid_format = Stats_Schema::FORMATS['shows'];
 
 		// Sanity Check
 		if ( ! in_array( $format, $valid_format, true ) ) {

@@ -30,6 +30,7 @@ use LWTV\Meilisearch\Build\Search_Log_Entry;
 use LWTV\Meilisearch\Build\Search_Log_Range;
 use LWTV\Meilisearch\Build\Search_Log_Report;
 use LWTV\Meilisearch\Build\Search_Log_Worklist;
+use LWTV\Rest_API\Schemas\Admin_Schema;
 
 class Search_Analytics_Rest {
 
@@ -69,10 +70,12 @@ class Search_Analytics_Rest {
 					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'read' ),
 					'permission_callback' => $can_read,
+					'show_in_index'       => false,
 					'args'                => array(
 						// Anything but 7/30/90 becomes 7 (Search_Log_Range::days()), so no enum.
 						'range' => array(
-							'type' => 'string',
+							'type'        => 'string',
+							'description' => __( 'Days to report: 7, 30 or 90. Anything else is 7.', 'lwtv-underscores' ),
 						),
 					),
 				),
@@ -80,7 +83,9 @@ class Search_Analytics_Rest {
 					'methods'             => \WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'clear' ),
 					'permission_callback' => $can_manage,
+					'show_in_index'       => false,
 				),
+				'schema' => array( Admin_Schema::class, 'analytics' ),
 			)
 		);
 
@@ -97,17 +102,20 @@ class Search_Analytics_Rest {
 					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'dismissals' ),
 					'permission_callback' => $can_read,
+					'show_in_index'       => false,
 				),
 				array(
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'dismiss' ),
 					'permission_callback' => $can_manage,
+					'show_in_index'       => false,
 					'args'                => array(
 						'term'   => $term,
 						'scopes' => array(
-							'type'     => 'array',
-							'required' => true,
-							'items'    => array(
+							'type'        => 'array',
+							'description' => __( 'Scopes to dismiss the term from.', 'lwtv-underscores' ),
+							'required'    => true,
+							'items'       => array(
 								'type' => 'string',
 								'enum' => Search_Log_Entry::SCOPES,
 							),
@@ -118,15 +126,18 @@ class Search_Analytics_Rest {
 					'methods'             => \WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'undo' ),
 					'permission_callback' => $can_manage,
+					'show_in_index'       => false,
 					'args'                => array(
 						'term'  => $term,
 						'scope' => array(
-							'type'     => 'string',
-							'required' => true,
-							'enum'     => Search_Log_Entry::SCOPES,
+							'type'        => 'string',
+							'description' => __( 'The scope to undo.', 'lwtv-underscores' ),
+							'required'    => true,
+							'enum'        => Search_Log_Entry::SCOPES,
 						),
 					),
 				),
+				'schema' => array( Admin_Schema::class, 'dismissals' ),
 			)
 		);
 	}

@@ -25,6 +25,7 @@ use LWTV\Meilisearch\Build\Search_Log_Cap;
 use LWTV\Meilisearch\Build\Search_Log_Dedupe;
 use LWTV\Meilisearch\Build\Search_Log_Entry;
 use LWTV\Meilisearch\Build\Search_Log_Mask;
+use LWTV\Rest_API\Schemas\Admin_Schema;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -108,9 +109,14 @@ class Search_Log_Endpoint {
 			Meilisearch::API_VERSION,
 			'/' . self::ROUTE,
 			array(
-				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => array( $this, 'receive' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'receive' ),
+					'permission_callback' => '__return_true',
+					'show_in_index'       => false,
+					'args'                => Admin_Schema::search_log_args(),
+				),
+				'schema' => array( Admin_Schema::class, 'search_log' ),
 			)
 		);
 	}

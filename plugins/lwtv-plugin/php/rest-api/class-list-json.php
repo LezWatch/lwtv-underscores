@@ -5,6 +5,8 @@
 
 namespace LWTV\Rest_API;
 
+use LWTV\Rest_API\Schemas\Global_Schema;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -30,18 +32,25 @@ class List_JSON {
 			'lwtv/v1',
 			'/list/',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+				),
+				'schema' => array( Global_Schema::class, 'list_schema' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/list/(?P<type>[a-zA-Z.\-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::list_args(),
+				),
+				'schema' => array( Global_Schema::class, 'list_schema' ),
 			)
 		);
 	}

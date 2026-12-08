@@ -20,6 +20,7 @@ use LWTV\CPTs\Characters as CPT_Characters;
 use LWTV\CPTs\Shows as CPT_Shows;
 use LWTV\CPTs\Shows\Airdates;
 use LWTV\Statistics\Build\Dead;
+use LWTV\Rest_API\Schemas\Global_Schema;
 
 class What_Happened_JSON {
 
@@ -53,36 +54,51 @@ class What_Happened_JSON {
 			'lwtv/v1',
 			'/what-happened/',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'what_happened_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'what_happened_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+				),
+				'schema' => array( Global_Schema::class, 'what_happened' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/what-happened/(?P<date>[\d]{4}-[\d]{2}-[\d]{2})',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'what_happened_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'what_happened_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::what_happened_args(),
+				),
+				'schema' => array( Global_Schema::class, 'what_happened' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/what-happened/(?P<date>[\d]{4}-[\d]{2})',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'what_happened_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'what_happened_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::what_happened_args(),
+				),
+				'schema' => array( Global_Schema::class, 'what_happened' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/what-happened/(?P<date>[\d]{4})',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'what_happened_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'what_happened_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::what_happened_args(),
+				),
+				'schema' => array( Global_Schema::class, 'what_happened' ),
 			)
 		);
 	}

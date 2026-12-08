@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use LWTV\This_Year\Build\Characters_Builder;
 use LWTV\This_Year\Build\Shows_Builder;
+use LWTV\Rest_API\Schemas\This_Year_Schema;
 
 class This_Year_JSON {
 
@@ -50,9 +51,12 @@ class This_Year_JSON {
 			'lwtv/v1',
 			'/this-year/',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+				),
+				'schema' => array( This_Year_Schema::class, 'schema' ),
 			)
 		);
 
@@ -61,9 +65,13 @@ class This_Year_JSON {
 			'lwtv/v1',
 			'/this-year/(?P<type>[a-zA-Z.\-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => This_Year_Schema::args( array( 'type' ) ),
+				),
+				'schema' => array( This_Year_Schema::class, 'schema' ),
 			)
 		);
 
@@ -72,9 +80,13 @@ class This_Year_JSON {
 			'lwtv/v1',
 			'/this-year/(?P<year>[\d]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => This_Year_Schema::args( array( 'year' ) ),
+				),
+				'schema' => array( This_Year_Schema::class, 'schema' ),
 			)
 		);
 
@@ -83,9 +95,13 @@ class This_Year_JSON {
 			'lwtv/v1',
 			'/this-year/(?P<type>[a-zA-Z.\-]+)/(?P<year>[\d]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => This_Year_Schema::args( array( 'type', 'year' ) ),
+				),
+				'schema' => array( This_Year_Schema::class, 'schema' ),
 			)
 		);
 	}

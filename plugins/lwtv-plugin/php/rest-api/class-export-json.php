@@ -21,6 +21,7 @@ use LWTV\Rest_API\Build\Export_Rows;
 use LWTV\CPTs\Characters as CPT_Characters;
 use LWTV\CPTs\Shows as CPT_Shows;
 use LWTV\CPTs\Actors as CPT_Actors;
+use LWTV\Rest_API\Schemas\Global_Schema;
 
 class Export_JSON {
 	/**
@@ -49,9 +50,12 @@ class Export_JSON {
 			'lwtv/v1',
 			'/export/',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+				),
+				'schema' => array( Global_Schema::class, 'export' ),
 			)
 		);
 
@@ -59,36 +63,52 @@ class Export_JSON {
 			'lwtv/v1',
 			'/export/(?P<type>[a-zA-Z]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::export_args( array( 'type' ) ),
+				),
+				'schema' => array( Global_Schema::class, 'export' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/export/(?P<type>[a-zA-Z0-9-]+)/(?P<item>[a-zA-Z0-9-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::export_args( array( 'type', 'item' ) ),
+				),
+				'schema' => array( Global_Schema::class, 'export' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/export/(?P<type>[a-zA-Z0-9-]+)/(?P<item>[a-zA-Z0-9-]+)/(?P<tax>[a-zA-Z0-9-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::export_args( array( 'type', 'item', 'tax' ) ),
+				),
+				'schema' => array( Global_Schema::class, 'export' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/export/(?P<type>[a-zA-Z0-9-]+)/(?P<item>[a-zA-Z0-9-]+)/(?P<tax>[a-zA-Z0-9-]+)/(?P<term>[a-zA-Z0-9-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::export_args( array( 'type', 'item', 'tax', 'term' ) ),
+				),
+				'schema' => array( Global_Schema::class, 'export' ),
 			)
 		);
 	}

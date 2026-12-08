@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use LWTV\CPTs\Actors as CPT_Actors;
 use LWTV\Queeries\Get_Actors_By_Name;
+use LWTV\Rest_API\Schemas\Admin_Schema;
 
 class Actor_Name_Check {
 
@@ -40,21 +41,27 @@ class Actor_Name_Check {
 			'lwtv/v1',
 			'/actors/name-check',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => array( $this, 'can_edit_actors' ),
-				'args'                => array(
-					'name'    => array(
-						'required'          => true,
-						'type'              => 'string',
-						'sanitize_callback' => 'sanitize_text_field',
-					),
-					'exclude' => array(
-						'type'              => 'integer',
-						'default'           => 0,
-						'sanitize_callback' => 'absint',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => array( $this, 'can_edit_actors' ),
+					'show_in_index'       => false,
+					'args'                => Admin_Schema::name_check_args(
+						array(
+							'name'    => array(
+								'required'          => true,
+								'type'              => 'string',
+								'sanitize_callback' => 'sanitize_text_field',
+							),
+							'exclude' => array(
+								'type'              => 'integer',
+								'default'           => 0,
+								'sanitize_callback' => 'absint',
+							),
+						),
 					),
 				),
+				'schema' => array( Admin_Schema::class, 'name_check' ),
 			)
 		);
 	}

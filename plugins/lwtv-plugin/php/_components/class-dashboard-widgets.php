@@ -19,6 +19,8 @@ use LWTV\Admin_Menu\Watch_Data_Check;
 
 class Dashboard_Widgets implements Component {
 
+	use Dashboard_Card;
+
 	/*
 	 * Construct
 	 */
@@ -38,7 +40,8 @@ class Dashboard_Widgets implements Component {
 	/**
 	 * Check dashboard content
 	 *
-	 * Echos page.
+	 * Echos page. Tones, totals, pill text and trends come from Health_Report;
+	 * this only renders them.
 	 *
 	 * @return void
 	 */
@@ -47,109 +50,148 @@ class Dashboard_Widgets implements Component {
 		// stale-check warnings and whether the watch rows appear at all.
 		$is_admin = current_user_can( Watch_Data_Check::CAPABILITY );
 		$report   = Health_Report::build( Validation::health_checks(), time(), $is_admin );
-		$labels   = array(
+		$titles   = array(
 			'fix_now'   => __( 'Fix now', 'lwtv-underscores' ),
 			'attention' => __( 'Needs attention', 'lwtv-underscores' ),
 			'backlog'   => __( 'Backlog', 'lwtv-underscores' ),
 		);
-		?>
-		<div class="main lwtv-health">
-			<?php if ( ! empty( $report['stale'] ) ) : ?>
-				<div class="lwtv-health__stale">
-					<?php
-					$many = count( $report['stale'] ) > 1;
-					if ( $many ) :
-						?>
-						<p><strong><?php echo esc_html( Health_Report::stale_summary( count( $report['stale'] ) ) ); ?></strong></p>
-						<details>
-							<summary><?php esc_html_e( 'Show which', 'lwtv-underscores' ); ?></summary>
-					<?php endif; ?>
-					<ul>
-						<?php foreach ( $report['stale'] as $stale ) : ?>
-							<li>
-								<?php
-								if ( $stale['last'] ) {
-									printf(
-										/* translators: 1: check name, 2: date it last ran. */
-										esc_html__( '%1$s hasn\'t run since %2$s.', 'lwtv-underscores' ),
-										'<strong>' . esc_html( $stale['name'] ) . '</strong>',
-										esc_html( get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $stale['last'] ), 'F j, Y' ) )
-									);
-								} else {
-									printf(
-										/* translators: %s: check name. */
-										esc_html__( '%s has never run.', 'lwtv-underscores' ),
-										'<strong>' . esc_html( $stale['name'] ) . '</strong>'
-									);
-								}
-								?>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-					<?php if ( $many ) : ?>
-						</details>
-					<?php endif; ?>
-				</div>
-			<?php endif; ?>
+		$icons    = array(
+			'fix_now'   => 'warning',
+			'attention' => 'flag',
+			'backlog'   => 'archive',
+		);
 
-			<?php if ( $report['all_clear'] ) : ?>
-				<p><?php esc_html_e( 'No issues found! Celebrate gay times!', 'lwtv-underscores' ); ?></p>
-			<?php endif; ?>
+		echo '<div class="main lwtv-dash lwtv-health">';
 
-			<?php foreach ( $report['tiers'] as $tier => $rows ) : ?>
-				<h3 class="lwtv-health__tier lwtv-health__tier--<?php echo esc_attr( $tier ); ?>"><?php echo esc_html( $labels[ $tier ] ?? $tier ); ?></h3>
-				<ul class="lwtv-health__rows">
-					<?php
-					foreach ( $rows as $row ) :
-						$url   = add_query_arg(
-							array(
-								'page' => $row['page'],
-								'tab'  => 'tab_' . $row['link_tab'],
-							),
-							admin_url( 'admin.php' )
-						);
-						$trend = Health_Report::trend( $row['new'], $row['resolved'] );
-						$pill  = $row['as_of'] ? 'lwtv-tools-pill lwtv-tools-pill--stale' : 'lwtv-tools-pill';
-						?>
-						<li class="lwtv-health__row">
-							<a href="<?php echo esc_url( $url ); ?>" class="lwtv-health__name"><?php echo esc_html( $row['name'] ); ?></a>
-							<span class="lwtv-health__figures">
-								<?php if ( $row['as_of'] && $row['last'] ) : ?>
-									<span class="lwtv-health__trend">
-										<?php
-										printf(
-											/* translators: %s: human-readable time difference, e.g. "3 days". */
-											esc_html__( 'as of %s ago', 'lwtv-underscores' ),
-											esc_html( human_time_diff( $row['last'] ) )
-										);
-										?>
-									</span>
-								<?php elseif ( '' !== $trend ) : ?>
-									<span class="lwtv-health__trend"><?php echo esc_html( $trend ); ?></span>
-								<?php endif; ?>
-								<span class="<?php echo esc_attr( $pill ); ?>"><?php echo esc_html( number_format_i18n( $row['count'] ) ); ?></span>
-							</span>
-						</li>
-					<?php endforeach; ?>
-				</ul>
-			<?php endforeach; ?>
+		if ( ! empty( $report['stale'] ) ) {
+			$this->render_stale( $report['stale'] );
+		}
 
-			<?php if ( $report['last_checked'] ) : ?>
-				<p class="lwtv-health__asof">
-					<?php
-					printf(
-						/* translators: %s: date the newest check ran. */
-						esc_html__( 'Last checked %s', 'lwtv-underscores' ),
-						esc_html( get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $report['last_checked'] ), 'F j, Y' ) )
-					);
-					?>
-				</p>
-			<?php else : ?>
-				<p class="lwtv-health__asof"><?php esc_html_e( 'The tools have not been run yet.', 'lwtv-underscores' ); ?></p>
-			<?php endif; ?>
+		switch ( Health_Report::state( $report ) ) {
+			case 'clear':
+				$this->open_card( 'lwtv-health-clear', 'yes-alt', __( 'Data health', 'lwtv-underscores' ), 'good', __( 'All clear', 'lwtv-underscores' ) );
+				echo '<p>' . esc_html__( 'No issues found! Celebrate gay times!', 'lwtv-underscores' ) . '</p>';
+				$this->close_card();
+				break;
+			case 'never_run':
+				$this->open_card( 'lwtv-health-never', 'clock', __( 'Data health', 'lwtv-underscores' ), 'neutral', __( 'Not run yet', 'lwtv-underscores' ) );
+				echo '<p>' . esc_html__( 'The tools have not been run yet.', 'lwtv-underscores' ) . '</p>';
+				$this->close_card();
+				break;
+		}
 
-			<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . Validation::PAGE ) ); ?>" class="button-secondary"><?php esc_html_e( 'Go to the Tools Dashboard', 'lwtv-underscores' ); ?></a>
-		</div>
-		<?php
+		foreach ( $report['tiers'] as $tier => $rows ) {
+			$status = Health_Report::tier_status( $tier, $rows );
+			$this->open_card( 'lwtv-health-' . $tier, $icons[ $tier ] ?? 'flag', $titles[ $tier ] ?? $tier, $status['tone'], $status['label'] );
+			$this->render_rows( $rows, $status['tone'] );
+			$this->close_card();
+		}
+
+		echo '<div class="lwtv-health__foot">';
+		if ( $report['last_checked'] ) {
+			printf(
+				'<p class="lwtv-health__asof">%s</p>',
+				sprintf(
+					/* translators: %s: date the newest check ran. */
+					esc_html__( 'Last checked %s', 'lwtv-underscores' ),
+					esc_html( get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $report['last_checked'] ), 'F j, Y' ) )
+				)
+			);
+		}
+		echo '<a href="' . esc_url( admin_url( 'admin.php?page=' . Validation::PAGE ) ) . '" class="button button-secondary lwtv-dash-button">' . esc_html__( 'Go to the Tools Dashboard', 'lwtv-underscores' ) . '</a>';
+		echo '</div></div>';
+	}
+
+	/**
+	 * The stalled-checks card (admins only; Health_Report leaves `stale`
+	 * empty for everyone else).
+	 *
+	 * @param list<array{name:string,last:int}> $stale From Health_Report::build().
+	 */
+	private function render_stale( array $stale ): void {
+		$count = count( $stale );
+		/* translators: %s: number of checks that have stopped running. */
+		$pill = sprintf( _n( '%s stalled', '%s stalled', $count, 'lwtv-underscores' ), number_format_i18n( $count ) );
+
+		$this->open_card( 'lwtv-health-stale', 'clock', __( 'Stalled checks', 'lwtv-underscores' ), 'warn', $pill );
+
+		$many = $count > 1;
+		if ( $many ) {
+			echo '<p>' . esc_html( Health_Report::stale_summary( $count ) ) . '</p>';
+			echo '<details class="lwtv-health__details"><summary>' . esc_html__( 'Show which', 'lwtv-underscores' ) . '</summary>';
+		}
+
+		echo '<ul class="lwtv-health__stale">';
+		foreach ( $stale as $check ) {
+			echo '<li>';
+			if ( $check['last'] ) {
+				printf(
+					/* translators: 1: check name, 2: date it last ran. */
+					esc_html__( '%1$s hasn\'t run since %2$s.', 'lwtv-underscores' ),
+					'<strong>' . esc_html( $check['name'] ) . '</strong>',
+					esc_html( get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $check['last'] ), 'F j, Y' ) )
+				);
+			} else {
+				printf(
+					/* translators: %s: check name. */
+					esc_html__( '%s has never run.', 'lwtv-underscores' ),
+					'<strong>' . esc_html( $check['name'] ) . '</strong>'
+				);
+			}
+			echo '</li>';
+		}
+		echo '</ul>';
+
+		if ( $many ) {
+			echo '</details>';
+		}
+
+		$this->close_card();
+	}
+
+	/**
+	 * A tier's rows: check name on the left; trend chips (or "as of N ago"
+	 * for a stale row) and the count pill on the right.
+	 *
+	 * @param list<array{name:string, count:int, new:int, resolved:int, link_tab:string, page:string, as_of:bool, last:int}> $rows From Health_Report::build().
+	 * @param string                                                                                                    $tone The tier's tone, for the count pills.
+	 */
+	private function render_rows( array $rows, string $tone ): void {
+		echo '<ul class="lwtv-dash-list lwtv-health__rows">';
+		foreach ( $rows as $row ) {
+			$url = add_query_arg(
+				array(
+					'page' => $row['page'],
+					'tab'  => 'tab_' . $row['link_tab'],
+				),
+				admin_url( 'admin.php' )
+			);
+
+			// A stored count (no live findings) is outlined, not filled, so it
+			// reads as a record rather than a current alarm.
+			$pill = 'lwtv-dash-pill lwtv-dash-pill--' . $tone . ( $row['as_of'] ? ' lwtv-dash-pill--stale' : '' );
+
+			echo '<li>';
+			echo '<a class="lwtv-dash-list__label" href="' . esc_url( $url ) . '">' . esc_html( $row['name'] ) . '</a>';
+			echo '<span class="lwtv-health__figures">';
+
+			if ( $row['as_of'] && $row['last'] ) {
+				echo '<span class="lwtv-dash-list__quiet">';
+				printf(
+					/* translators: %s: human-readable time difference, e.g. "3 days". */
+					esc_html__( 'as of %s ago', 'lwtv-underscores' ),
+					esc_html( human_time_diff( $row['last'] ) )
+				);
+				echo '</span>';
+			} elseif ( ! $row['as_of'] ) {
+				foreach ( Health_Report::trend_chips( $row['new'], $row['resolved'] ) as $chip ) {
+					$this->render_chip( $chip['tone'], $chip['label'], 'up' === $chip['direction'] ? 'arrow-up-alt' : 'arrow-down-alt' );
+				}
+			}
+
+			echo '<span class="' . esc_attr( $pill ) . '">' . esc_html( number_format_i18n( $row['count'] ) ) . '</span>';
+			echo '</span></li>';
+		}
+		echo '</ul>';
 	}
 }

@@ -20,6 +20,7 @@ namespace LWTV\Meilisearch;
 
 use LWTV\Meilisearch\Build\Dictionary;
 use LWTV\_Components\Meilisearch;
+use LWTV\Rest_API\Schemas\Admin_Schema;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -70,18 +71,24 @@ class Dictionary_Rest {
 					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'read' ),
 					'permission_callback' => $allowed,
+					'show_in_index'       => false,
 				),
 				array(
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'save' ),
 					'permission_callback' => $allowed,
+					'show_in_index'       => false,
 					'args'                => array(
-						'dictionary' => array(
-							'required' => true,
-							'type'     => 'array',
+						'dictionary' => Admin_Schema::describe(
+							array(
+								'required' => true,
+								'type'     => 'array',
+							),
+							__( 'Every dictionary word, replacing the list.', 'lwtv-underscores' )
 						),
 					),
 				),
+				'schema' => array( Admin_Schema::class, 'dictionary' ),
 			)
 		);
 	}
