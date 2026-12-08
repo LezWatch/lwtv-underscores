@@ -31,7 +31,8 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
 │   │   ├── symbolicons-admin.css - Symbolicons CSS
 │   │   ├── theme.bootstrap.min.css - Tablesorter CSS for Bootstrap themes
 │   │   ├── top-admin-bar.css - Style the WP admin bar to have our logo
-│   │   └── wp-admin.css - WP Admin CSS
+│   │   ├── wp-admin.css - WP Admin CSS
+│   │   └── admin-dashboard.min.css - Dashboard widget cards, pills and chips (built from `scss/addons/_admin-dashboard.scss`; don't edit)
 │   ├── images/
 │   │   ├── diane-fuck-off.gif - Diane flipping people off
 │   │   ├── lezwatchtv.png - login page icons
@@ -94,7 +95,7 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── interface-templater.php - Interface for classes that return template functions.
     │   ├── class-meilisearch.php - Boots the Meilisearch prototype when its constants are set (`meilisearch/`)
     │   ├── class-relationships.php - Installs and maintains the character link table (`relationships/`)
-    │   └── class-site-pulse.php - Site Pulse dashboard widget: inbox, added this week, API errors (`admin-menu/build/class-site-pulse.php`)
+    │   └── class-site-pulse.php - Site Pulse dashboard widget: inbox, added-this-week tiles, background jobs, API errors (`admin-menu/build/class-site-pulse.php`)
     ├── _helpers/ - Helper files
     │   ├── class-autoload.php - Autoloader
     │   ├── class-calendar-database-optimizer.php - Database query optimization for calendar
