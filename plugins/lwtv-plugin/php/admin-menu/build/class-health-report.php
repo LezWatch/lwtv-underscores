@@ -32,6 +32,16 @@ class Health_Report {
 	const DEFAULT_TIER = 'attention';
 
 	/**
+	 * Card and pill tone per tier. Backlog is neutral so a big backlog
+	 * doesn't compete with Fix now.
+	 */
+	const TIER_TONES = array(
+		'fix_now'   => 'bad',
+		'attention' => 'warn',
+		'backlog'   => 'neutral',
+	);
+
+	/**
 	 * Each check runs once a week on its own weekday, so a check that has not
 	 * run for longer than this has missed its slot.
 	 */
@@ -136,25 +146,94 @@ class Health_Report {
 	}
 
 	/**
-	 * Trend text for one row: "+5 new, 3 fixed", or '' when nothing moved.
+	 * Tone for a tier; an unknown tier is treated like the default tier.
+	 *
+	 * @param  string $tier Tier key.
+	 * @return string good, warn, bad or neutral.
+	 */
+	public static function tier_tone( string $tier ): string {
+		return self::TIER_TONES[ $tier ] ?? self::TIER_TONES[ self::DEFAULT_TIER ];
+	}
+
+	/**
+	 * A tier card's tone, total and pill text ("34 to fix").
+	 *
+	 * @param  string                 $tier Tier key.
+	 * @param  list<array{count:int}> $rows The tier's rows from build().
+	 * @return array{tone:string, total:int, label:string}
+	 */
+	public static function tier_status( string $tier, array $rows ): array {
+		$total = (int) array_sum( array_column( $rows, 'count' ) );
+		$num   = number_format_i18n( $total );
+
+		switch ( $tier ) {
+			case 'fix_now':
+				/* translators: %s: number of problems to fix now. */
+				$label = sprintf( _n( '%s to fix', '%s to fix', $total, 'lwtv-underscores' ), $num );
+				break;
+			case 'backlog':
+				/* translators: %s: number of problems in the backlog. */
+				$label = sprintf( _n( '%s in backlog', '%s in backlog', $total, 'lwtv-underscores' ), $num );
+				break;
+			default:
+				/* translators: %s: number of problems that need a look. */
+				$label = sprintf( _n( '%s to check', '%s to check', $total, 'lwtv-underscores' ), $num );
+		}
+
+		return array(
+			'tone'  => self::tier_tone( $tier ),
+			'total' => $total,
+			'label' => $label,
+		);
+	}
+
+	/**
+	 * Trend chips for one row: "N new" (up, neutral) and "N fixed" (down,
+	 * green), each only when non-zero. Never red: a trend isn't an error.
+	 * "New" isn't amber because it sits beside the tier's count pill, and in
+	 * Needs attention an amber chip would read as a second count.
 	 *
 	 * @param  int $added    Findings new since the last full run.
 	 * @param  int $resolved Findings fixed since the last full run.
-	 * @return string
+	 * @return list<array{direction:string, tone:string, label:string}>
 	 */
-	public static function trend( int $added, int $resolved ): string {
-		$parts = array();
+	public static function trend_chips( int $added, int $resolved ): array {
+		$chips = array();
 
 		if ( $added > 0 ) {
-			/* translators: %s: number of new problems. */
-			$parts[] = sprintf( _n( '+%s new', '+%s new', $added, 'lwtv-underscores' ), number_format_i18n( $added ) );
+			$chips[] = array(
+				'direction' => 'up',
+				'tone'      => 'neutral',
+				/* translators: %s: number of new problems. */
+				'label'     => sprintf( _n( '%s new', '%s new', $added, 'lwtv-underscores' ), number_format_i18n( $added ) ),
+			);
 		}
 
 		if ( $resolved > 0 ) {
-			/* translators: %s: number of fixed problems. */
-			$parts[] = sprintf( _n( '%s fixed', '%s fixed', $resolved, 'lwtv-underscores' ), number_format_i18n( $resolved ) );
+			$chips[] = array(
+				'direction' => 'down',
+				'tone'      => 'good',
+				/* translators: %s: number of fixed problems. */
+				'label'     => sprintf( _n( '%s fixed', '%s fixed', $resolved, 'lwtv-underscores' ), number_format_i18n( $resolved ) ),
+			);
 		}
 
-		return implode( ', ', $parts );
+		return $chips;
+	}
+
+	/**
+	 * Which top-level state the widget is in.
+	 *
+	 * "clear" needs at least one run: with nothing ever checked, an empty
+	 * report means "unknown", not "no problems".
+	 *
+	 * @param  array{all_clear:bool, last_checked:int} $report From build().
+	 * @return string issues, clear or never_run.
+	 */
+	public static function state( array $report ): string {
+		if ( empty( $report['all_clear'] ) ) {
+			return 'issues';
+		}
+		return $report['last_checked'] > 0 ? 'clear' : 'never_run';
 	}
 }
