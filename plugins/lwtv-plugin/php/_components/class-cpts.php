@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use LWTV\CPTs\{ Actors, Characters, Shows, Post_Meta, Related_Posts, TVMaze };
+use LWTV\CPTs\Actors\Privacy as Actor_Privacy;
 use LWTV\CPTs\Shows\Shows_Like_This;
 
 /**
@@ -251,12 +252,16 @@ class CPTs implements Component, Templater {
 	/**
 	 * Hide actor data
 	 *
+	 * Goes straight to the privacy class. `new Actors()` registers that class's
+	 * hooks again on every call, and the raw actor export calls this several
+	 * times per actor, which ran it out of memory (#815).
+	 *
 	 * @param  int    $post_id
 	 * @param  string $type     - type of data to hide
 	 * @return bool
 	 */
 	public function hide_actor_data( $post_id, $type ): bool {
-		return ( new Actors() )->hide_data( $post_id, $type );
+		return ( new Actor_Privacy() )->hide( $post_id, $type );
 	}
 
 	/**
@@ -267,7 +272,7 @@ class CPTs implements Component, Templater {
 	 * @return void
 	 */
 	public function the_actor_privacy_warning( $post_id, $return_echo = true ): void {
-		( new Actors() )->privacy_warning( $post_id, $return_echo );
+		( new Actor_Privacy() )->get_warning( $post_id, $return_echo );
 	}
 
 	/**
