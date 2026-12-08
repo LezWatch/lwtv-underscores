@@ -28,6 +28,7 @@ use LWTV\_Components\Meilisearch;
 use LWTV\Meilisearch\Build\Index_State;
 use LWTV\Meilisearch\Build\Rules_Export;
 use LWTV\Meilisearch\Build\Search_Rules;
+use LWTV\Rest_API\Schemas\Admin_Schema;
 
 class Search_Rules_Rest {
 
@@ -75,18 +76,24 @@ class Search_Rules_Rest {
 					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'read' ),
 					'permission_callback' => $allowed,
+					'show_in_index'       => false,
 				),
 				array(
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'save' ),
 					'permission_callback' => $allowed,
+					'show_in_index'       => false,
 					'args'                => array(
-						'synonyms' => array(
-							'required' => true,
-							'type'     => 'object',
+						'synonyms' => Admin_Schema::describe(
+							array(
+								'required' => true,
+								'type'     => 'object',
+							),
+							__( 'Synonym groups, replacing the saved rules.', 'lwtv-underscores' )
 						),
 					),
 				),
+				'schema' => array( Admin_Schema::class, 'rules' ),
 			)
 		);
 
@@ -94,9 +101,13 @@ class Search_Rules_Rest {
 			Meilisearch::API_VERSION,
 			self::ROUTE . '/apply',
 			array(
-				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => array( $this, 'apply' ),
-				'permission_callback' => $allowed,
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'apply' ),
+					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+				),
+				'schema' => array( Admin_Schema::class, 'rules' ),
 			)
 		);
 
@@ -104,15 +115,22 @@ class Search_Rules_Rest {
 			Meilisearch::API_VERSION,
 			self::ROUTE . '/import',
 			array(
-				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => array( $this, 'import' ),
-				'permission_callback' => $allowed,
-				'args'                => array(
-					'file' => array(
-						'required' => true,
-						'type'     => 'object',
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'import' ),
+					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+					'args'                => array(
+						'file' => Admin_Schema::describe(
+							array(
+								'required' => true,
+								'type'     => 'object',
+							),
+							__( 'A rules file, as the export key gives it.', 'lwtv-underscores' )
+						),
 					),
 				),
+				'schema' => array( Admin_Schema::class, 'rules' ),
 			)
 		);
 
@@ -120,17 +138,22 @@ class Search_Rules_Rest {
 			Meilisearch::API_VERSION,
 			self::ROUTE . '/test',
 			array(
-				'methods'             => \WP_REST_Server::READABLE,
-				'callback'            => array( $this, 'test' ),
-				'permission_callback' => $allowed,
-				'args'                => array(
-					'q' => array(
-						'required'          => true,
-						'type'              => 'string',
-						'sanitize_callback' => 'sanitize_text_field',
-						'validate_callback' => fn( $value ) => is_string( $value ) && '' !== trim( sanitize_text_field( $value ) ),
+				array(
+					'methods'             => \WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'test' ),
+					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+					'args'                => array(
+						'q' => array(
+							'description'       => __( 'The query to test.', 'lwtv-underscores' ),
+							'required'          => true,
+							'type'              => 'string',
+							'sanitize_callback' => 'sanitize_text_field',
+							'validate_callback' => fn( $value ) => is_string( $value ) && '' !== trim( sanitize_text_field( $value ) ),
+						),
 					),
 				),
+				'schema' => array( Admin_Schema::class, 'rules_test' ),
 			)
 		);
 	}

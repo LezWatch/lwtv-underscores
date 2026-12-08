@@ -22,6 +22,7 @@ Reference docs for how the theme and plugin work. Code comments point here with 
 - [Scheduling](architecture/scheduling.md): Action Scheduler, the WP-Cron fallback and queue patterns.
 - [Watch Providers](architecture/watch-providers.md): host matching, provider names and the admin tools.
 - [App API](architecture/app-api.md): the `lwtv/v2/app` catalogue and availability routes, cache, `data_version` and service grouping.
+- [REST API reference](architecture/rest-api-reference.md): route args and schemas, documented vs enforced args, and `wp lwtv api-docs` (OpenAPI 3.1).
 - [Validation Screen](architecture/validation-screen.md): how the Data Validation screen reports each check.
 - [Meta Storage Quirks](architecture/meta-storage-quirks.md): where raw meta differs from what ACF suggests.
 - [Calendar](architecture/calendar.md): the TVMaze ICS feed and the Eastern-time timestamp trap.

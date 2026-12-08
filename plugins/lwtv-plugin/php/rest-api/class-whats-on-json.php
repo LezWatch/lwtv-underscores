@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use LWTV\_Components\Calendar;
 use LWTV\Calendar\{ ICS_Parser, TVMaze };
+use LWTV\Rest_API\Schemas\Global_Schema;
 
 class Whats_On_JSON {
 
@@ -37,27 +38,38 @@ class Whats_On_JSON {
 			'lwtv/v1',
 			'/whats-on/',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+				),
+				'schema' => array( Global_Schema::class, 'whats_on' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/whats-on/(?P<when>[a-zA-Z0-9-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::whats_on_args( array( 'when' ) ),
+				),
+				'schema' => array( Global_Schema::class, 'whats_on' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/whats-on/(?P<when>[a-zA-Z0-9-]+)/(?P<name>[a-zA-Z0-9-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::whats_on_args( array( 'when', 'name' ) ),
+				),
+				'schema' => array( Global_Schema::class, 'whats_on' ),
 			)
 		);
 	}

@@ -5,6 +5,8 @@
 
 namespace LWTV\Rest_API;
 
+use LWTV\Rest_API\Schemas\Global_Schema;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -30,18 +32,25 @@ class IMDb_JSON {
 			'lwtv/v1',
 			'/imdb/',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'imdb_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'imdb_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+				),
+				'schema' => array( Global_Schema::class, 'imdb' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/imdb/(?P<id>[a-zA-Z0-9-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'imdb_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'imdb_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::imdb_args(),
+				),
+				'schema' => array( Global_Schema::class, 'imdb' ),
 			)
 		);
 	}
