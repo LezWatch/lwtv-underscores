@@ -8,13 +8,16 @@ The route inventory and the doc-versus-code differences found when this was adde
 
 ```bash
 wp lwtv api-docs > openapi.json
+wp lwtv api-docs --server=https://lezwatchtv.com/wp-json --output=openapi.json
 wp lwtv api-docs --namespace=lwtv/v1 --output=lwtv-v1.json
 wp lwtv api-docs --include-private --output=lwtv-all.json
 ```
 
 - Only **public** routes are included by default. A route counts as public when every endpoint's `permission_callback` is `__return_true` and it is listed in the REST index.
 - `--include-private` adds the admin routes, each operation marked `x-lwtv-private: true`.
-- `info.version` is the theme version (`LWTV_THEME_VERSION['lwtv-underscores']`, from `package.json`). `servers[0].url` is the site's `rest_url()`, so run it on production to get production URLs.
+- `info.version` is the theme version (`LWTV_THEME_VERSION['lwtv-underscores']`, from `package.json`). `servers[0].url` is the site's `rest_url()`, so a local run says `lwtv.local`. Pass `--server=https://lezwatchtv.com/wp-json` when building docs to publish.
+- An operation's `summary` (the sidebar label) is the route schema's title plus its path parameters: `/export/{type}/{item}` becomes "Export by type and item". Every route in a family shares one title, so this is what tells them apart. A route whose schema has no title gets no summary.
+- Each operation is tagged with the first path segment after the namespace (`stats`, `export`, ...). The command's `tags()` and `groups()` methods in `wp-cli/cli-api-docs.php` give those tags readable names (`x-displayName`) and sidebar groups (`x-tagGroups`), which Redoc reads. Add a new route's tag there; a tag left out still renders, with its slug title-cased, under an "Other" group.
 
 The same data is live in WordPress: `OPTIONS /wp-json/lwtv/v1/stats/characters` returns that route's args and schema. `GET /wp-json/lwtv/v1?context=help` returns every listed route's args and schema.
 
@@ -89,3 +92,24 @@ Run the unit suite. Then, on lwtv.local:
 - Capture every documented URL before the change, apply it, capture again and compare the bytes. Of-the-day and last-death change on every request.
 - Validate each live response against its route's schema with `rest_validate_value_from_schema()`, picking the `anyOf` branch for the request.
 - Run `wp lwtv api-docs` and read the output for the route you changed.
+
+## Publishing the reference
+
+The docs site renders the file with [Redoc](https://github.com/Redocly/redoc) as one static page. Redocly's CLI is not a dependency: `npx` fetches the pinned version (`@redocly/cli@2.88.0`) each run. Use Node from `.nvmrc`.
+
+```bash
+nvm use
+npm run docs:api         # both steps below
+npm run docs:api:spec    # wp lwtv api-docs -> docs/openapi/openapi.json (needs a WordPress install, see below)
+npm run docs:api:build   # Redoc -> docs/openapi/index.html (needs only Node)
+```
+
+`wp lwtv api-docs` only exists inside a WordPress install that runs this theme and plugin, and this repo is not one. Point the script at your local site with `WP_PATH`, which defaults to the current directory:
+
+```bash
+WP_PATH="$HOME/Local Sites/lwtv/app/public" npm run docs:api
+```
+
+Both files in `docs/openapi/` are committed; `docs/` is not deployed to the servers. Upload `index.html` to the docs site. Run this when routes change, a couple of times a year, and bump the pinned Redocly version on purpose: Redoc 3's output differs from Redoc 2's.
+
+`docs:api:spec` hard-codes the live server URL, so a local run still writes `https://lezwatchtv.com/wp-json`.

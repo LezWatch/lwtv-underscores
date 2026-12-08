@@ -102,7 +102,7 @@ class OpenApiTest extends TestCase {
 		$doc = OpenAPI::build( array( $this->stats_route() ), $this->info() );
 		$op  = $doc['paths']['/lwtv/v1/stats/{type}']['get'];
 
-		$this->assertSame( 'Statistics', $op['summary'] );
+		$this->assertSame( 'Statistics by type', $op['summary'] );
 		$this->assertSame( 'Counts for one group.', $op['description'] );
 		$this->assertSame( array( 'stats' ), $op['tags'] );
 
@@ -245,5 +245,176 @@ class OpenApiTest extends TestCase {
 		$doc        = OpenAPI::build( array( $b, $a ), $this->info() );
 
 		$this->assertSame( array( '/lwtv/v1/export', '/lwtv/v1/stats/{type}' ), array_keys( $doc['paths'] ) );
+	}
+
+	private function tagged_route( string $route ): array {
+		$descriptor          = $this->stats_route();
+		$descriptor['route'] = $route;
+		return $descriptor;
+	}
+
+	public function test_no_tag_config_leaves_the_document_without_tag_metadata(): void {
+		$doc = OpenAPI::build( array( $this->stats_route() ), $this->info() );
+
+		$this->assertArrayNotHasKey( 'tags', $doc );
+		$this->assertArrayNotHasKey( 'x-tagGroups', $doc );
+	}
+
+	public function test_tags_carry_display_names_and_only_used_tags_appear(): void {
+		$info         = $this->info();
+		$info['tags'] = array(
+			'export' => array( 'name' => 'Export' ),
+			'stats'  => array(
+				'name'        => 'Stats',
+				'description' => 'Counts.',
+			),
+			'unused' => array( 'name' => 'Never Seen' ),
+		);
+
+		$doc = OpenAPI::build( array( $this->tagged_route( '/lwtv/v1/export' ), $this->stats_route() ), $info );
+
+		$this->assertSame(
+			array(
+				array(
+					'name'          => 'export',
+					'x-displayName' => 'Export',
+				),
+				array(
+					'name'          => 'stats',
+					'x-displayName' => 'Stats',
+					'description'   => 'Counts.',
+				),
+			),
+			$doc['tags']
+		);
+	}
+
+	public function test_unnamed_tag_gets_a_readable_fallback_name(): void {
+		$info         = $this->info();
+		$info['tags'] = array( 'export' => array( 'name' => 'Export' ) );
+
+		$doc = OpenAPI::build( array( $this->tagged_route( '/lwtv/v1/on-this-day/(?P<date>[0-9\-]+)' ) ), $info );
+
+		$this->assertSame( 'on-this-day', $doc['tags'][0]['name'] );
+		$this->assertSame( 'On This Day', $doc['tags'][0]['x-displayName'] );
+	}
+
+	public function test_tag_groups_keep_configured_order_and_drop_unused_tags(): void {
+		$info           = $this->info();
+		$info['groups'] = array(
+			array(
+				'name' => 'Global Endpoints',
+				'tags' => array( 'export', 'last-death' ),
+			),
+			array(
+				'name' => 'Statistics',
+				'tags' => array( 'stats' ),
+			),
+			array(
+				'name' => 'Empty Group',
+				'tags' => array( 'nothing-here' ),
+			),
+		);
+
+		$doc = OpenAPI::build( array( $this->stats_route(), $this->tagged_route( '/lwtv/v1/export' ) ), $info );
+
+		$this->assertSame(
+			array(
+				array(
+					'name' => 'Global Endpoints',
+					'tags' => array( 'export' ),
+				),
+				array(
+					'name' => 'Statistics',
+					'tags' => array( 'stats' ),
+				),
+			),
+			$doc['x-tagGroups']
+		);
+	}
+
+	public function test_ungrouped_tags_land_in_other_so_redoc_does_not_hide_them(): void {
+		$info           = $this->info();
+		$info['groups'] = array(
+			array(
+				'name' => 'Statistics',
+				'tags' => array( 'stats' ),
+			),
+		);
+
+		$doc = OpenAPI::build( array( $this->stats_route(), $this->tagged_route( '/lwtv/v1/imdb/(?P<id>[a-z0-9]+)' ) ), $info );
+
+		$this->assertSame(
+			array(
+				'name' => 'Other',
+				'tags' => array( 'imdb' ),
+			),
+			$doc['x-tagGroups'][1]
+		);
+	}
+
+	public function test_tags_list_follows_group_order(): void {
+		$info           = $this->info();
+		$info['groups'] = array(
+			array(
+				'name' => 'Statistics',
+				'tags' => array( 'stats' ),
+			),
+			array(
+				'name' => 'Global',
+				'tags' => array( 'export' ),
+			),
+		);
+
+		$doc = OpenAPI::build( array( $this->tagged_route( '/lwtv/v1/export' ), $this->stats_route() ), $info );
+
+		$this->assertSame( array( 'stats', 'export' ), array_column( $doc['tags'], 'name' ) );
+	}
+
+	public function test_summary_names_the_path_parameters(): void {
+		$cases = array(
+			array( '/lwtv/v1/export', 'Statistics' ),
+			array( '/lwtv/v1/export/(?P<type>[a-z]+)', 'Statistics by type' ),
+			array( '/lwtv/v1/export/(?P<type>[a-z]+)/(?P<item>[a-z\-]+)', 'Statistics by type and item' ),
+			array( '/lwtv/v1/export/(?P<type>[a-z]+)/(?P<item>[a-z]+)/(?P<tax>[a-z]+)', 'Statistics by type, item and tax' ),
+		);
+
+		foreach ( $cases as list( $route, $expected ) ) {
+			$doc  = OpenAPI::build( array( $this->tagged_route( $route ) ), $this->info() );
+			$path = OpenAPI::path( $route );
+
+			$this->assertSame( $expected, $doc['paths'][ $path ]['get']['summary'], $route );
+		}
+	}
+
+	public function test_summaries_are_unique_within_a_family(): void {
+		$routes = array(
+			$this->tagged_route( '/lwtv/v1/export' ),
+			$this->tagged_route( '/lwtv/v1/export/(?P<type>[a-z]+)' ),
+			$this->tagged_route( '/lwtv/v1/export/(?P<type>[a-z]+)/(?P<item>[a-z]+)' ),
+		);
+		$doc    = OpenAPI::build( $routes, $this->info() );
+
+		$summaries = array();
+		foreach ( $doc['paths'] as $operations ) {
+			$summaries[] = $operations['get']['summary'];
+		}
+
+		$this->assertSame( $summaries, array_values( array_unique( $summaries ) ) );
+	}
+
+	public function test_summary_turns_underscored_parameter_names_into_words(): void {
+		$route = $this->tagged_route( '/lwtv/v1/thing/(?P<post_type>[a-z]+)' );
+		$doc   = OpenAPI::build( array( $route ), $this->info() );
+
+		$this->assertSame( 'Statistics by post type', $doc['paths']['/lwtv/v1/thing/{post_type}']['get']['summary'] );
+	}
+
+	public function test_route_without_a_title_gets_no_summary(): void {
+		$route = $this->tagged_route( '/lwtv/v1/export/(?P<type>[a-z]+)' );
+		unset( $route['schema']['title'] );
+		$doc = OpenAPI::build( array( $route ), $this->info() );
+
+		$this->assertArrayNotHasKey( 'summary', $doc['paths']['/lwtv/v1/export/{type}']['get'] );
 	}
 }

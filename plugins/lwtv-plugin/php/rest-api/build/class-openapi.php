@@ -72,7 +72,14 @@ class OpenAPI {
 	 * Build the document.
 	 *
 	 * @param array $routes          Route descriptors (see the file comment).
-	 * @param array $info            array{title:string, version:string, server:string, description?:string}.
+	 * @param array $info            array{
+	 *     title:string,
+	 *     version:string,
+	 *     server:string,
+	 *     description?:string,
+	 *     tags?: array<string, array{name?:string, description?:string}>,  // display name and blurb per tag slug
+	 *     groups?: array<array{name:string, tags:string[]}>                // sidebar groups, in order
+	 * }.
 	 * @param bool  $include_private Include routes that aren't public.
 	 * @return array
 	 */
@@ -107,25 +114,29 @@ class OpenAPI {
 		ksort( $paths );
 
 		$document = array(
-			'openapi'    => '3.1.0',
-			'info'       => array(
+			'openapi' => '3.1.0',
+			'info'    => array(
 				'title'   => $info['title'] ?? '',
 				'version' => $info['version'] ?? '',
 			),
-			'servers'    => array( array( 'url' => $info['server'] ?? '' ) ),
-			'paths'      => $paths,
-			'components' => array(
-				'schemas' => array(
-					'Error' => array(
-						'type'       => 'object',
-						'properties' => array(
-							'code'    => array( 'type' => 'string' ),
-							'message' => array( 'type' => 'string' ),
-							'data'    => array(
-								'type'       => 'object',
-								'properties' => array(
-									'status' => array( 'type' => 'integer' ),
-								),
+			'servers' => array( array( 'url' => $info['server'] ?? '' ) ),
+		);
+
+		// Sidebar names and groups (Redoc reads x-displayName and x-tagGroups).
+		$document += self::tag_metadata( $paths, (array) ( $info['tags'] ?? array() ), (array) ( $info['groups'] ?? array() ) );
+
+		$document['paths']      = $paths;
+		$document['components'] = array(
+			'schemas' => array(
+				'Error' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'code'    => array( 'type' => 'string' ),
+						'message' => array( 'type' => 'string' ),
+						'data'    => array(
+							'type'       => 'object',
+							'properties' => array(
+								'status' => array( 'type' => 'integer' ),
 							),
 						),
 					),
@@ -245,8 +256,9 @@ class OpenAPI {
 	 * @return array
 	 */
 	private static function operation( array $route, array $endpoint, string $method ): array {
-		$path   = self::path( $route['route'] );
-		$schema = ( isset( $route['schema'] ) && is_array( $route['schema'] ) ) ? $route['schema'] : array();
+		$path     = self::path( $route['route'] );
+		$schema   = ( isset( $route['schema'] ) && is_array( $route['schema'] ) ) ? $route['schema'] : array();
+		$patterns = self::path_patterns( $route['route'] );
 
 		$operation = array(
 			'operationId' => strtolower( $method ) . '_' . trim( (string) preg_replace( '/[^a-z0-9]+/', '_', strtolower( str_replace( array( '{', '}' ), '', $path ) ) ), '_' ),
@@ -254,13 +266,12 @@ class OpenAPI {
 		);
 
 		if ( ! empty( $schema['title'] ) ) {
-			$operation['summary'] = (string) $schema['title'];
+			$operation['summary'] = self::summary( (string) $schema['title'], array_keys( $patterns ) );
 		}
 		if ( ! empty( $schema['description'] ) ) {
 			$operation['description'] = (string) $schema['description'];
 		}
 
-		$patterns   = self::path_patterns( $route['route'] );
 		$args       = ( isset( $endpoint['args'] ) && is_array( $endpoint['args'] ) ) ? $endpoint['args'] : array();
 		$parameters = array();
 		$body       = array();
@@ -330,6 +341,31 @@ class OpenAPI {
 	}
 
 	/**
+	 * The operation summary: the route title, then the path parameters.
+	 *
+	 * Every route in a family shares one schema title ("Export"), so without
+	 * this the sidebar lists the same label once per path. `/export/{type}/{item}`
+	 * becomes "Export by type and item".
+	 *
+	 * @param string   $title Route schema title.
+	 * @param string[] $names Path parameter names, in path order.
+	 * @return string
+	 */
+	private static function summary( string $title, array $names ): string {
+		if ( ! $names ) {
+			return $title;
+		}
+
+		$words = array_map(
+			fn( $name ) => str_replace( '_', ' ', (string) $name ),
+			$names
+		);
+		$last  = array_pop( $words );
+
+		return $title . ' by ' . ( $words ? implode( ', ', $words ) . ' and ' : '' ) . $last;
+	}
+
+	/**
 	 * One OpenAPI parameter object.
 	 *
 	 * @param string      $name    Parameter name.
@@ -379,6 +415,84 @@ class OpenAPI {
 			}
 		}
 		return self::normalize_schema( $ordered );
+	}
+
+	/**
+	 * The top-level `tags` and `x-tagGroups` entries.
+	 *
+	 * Only tags that an operation actually uses are listed. Redoc hides a tag
+	 * that is in no group once any group exists, so tags the config does not
+	 * place go into a trailing "Other" group instead of vanishing. With no
+	 * config at all this returns nothing and the document is left as it was.
+	 *
+	 * @param array $paths  Built paths.
+	 * @param array $meta   Tag slug => array{name?:string, description?:string}.
+	 * @param array $groups Ordered list of array{name:string, tags:string[]}.
+	 * @return array
+	 */
+	private static function tag_metadata( array $paths, array $meta, array $groups ): array {
+		if ( ! $meta && ! $groups ) {
+			return array();
+		}
+
+		$used = array();
+		foreach ( $paths as $operations ) {
+			foreach ( (array) $operations as $operation ) {
+				foreach ( (array) ( $operation['tags'] ?? array() ) as $tag ) {
+					$used[ (string) $tag ] = true;
+				}
+			}
+		}
+		$used = array_keys( $used );
+
+		$tag_groups = array();
+		$placed     = array();
+		foreach ( $groups as $group ) {
+			if ( empty( $group['name'] ) ) {
+				continue;
+			}
+			$members = array();
+			foreach ( array_unique( (array) ( $group['tags'] ?? array() ) ) as $tag ) {
+				if ( in_array( $tag, $used, true ) && ! isset( $placed[ $tag ] ) ) {
+					$members[]      = $tag;
+					$placed[ $tag ] = true;
+				}
+			}
+			if ( $members ) {
+				$tag_groups[] = array(
+					'name' => (string) $group['name'],
+					'tags' => $members,
+				);
+			}
+		}
+
+		$leftover = array_values( array_diff( $used, array_keys( $placed ) ) );
+		if ( $groups && $leftover ) {
+			$tag_groups[] = array(
+				'name' => 'Other',
+				'tags' => $leftover,
+			);
+		}
+
+		$ordered = $tag_groups ? array_merge( ...array_column( $tag_groups, 'tags' ) ) : $used;
+
+		$tags = array();
+		foreach ( $ordered as $slug ) {
+			$entry = array(
+				'name'          => $slug,
+				'x-displayName' => (string) ( $meta[ $slug ]['name'] ?? ucwords( str_replace( array( '-', '_' ), ' ', $slug ) ) ),
+			);
+			if ( ! empty( $meta[ $slug ]['description'] ) ) {
+				$entry['description'] = (string) $meta[ $slug ]['description'];
+			}
+			$tags[] = $entry;
+		}
+
+		$out = array( 'tags' => $tags );
+		if ( $tag_groups ) {
+			$out['x-tagGroups'] = $tag_groups;
+		}
+		return $out;
 	}
 
 	/**
