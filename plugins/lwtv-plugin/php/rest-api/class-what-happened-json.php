@@ -254,15 +254,6 @@ class What_Happened_JSON {
 		// Information for shows
 		$show_data = self::count_shows( $datetime->format( 'Y' ) );
 
-		if ( is_null( $show_data ) ) {
-			$show_data = array(
-				'for_year' => $datetime->format( 'Y' ),
-				'current'  => 0,
-				'started'  => 0,
-				'ended'    => 0,
-			);
-		}
-
 		$count_array['on_air'] = array(
 			'for_year' => $show_data['for_year'],
 			'current'  => $show_data['current'],
@@ -278,7 +269,7 @@ class What_Happened_JSON {
 	 *
 	 * @param string|false $thisyear Four-digit year, or false for the current one.
 	 *
-	 * @return array{current: int, ended: int, started: int}
+	 * @return array{for_year: string, current: int, ended: int, started: int}
 	 */
 	public function count_shows( $thisyear = false ) {
 
@@ -289,9 +280,10 @@ class What_Happened_JSON {
 
 		$thisyear        = ( ! $thisyear ) ? $dt->format( 'Y' ) : $thisyear;
 		$shows_this_year = array(
-			'current' => 0,
-			'ended'   => 0,
-			'started' => 0,
+			'for_year' => (string) $thisyear,
+			'current'  => 0,
+			'ended'    => 0,
+			'started'  => 0,
 		);
 
 		/*
