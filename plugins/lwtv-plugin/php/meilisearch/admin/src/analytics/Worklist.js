@@ -7,7 +7,8 @@ import { Button } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
-import { RULES_URL, SHOWS_URL } from './config';
+import NewTabLink from '../shared/NewTabLink';
+import { CAN_MANAGE, RULES_URL, SHOWS_URL } from './config';
 import { num, scopeLabel } from './format';
 
 const PAGE = 10;
@@ -207,7 +208,7 @@ export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
 			</div>
 			<p className="lwtv-analytics__group-help">{ help }</p>
 
-			{ 'noise' === group && items.length > 0 && (
+			{ CAN_MANAGE && 'noise' === group && items.length > 0 && (
 				<p>
 					<Button
 						variant="secondary"
@@ -238,7 +239,7 @@ export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
 								<span className="lwtv-analytics__item-why">
 									{ why( item ) }
 								</span>
-								{ item.scopes.length > 1 && (
+								{ CAN_MANAGE && item.scopes.length > 1 && (
 									<span className="lwtv-analytics__item-scopes">
 										{ item.scopes.map( ( s ) => (
 											<Button
@@ -285,7 +286,7 @@ export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
 							</span>
 							<div className="lwtv-analytics__item-actions">
 								{ 'elsewhere' === item.group && SHOWS_URL && (
-									<a
+									<NewTabLink
 										className="button button-primary"
 										href={ showsUrl( item.term ) }
 									>
@@ -293,10 +294,10 @@ export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
 											'Search shows',
 											'lwtv-underscores'
 										) }
-									</a>
+									</NewTabLink>
 								) }
 								{ 'never' === item.group && RULES_URL && (
-									<a
+									<NewTabLink
 										className="button button-primary"
 										href={ rulesUrl( item.term ) }
 									>
@@ -304,10 +305,10 @@ export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
 											'Add synonym',
 											'lwtv-underscores'
 										) }
-									</a>
+									</NewTabLink>
 								) }
 								{ 'never' === item.group && SHOWS_URL && (
-									<a
+									<NewTabLink
 										className="button"
 										href={ showsUrl( item.term ) }
 									>
@@ -315,30 +316,34 @@ export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
 											'Search shows',
 											'lwtv-underscores'
 										) }
-									</a>
+									</NewTabLink>
 								) }
-								<Button
-									variant="secondary"
-									disabled={ busy }
-									accessibleWhenDisabled
-									onClick={ () =>
-										onDismiss(
-											item.term,
-											item.scopes.map( ( s ) => s.scope )
-										)
-									}
-									aria-label={ sprintf(
-										/* translators: %s: search term. */
-										__(
-											'Dismiss “%s”',
-											'lwtv-underscores'
-										),
-										item.term
-									) }
-									__next40pxDefaultSize
-								>
-									{ __( 'Dismiss', 'lwtv-underscores' ) }
-								</Button>
+								{ CAN_MANAGE && (
+									<Button
+										variant="secondary"
+										disabled={ busy }
+										accessibleWhenDisabled
+										onClick={ () =>
+											onDismiss(
+												item.term,
+												item.scopes.map(
+													( s ) => s.scope
+												)
+											)
+										}
+										aria-label={ sprintf(
+											/* translators: %s: search term. */
+											__(
+												'Dismiss “%s”',
+												'lwtv-underscores'
+											),
+											item.term
+										) }
+										__next40pxDefaultSize
+									>
+										{ __( 'Dismiss', 'lwtv-underscores' ) }
+									</Button>
+								) }
 							</div>
 						</li>
 					) ) }

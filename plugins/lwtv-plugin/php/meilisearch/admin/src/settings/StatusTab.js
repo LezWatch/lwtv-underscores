@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { KIND, isRunning, jobText } from '../shared/jobText';
+import NewTabLink from '../shared/NewTabLink';
 import usePoll from '../shared/usePoll';
 import { POLL_MAX_MS, POLL_MS, REST } from './config';
 
@@ -634,8 +635,9 @@ const customisedNames = () => ( {
 } );
 
 /**
- * The Ranking & fields tab with this index chosen. A plain link: the tab and
- * the index both live in the URL, and the Ranking tab reads them on load.
+ * The Ranking & fields tab with this index chosen, opened in a new tab so the
+ * Status tab stays put. The tab and the index both live in the URL, and the
+ * Ranking tab reads them on load.
  *
  * @param {string} type Index type.
  * @return {string} URL.
@@ -694,13 +696,13 @@ function Customised( { row } ) {
 					) }
 				</span>
 			) ) }{ ' ' }
-			<a href={ rankingUrl( row.type ) }>
+			<NewTabLink href={ rankingUrl( row.type ) }>
 				{ sprintf(
 					/* translators: %s: index name. */
 					__( 'Ranking & fields for %s', 'lwtv-underscores' ),
 					row.label
 				) }
-			</a>
+			</NewTabLink>
 		</p>
 	);
 }
