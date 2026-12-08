@@ -3,7 +3,9 @@
  * Name: Search Menu
  * Description: The top-level "Search" admin menu that holds the search pages.
  *
- * Admins only (manage_options). The menu opens Search Settings, its first
+ * Admins only (manage_options). Editors' read-only Analytics sits under
+ * LezWatch.TV instead (Search_Analytics_Page), so this menu and every page in it
+ * stay closed to them. The menu opens Search Settings, its first
  * item; Synonyms and Compare follow as submenus of PARENT. Page slugs (and so their URLs,
  * admin.php?page=…) don't change with the menu.
  *
