@@ -384,11 +384,87 @@ class HealthReportTest extends TestCase {
 		$this->assertSame( "2 checks haven't run in over 8 days.", Health_Report::stale_summary( 2 ) );
 	}
 
-	public function test_trend_formats(): void {
-		$this->assertSame( '+5 new, 3 fixed', Health_Report::trend( 5, 3 ) );
-		$this->assertSame( '+5 new', Health_Report::trend( 5, 0 ) );
-		$this->assertSame( '3 fixed', Health_Report::trend( 0, 3 ) );
-		$this->assertSame( '+1 new, 1 fixed', Health_Report::trend( 1, 1 ) );
-		$this->assertSame( '', Health_Report::trend( 0, 0 ) );
+	public function test_tier_tones(): void {
+		$this->assertSame( 'bad', Health_Report::tier_tone( 'fix_now' ) );
+		$this->assertSame( 'warn', Health_Report::tier_tone( 'attention' ) );
+		$this->assertSame( 'neutral', Health_Report::tier_tone( 'backlog' ) );
+		$this->assertSame( 'warn', Health_Report::tier_tone( 'nonsense' ) );
+	}
+
+	public function test_tier_status_totals_counts_and_spells_out_the_pill(): void {
+		$rows = array(
+			array( 'count' => 30 ),
+			array( 'count' => 4 ),
+		);
+		$this->assertSame(
+			array(
+				'tone'  => 'bad',
+				'total' => 34,
+				'label' => '34 to fix',
+			),
+			Health_Report::tier_status( 'fix_now', $rows )
+		);
+		$this->assertSame( '1 to check', Health_Report::tier_status( 'attention', array( array( 'count' => 1 ) ) )['label'] );
+		$this->assertSame( '162 in backlog', Health_Report::tier_status( 'backlog', array( array( 'count' => 162 ) ) )['label'] );
+	}
+
+	public function test_trend_chips_new_and_fixed(): void {
+		$this->assertSame(
+			array(
+				array(
+					'direction' => 'up',
+					'tone'      => 'neutral',
+					'label'     => '5 new',
+				),
+				array(
+					'direction' => 'down',
+					'tone'      => 'good',
+					'label'     => '3 fixed',
+				),
+			),
+			Health_Report::trend_chips( 5, 3 )
+		);
+	}
+
+	public function test_trend_chips_only_when_non_zero(): void {
+		$this->assertSame( array( 'down' ), array_column( Health_Report::trend_chips( 0, 2 ), 'direction' ) );
+		$this->assertSame( array( 'up' ), array_column( Health_Report::trend_chips( 1, 0 ), 'direction' ) );
+		$this->assertSame( array(), Health_Report::trend_chips( 0, 0 ) );
+	}
+
+	public function test_trend_chips_never_use_red(): void {
+		$tones = array_column( Health_Report::trend_chips( 99, 99 ), 'tone' );
+		$this->assertNotContains( 'bad', $tones );
+	}
+
+	public function test_state(): void {
+		$this->assertSame(
+			'issues',
+			Health_Report::state(
+				array(
+					'all_clear'    => false,
+					'last_checked' => 0,
+				)
+			)
+		);
+		$this->assertSame(
+			'clear',
+			Health_Report::state(
+				array(
+					'all_clear'    => true,
+					'last_checked' => 1700000000,
+				)
+			)
+		);
+		// Nothing has run, so "all clear" would be a claim we can't make.
+		$this->assertSame(
+			'never_run',
+			Health_Report::state(
+				array(
+					'all_clear'    => true,
+					'last_checked' => 0,
+				)
+			)
+		);
 	}
 }

@@ -9,6 +9,7 @@ We are a classic theme. `theme.json` exists to describe the design tokens we alr
 - Every palette slug `lwtv-*` must match the `$lwtv-*` hex in `scss/partials/_colors.scss` (and `white`/`black` match `$white`/`$black`).
 - Every font size must be in `rem` and must be one of the sizes in `scss/partials/_fonts.scss`.
 - Every text-input state must use a `--lwtv-input-*` token defined in `scss/addons/_forms.scss`, with a fallback that matches the SCSS value.
+- Every text-shadow preset must use a `--lwtv-text-shadow-*` token with a light value in `scss/_layout.scss` and a dark value in `scss/partials/_colors-dark.scss`. The fallback must match the light value, and each mode's shadow color must keep 4.5:1 against that mode's body text.
 
 ## Token mapping
 
@@ -42,6 +43,21 @@ Font families are `open-sans` and `oswald`. The theme already loads both fonts, 
 `contentSize` is `825px`, matching the editor width in `style-editor.scss`. `wideSize` is `1200px`, Bootstrap 6's `xl` container. No live content uses a constrained group, so these only affect the editor.
 
 `appearanceTools` is `false`. Turning it on would offer block supports (border, spacing, and so on) that we haven't designed for.
+
+### Text shadow (`settings.typography.textShadowPresets`)
+
+WordPress 7.2 added a text-shadow control to paragraphs and headings. Core's two presets (Light and Strong) are black shadows, which all but vanish on the dark-mode page. So `defaultTextShadowPresets` is `false` and we offer our own two (issue #804). The control has no free-form value, so editors pick Default, None, Lift or Pink.
+
+| Preset | Shape | Light | Dark |
+| --- | --- | --- | --- |
+| Lift (`lwtv-lift`) | `0.05em 0.05em 0.1em`, soft | 35% black (#a6a6a6 over white), 5.19:1 against #333 text | solid black, 18.93:1 against #f3f3f3 text |
+| Pink (`lwtv-pink`) | `0.06em 0.06em 0`, hard offset | `$lwtv-pink-medium`, 5.38:1 against #333 text | `$lwtv-pink-deep`, 6.37:1 against #f3f3f3 text |
+
+The rule is that the shadow keeps 4.5:1 against the body text, so a glyph's edge still reads wherever the shadow touches it. That's why dark Pink is pink-deep: plain `$lwtv-pink` is only 4.14:1 against light text. A light shadow under light text would blur it, so neither dark value is light.
+
+Each preset is `var(--lwtv-text-shadow-*, <light value>)`. WordPress defines `--wp--preset--text-shadow--*` on `:root`, the same element that carries `data-bs-theme`, so the dark values apply there. The editor canvas has no dark mode and shows the fallback. The light tokens sit in `:where(:root)` inside `@layer components`, like the input tokens. An unlayered `:root` would beat the dark values.
+
+Core still prints `.has-light-text-shadow` and `.has-strong-text-shadow` (as it does for the default palette), so a post that used them keeps rendering. No post on lwtv.local used either when this shipped.
 
 ### Text-input states (`styles.elements.textInput`)
 

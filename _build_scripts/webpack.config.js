@@ -106,6 +106,7 @@ module.exports = {
 		'js/bootstrap-color-mode.min': ['./inc/js/bootstrap-color-mode.js'],
 		'css/style': './style.scss',
 		'css/style-editor': './style-editor.scss',
+		'css/admin-dashboard': './admin-dashboard.scss',
 	},
 
 	output: {

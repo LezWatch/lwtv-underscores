@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use LWTV\Debugger\Actors as Debug_Actors;
 use LWTV\Queeries\Post_Meta as Queeries_Post_Meta;
 use LWTV\CPTs\Actors as CPT_Actors;
+use LWTV\Rest_API\Schemas\Global_Schema;
 
 class Wikidata {
 	/**
@@ -35,18 +36,25 @@ class Wikidata {
 			'lwtv/v1',
 			'/wikidata/',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+				),
+				'schema' => array( Global_Schema::class, 'wikidata' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/wikidata/(?P<who_dat>[a-zA-Z0-9-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::wikidata_args(),
+				),
+				'schema' => array( Global_Schema::class, 'wikidata' ),
 			)
 		);
 	}

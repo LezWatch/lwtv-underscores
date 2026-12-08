@@ -1,0 +1,445 @@
+@use "../partials/colors";
+
+/*
+	Dashboard widgets (wp-admin/index.php).
+
+	Two layers:
+	- `lwtv-dash-*` is shared: section cards, status pills, chips, stat cells,
+	  bordered lists and the full-size button. Site Pulse uses them now; the
+	  LezWatch.TV Tools (Data Health) widget is meant to reuse them.
+	- `lwtv-pulse-*` is Site Pulse only: the "Added this week" tiles and the
+	  API route rows.
+	- `lwtv-health__*` is Data Health only: tier rows, trend chips, the
+	  stalled-checks list and the footer.
+
+	The shared card markup is the Dashboard_Card trait in _components.
+
+	Tones are good / warn / bad / neutral. A tone always comes with text (the
+	pill says "3 unread", "All clear"), so colour is never the only signal.
+	Every text/background pair below clears WCAG AA (4.5:1), and the bar fills
+	clear 3:1 against their track.
+
+	wp-admin has no dark mode (admin colour schemes only restyle the menu,
+	links and buttons), so these are light-only. The colours are custom
+	properties on `.lwtv-dash` so a dark set would be one override block.
+*/
+
+.lwtv-dash {
+	--lwtv-dash-text: #{colors.$lwtv-grey-deep};
+	--lwtv-dash-muted: #{colors.$lwtv-grey-muted};
+	--lwtv-dash-surface: #{colors.$white};
+	--lwtv-dash-subtle: #{colors.$lwtv-grey-light};
+	--lwtv-dash-border: #{colors.$lwtv-grey};
+
+	--lwtv-dash-good-bg: #{colors.$lwtv-green-light};
+	--lwtv-dash-good-text: #{colors.$lwtv-green-deep};
+	--lwtv-dash-warn-bg: #{colors.$lwtv-yellow-light};
+	--lwtv-dash-warn-text: #{colors.$lwtv-grey-deep};
+	--lwtv-dash-warn-accent: #{colors.$lwtv-yellow-deep};
+	--lwtv-dash-bad-bg: #{colors.$lwtv-red-light};
+	--lwtv-dash-bad-text: #{colors.$lwtv-red-deep};
+	--lwtv-dash-bad-accent: #{colors.$lwtv-red};
+	--lwtv-dash-up: #{colors.$lwtv-green};
+	--lwtv-dash-bar: #{colors.$lwtv-pink-deep};
+	--lwtv-dash-bar-last: #{colors.$lwtv-grey-muted};
+
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	min-width: 0;
+	color: var(--lwtv-dash-text);
+
+	// Core gives `.inside .main` a margin; the cards bring their own spacing.
+	&.main {
+		margin: 0;
+	}
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+}
+
+/* Section card */
+.lwtv-dash-card {
+	min-width: 0;
+	border: 1px solid var(--lwtv-dash-border);
+	border-radius: 4px;
+	background: var(--lwtv-dash-surface);
+
+	// A left accent only when something needs attention.
+	&--warn {
+		border-left: 4px solid var(--lwtv-dash-warn-accent);
+	}
+
+	&--bad {
+		border-left: 4px solid var(--lwtv-dash-bad-accent);
+	}
+
+	&__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.625rem 0.75rem;
+		border-bottom: 1px solid var(--lwtv-dash-border);
+		background: var(--lwtv-dash-subtle);
+
+		.dashicons {
+			flex: none;
+			color: var(--lwtv-dash-muted);
+		}
+	}
+
+	// Beat core's `#dashboard-widgets h3` sizing.
+	#dashboard-widgets &__title,
+	&__title {
+		flex: 1 1 auto;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		font-size: 0.875rem;
+		font-weight: 600;
+		line-height: 1.4;
+		color: var(--lwtv-dash-text);
+	}
+
+	&__body {
+		padding: 0.75rem;
+
+		> p:first-child {
+			margin-top: 0;
+		}
+
+		> p:last-child {
+			margin-bottom: 0;
+		}
+	}
+}
+
+/* Status pill (card header, list rows) and chip (inline facts) */
+.lwtv-dash-pill,
+.lwtv-dash-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	max-width: 100%;
+	border: 1px solid transparent;
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.4;
+	white-space: nowrap;
+	color: var(--lwtv-dash-text);
+	background: var(--lwtv-dash-subtle);
+
+	&--neutral {
+		border-color: var(--lwtv-dash-border);
+	}
+
+	.dashicons {
+		flex: none;
+		font-size: 0.875rem;
+		width: 0.875rem;
+		height: 0.875rem;
+	}
+
+	&--good {
+		color: var(--lwtv-dash-good-text);
+		background: var(--lwtv-dash-good-bg);
+	}
+
+	&--warn {
+		color: var(--lwtv-dash-warn-text);
+		background: var(--lwtv-dash-warn-bg);
+		border-color: var(--lwtv-dash-warn-accent);
+	}
+
+	&--bad {
+		color: var(--lwtv-dash-bad-text);
+		background: var(--lwtv-dash-bad-bg);
+		border-color: var(--lwtv-dash-bad-accent);
+	}
+}
+
+.lwtv-dash-pill {
+	flex: none;
+	padding: 0.125rem 0.5rem;
+	border-radius: 999px;
+}
+
+.lwtv-dash-pill--stale {
+	border-style: dashed;
+	background: var(--lwtv-dash-surface);
+
+	&.lwtv-dash-pill--neutral {
+		border-color: var(--lwtv-dash-muted);
+	}
+}
+
+.lwtv-dash-chip {
+	padding: 0.125rem 0.375rem;
+	border-radius: 3px;
+	font-weight: 500;
+}
+
+.lwtv-dash-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem;
+	margin-top: 0.375rem;
+}
+
+/* Bordered list */
+.lwtv-dash-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border: 1px solid var(--lwtv-dash-border);
+	border-radius: 4px;
+
+	> li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.25rem 0.75rem;
+		min-width: 0;
+		margin: 0;
+		padding: 0.5rem 0.75rem;
+
+		+ li {
+			border-top: 1px solid var(--lwtv-dash-border);
+		}
+	}
+
+	&__label {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	&__quiet {
+		display: inline-flex;
+		align-items: center;
+		font-size: 0.75rem;
+		color: var(--lwtv-dash-muted);
+
+		.dashicons {
+			font-size: 1rem;
+			width: 1rem;
+			height: 1rem;
+		}
+	}
+}
+
+/* Stat cells */
+.lwtv-dash-stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+	gap: 0.5rem;
+	margin-bottom: 0.75rem;
+}
+
+.lwtv-dash-stat {
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--lwtv-dash-border);
+	border-radius: 4px;
+
+	&__num {
+		display: block;
+		font-size: 1.5rem;
+		font-weight: 600;
+		line-height: 1.2;
+	}
+
+	&__label {
+		display: block;
+		font-size: 0.75rem;
+		color: var(--lwtv-dash-muted);
+	}
+
+	&--warn {
+		background: var(--lwtv-dash-warn-bg);
+		border-color: var(--lwtv-dash-warn-accent);
+		color: var(--lwtv-dash-warn-text);
+
+		.lwtv-dash-stat__label {
+			color: inherit;
+		}
+	}
+
+	&--bad {
+		background: var(--lwtv-dash-bad-bg);
+		border-color: var(--lwtv-dash-bad-accent);
+		color: var(--lwtv-dash-bad-text);
+
+		.lwtv-dash-stat__label {
+			color: inherit;
+		}
+	}
+}
+
+.lwtv-dash-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	margin: 0;
+}
+
+/* Full-size (44px) touch target */
+.wp-core-ui .button.lwtv-dash-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.75rem;
+	margin-top: 0.75rem;
+	padding: 0 1rem;
+	white-space: normal;
+}
+
+/* Site Pulse: Added this week tiles */
+.lwtv-pulse-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 0.5rem;
+}
+
+.lwtv-pulse-tile {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+	padding: 0.625rem 0.75rem;
+	border: 1px solid var(--lwtv-dash-border);
+	border-radius: 4px;
+	color: var(--lwtv-dash-text);
+	text-decoration: none;
+
+	&:hover,
+	&:focus {
+		border-color: currentcolor;
+		color: var(--lwtv-dash-text);
+	}
+
+	&__label {
+		font-size: 0.8125rem;
+		font-weight: 600;
+		text-decoration: underline;
+	}
+
+	&__num {
+		font-size: 1.75rem;
+		font-weight: 600;
+		line-height: 1.1;
+	}
+
+	&__delta {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.125rem;
+		font-size: 0.75rem;
+		color: var(--lwtv-dash-muted);
+
+		.dashicons {
+			flex: none;
+			font-size: 1rem;
+			width: 1rem;
+			height: 1rem;
+		}
+
+		// Up is good news; down stays neutral grey (fewer additions isn't an error).
+		&--up {
+			color: var(--lwtv-dash-up);
+		}
+	}
+}
+
+.lwtv-pulse-bar {
+	display: grid;
+	grid-template-columns: 4.5rem 1fr auto;
+	align-items: center;
+	gap: 0.375rem;
+	font-size: 0.6875rem;
+	color: var(--lwtv-dash-muted);
+
+	&__track {
+		height: 0.375rem;
+		border-radius: 3px;
+		background: var(--lwtv-dash-subtle);
+		overflow: hidden;
+	}
+
+	&__fill {
+		display: block;
+		height: 100%;
+		background: var(--lwtv-dash-bar);
+
+		&--last {
+			background: var(--lwtv-dash-bar-last);
+		}
+	}
+
+	&__num {
+		min-width: 1.5em;
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+		color: var(--lwtv-dash-text);
+	}
+}
+
+/* Site Pulse: API route rows */
+.lwtv-pulse-api > li {
+	display: block;
+}
+
+.lwtv-pulse-api__route {
+	display: block;
+	padding: 0;
+	background: none;
+	font-size: 0.75rem;
+	overflow-wrap: anywhere;
+	word-break: normal;
+}
+
+/* Data Health: tier rows */
+.lwtv-health__rows > li {
+	min-height: 2.75rem;
+}
+
+// Trend chips sit beside the count and wrap under the name on narrow widths.
+.lwtv-health__figures {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.375rem;
+	margin-left: auto;
+}
+
+/* Data Health: stalled checks */
+.lwtv-health__stale {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		margin: 0 0 0.25rem;
+		overflow-wrap: anywhere;
+	}
+}
+
+.lwtv-health__details {
+	margin-top: 0.5rem;
+
+	summary {
+		cursor: pointer;
+		margin-bottom: 0.25rem;
+	}
+}
+
+/* Data Health: footer */
+.lwtv-health__asof {
+	margin: 0;
+	font-size: 0.75rem;
+	color: var(--lwtv-dash-muted);
+}

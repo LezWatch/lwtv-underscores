@@ -1579,18 +1579,6 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/rest-api/class-byq.php
 
 		-
-			message: '#^Call to method have_posts\(\) on an unknown class LWTV\\Queeries\\WP_Query\.$#'
-			identifier: class.notFound
-			count: 2
-			path: ../../plugins/lwtv-plugin/php/rest-api/class-export-json.php
-
-		-
-			message: '#^Call to method the_post\(\) on an unknown class LWTV\\Queeries\\WP_Query\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/rest-api/class-export-json.php
-
-		-
 			message: '#^Method LWTV\\Rest_API\\Export_JSON\:\:export_full\(\) should return array but returns WP_Error\.$#'
 			identifier: return.type
 			count: 2
@@ -2315,12 +2303,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/statistics/class-stats-counter.php
-
-		-
-			message: '#^Parameter \#5 \$media of function wp_enqueue_style expects string, false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/statistics/class-stats-enqueues.php
 
 		-
 			message: '#^Method LWTV\\Statistics\\Build\\Dead\:\:total_dead_characters\(\) invoked with 1 parameter, 0 required\.$#'

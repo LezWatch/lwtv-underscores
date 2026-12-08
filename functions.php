@@ -10,7 +10,7 @@ if ( ! defined( 'LWTV_THEME_VERSION' ) ) {
 	$versions = array();
 
 	// Automatically updated by the build script. Update ./package.json to change this.
-	$versions['lwtv-underscores'] = '8.1.4';
+	$versions['lwtv-underscores'] = '8.1.5';
 
 	// Automatically updated by the build script.
 	$versions['bootstrap'] = '6.0.0-alpha.2';

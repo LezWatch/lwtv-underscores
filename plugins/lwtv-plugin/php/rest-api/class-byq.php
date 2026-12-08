@@ -12,6 +12,8 @@ namespace LWTV\Rest_API;
 
 use LWTV\Queeries\Taxonomy_Optimized as Queery_Taxonomy;
 use LWTV\CPTs\Characters as CPT_Characters;
+use LWTV\Rest_API\Schemas\BYQ_Schema;
+use LWTV\Rest_API\Build\Death_Date;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -50,9 +52,12 @@ class BYQ {
 			'lwtv/v1',
 			'/last-death',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'last_death_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'last_death_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+				),
+				'schema' => array( BYQ_Schema::class, 'last_death' ),
 			)
 		);
 
@@ -60,9 +65,12 @@ class BYQ {
 			'lwtv/v1',
 			'/on-this-day/',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'on_this_day_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'on_this_day_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+				),
+				'schema' => array( BYQ_Schema::class, 'on_this_day' ),
 			)
 		);
 
@@ -70,9 +78,13 @@ class BYQ {
 			'lwtv/v1',
 			'/on-this-day/(?P<date>[\d]{2}-[\d]{2})',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'on_this_day_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'on_this_day_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => BYQ_Schema::on_this_day_args(),
+				),
+				'schema' => array( BYQ_Schema::class, 'on_this_day' ),
 			)
 		);
 
@@ -80,9 +92,12 @@ class BYQ {
 			'lwtv/v1',
 			'/when-died/',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'when_died_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'when_died_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+				),
+				'schema' => array( BYQ_Schema::class, 'when_died' ),
 			)
 		);
 
@@ -90,9 +105,13 @@ class BYQ {
 			'lwtv/v1',
 			'/when-died/(?P<name>[a-zA-Z0-9-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'when_died_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'when_died_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => BYQ_Schema::when_died_args(),
+				),
+				'schema' => array( BYQ_Schema::class, 'when_died' ),
 			)
 		);
 	}
@@ -237,12 +256,9 @@ class BYQ {
 				// For each death date, create an item in an array with the unix timestamp
 				// We default to 8pm for prime-time reasons.
 				foreach ( $died_date as $date ) {
-					if ( empty( $date ) ) {
-						continue;
-					}
-					$date_parse = date_parse_from_format( 'Y-m-d', $date );
-					if ( $date_parse['year'] && $date_parse['month'] && $date_parse['day'] ) {
-						$died_date_array[] = mktime( 20, $date_parse['minute'], $date_parse['second'], $date_parse['month'], $date_parse['day'], $date_parse['year'] );
+					$timestamp = Death_Date::timestamp( $date );
+					if ( null !== $timestamp ) {
+						$died_date_array[] = $timestamp;
 					}
 				}
 
@@ -504,20 +520,11 @@ class BYQ {
 				$death_years = is_array( $death_rows ) ? array_filter( array_column( $death_rows, 'date' ) ) : array();
 				$death_year  = '';
 
-				if ( ! empty( $death_years ) ) {
-					foreach ( $death_years as $death_date ) {
-						if ( ! empty( $death_date ) ) {
-							$date_parse = date_parse_from_format( 'Y-m-d', $death_date );
-							if ( $date_parse['month'] === $month && $date_parse['day'] === $day ) {
-								$death_year = $date_parse['year'];
-								break;
-							}
-						}
-					}
-				} else {
-					$date_parse = date_parse_from_format( 'Y-m-d', '' );
-					if ( $date_parse['month'] === $month && $date_parse['day'] === $day ) {
-						$death_year = $date_parse['year'];
+				foreach ( $death_years as $death_date ) {
+					$parsed = Death_Date::parse( $death_date );
+					if ( null !== $parsed && $parsed['month'] === $month && $parsed['day'] === $day ) {
+						$death_year = $parsed['year'];
+						break;
 					}
 				}
 

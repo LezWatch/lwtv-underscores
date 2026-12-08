@@ -19,6 +19,7 @@ namespace LWTV\Meilisearch;
 
 use LWTV\_Components\Meilisearch;
 use LWTV\Meilisearch\Build\Typo_Tolerance;
+use LWTV\Rest_API\Schemas\Admin_Schema;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -75,12 +76,16 @@ class Typo_Rest {
 					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'read' ),
 					'permission_callback' => $allowed,
+					'show_in_index'       => false,
 				),
 				array(
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'save' ),
 					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+					'args'                => Admin_Schema::index_settings_args( __( 'Typo settings: enabled, disableOnNumbers, oneTypo, twoTypos, disableOnWords, disableOnAttributes.', 'lwtv-underscores' ) ),
 				),
+				'schema' => array( Admin_Schema::class, 'typo' ),
 			)
 		);
 
@@ -88,9 +93,14 @@ class Typo_Rest {
 			Meilisearch::API_VERSION,
 			self::ROUTE . '/reset',
 			array(
-				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => array( $this, 'reset' ),
-				'permission_callback' => $allowed,
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'reset' ),
+					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+					'args'                => Admin_Schema::type_only_args(),
+				),
+				'schema' => array( Admin_Schema::class, 'typo' ),
 			)
 		);
 	}

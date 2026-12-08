@@ -158,4 +158,162 @@ class SitePulseTest extends TestCase {
 	public function test_api_ignores_healthy_routes(): void {
 		$this->assertSame( array(), Site_Pulse::api( array( self::route( 'a', 0, 0 ) ) ) );
 	}
+
+	public function test_api_drops_unmatched_bucket(): void {
+		$rows = Site_Pulse::api(
+			array(
+				self::route( '(unmatched)', 40, 200 ),
+				self::route( 'a', 1 ),
+			)
+		);
+		$this->assertSame( array( 'a' ), array_column( $rows, 'route' ) );
+	}
+
+	public function test_api_unmatched_does_not_use_a_top_slot(): void {
+		$rows = Site_Pulse::api(
+			array(
+				self::route( '(unmatched)', 99 ),
+				self::route( 'a', 3 ),
+				self::route( 'b', 2 ),
+				self::route( 'c', 1 ),
+			)
+		);
+		$this->assertSame( array( 'a', 'b', 'c' ), array_column( $rows, 'route' ) );
+	}
+
+	public function test_inbox_status(): void {
+		$this->assertSame(
+			array(
+				'tone'  => 'warn',
+				'count' => 3,
+			),
+			Site_Pulse::inbox_status( array( 'total' => 3 ) )
+		);
+		$this->assertSame(
+			array(
+				'tone'  => 'neutral',
+				'count' => 0,
+			),
+			Site_Pulse::inbox_status( array( 'total' => 0 ) )
+		);
+	}
+
+	public function test_jobs_status(): void {
+		$this->assertSame( 'good', Site_Pulse::jobs_status( self::jobs( 0, 0 ) ) );
+		$this->assertSame( 'warn', Site_Pulse::jobs_status( self::jobs( 0, 2 ) ) );
+		$this->assertSame( 'bad', Site_Pulse::jobs_status( self::jobs( 1, 0 ) ) );
+		$this->assertSame( 'bad', Site_Pulse::jobs_status( self::jobs( 1, 5 ) ) );
+		$this->assertSame( 'neutral', Site_Pulse::jobs_status( self::jobs( 0, 0, false ) ) );
+	}
+
+	public function test_api_status_counts_5xx_routes(): void {
+		$rows = Site_Pulse::api( array( self::route( 'a', 2 ), self::route( 'b', 1 ), self::route( 'c', 0, 12 ) ) );
+		$this->assertSame(
+			array(
+				'tone'  => 'bad',
+				'count' => 2,
+			),
+			Site_Pulse::api_status( $rows )
+		);
+	}
+
+	public function test_api_status_404_only_is_neutral(): void {
+		$rows = Site_Pulse::api( array( self::route( 'c', 0, 12 ) ) );
+		$this->assertSame(
+			array(
+				'tone'  => 'neutral',
+				'count' => 0,
+			),
+			Site_Pulse::api_status( $rows )
+		);
+	}
+
+	public function test_api_status_nothing_failing_is_good(): void {
+		$this->assertSame(
+			array(
+				'tone'  => 'good',
+				'count' => 0,
+			),
+			Site_Pulse::api_status( array() )
+		);
+	}
+
+	public function test_api_chips(): void {
+		$this->assertSame(
+			array(
+				's5xx'     => 'bad',
+				's404'     => 'warn',
+				'last_5xx' => true,
+			),
+			Site_Pulse::api_chips( self::route( 'a', 2, 10, '2026-11-19' ) )
+		);
+		$this->assertSame(
+			array(
+				's5xx'     => 'neutral',
+				's404'     => 'neutral',
+				'last_5xx' => false,
+			),
+			Site_Pulse::api_chips( self::route( 'a', 0, 9 ) )
+		);
+	}
+
+	public function test_tile_more_than_last_week(): void {
+		$this->assertSame(
+			array(
+				'direction' => 'up',
+				'delta'     => 3,
+				'this_pct'  => 100,
+				'last_pct'  => 25,
+			),
+			Site_Pulse::tile( 4, 1 )
+		);
+	}
+
+	public function test_tile_fewer_than_last_week(): void {
+		$this->assertSame(
+			array(
+				'direction' => 'down',
+				'delta'     => 2,
+				'this_pct'  => 33,
+				'last_pct'  => 100,
+			),
+			Site_Pulse::tile( 1, 3 )
+		);
+	}
+
+	public function test_tile_same_and_zero(): void {
+		$this->assertSame(
+			array(
+				'direction' => 'same',
+				'delta'     => 0,
+				'this_pct'  => 100,
+				'last_pct'  => 100,
+			),
+			Site_Pulse::tile( 2, 2 )
+		);
+		$this->assertSame(
+			array(
+				'direction' => 'same',
+				'delta'     => 0,
+				'this_pct'  => 0,
+				'last_pct'  => 0,
+			),
+			Site_Pulse::tile( 0, 0 )
+		);
+	}
+
+	public function test_tile_nonzero_bar_is_visible(): void {
+		// 1 vs 500 would round to 0%; a count above zero always shows a sliver.
+		$tile = Site_Pulse::tile( 1, 500 );
+		$this->assertSame( 1, $tile['this_pct'] );
+		$this->assertSame( 100, $tile['last_pct'] );
+	}
+
+	private static function jobs( int $failed, int $overdue, bool $available = true ): array {
+		return array(
+			'available' => $available,
+			'failed'    => $failed,
+			'overdue'   => $overdue,
+		);
+	}
 }

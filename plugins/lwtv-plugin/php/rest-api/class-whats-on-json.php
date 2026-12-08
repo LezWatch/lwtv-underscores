@@ -14,6 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use LWTV\_Components\Calendar;
 use LWTV\Calendar\{ ICS_Parser, TVMaze };
+use LWTV\Rest_API\Build\Whats_On_Show_Cache;
+use LWTV\Rest_API\Schemas\Global_Schema;
 
 class Whats_On_JSON {
 
@@ -37,27 +39,38 @@ class Whats_On_JSON {
 			'lwtv/v1',
 			'/whats-on/',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+				),
+				'schema' => array( Global_Schema::class, 'whats_on' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/whats-on/(?P<when>[a-zA-Z0-9-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::whats_on_args( array( 'when' ) ),
+				),
+				'schema' => array( Global_Schema::class, 'whats_on' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/whats-on/(?P<when>[a-zA-Z0-9-]+)/(?P<name>[a-zA-Z0-9-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::whats_on_args( array( 'when', 'name' ) ),
+				),
+				'schema' => array( Global_Schema::class, 'whats_on' ),
 			)
 		);
 	}
@@ -277,18 +290,18 @@ class Whats_On_JSON {
 		// If the show isn't on-air, we short circuit and stop.
 		if ( 'yes' === $on_air ) {
 
-			// Get the TV Maze data
-			$array = get_post_meta( $show_id, 'lezshows_tvmaze', true );
+			// Reuse the cached TVMaze data until its 'time' (tomorrow 01:00).
+			// LWTV_DISABLE_TRANSIENTS makes this a miss on every request.
+			$cache_key = Whats_On_Show_Cache::key( (int) $show_id );
+			$array     = lwtv_plugin()->get_transient( $cache_key );
 
-			// If the array isn't an array, time isn't set, or time is MORE than the
-			// 'next check', we check. Otherwise we can reuse what we have and save
-			// CPU.
-			if ( ! is_array( $array ) || ! isset( $array['time'] ) || time() >= $array['time'] ) {
+			if ( ! Whats_On_Show_Cache::is_fresh( $array, time() ) ) {
+				$show_info = ( new TVMaze() )->get_tvmaze_info_show( $show_id, $show_name );
+				$array     = $this->make_show_array( $show_id, $show_name, $show_info );
 
-				$show_info  = ( new TVMaze() )->get_tvmaze_info_show( $show_id, $show_name );
-				$show_array = $this->make_show_array( $show_id, $show_name, $show_info );
-
-				$array = $show_array;
+				// Cached even when TVMaze has no match (the default array), so
+				// that show isn't looked up again until tomorrow 01:00.
+				lwtv_plugin()->set_transient( $cache_key, $array, Whats_On_Show_Cache::ttl( $array, time() ) );
 			}
 		}
 

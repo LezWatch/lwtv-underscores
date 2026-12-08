@@ -4,6 +4,39 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.5] - 2026-12-08
+
+### Added
+
+- Editors can open Search Analytics (LezWatch.TV → Search Analytics) read-only. Dismissing, undoing, clearing the log, the CSV download, Add synonym and Test stay admin-only, and the REST routes refuse those actions from editors. (#798)
+- Every `lwtv/v1` and `lwtv/v2` REST route declares its arguments and a response schema. `wp lwtv api-docs` writes the API reference as OpenAPI 3.1 JSON. (#812)
+- `wp lwtv docs data-architecture` generates the Data Architecture page from the ACF field groups. (#809)
+- Two text-shadow presets for paragraphs and headings, Lift and Pink, readable in light and dark mode. They replace core's defaults in the editor. (#804)
+
+### Changed
+
+- **API response shape change:** `/lwtv/v1/stats/actors/complex`, `/stats/characters/complex` and `/stats/shows/complex` are now keyed by post slug instead of post title, and each entry has a new `name` field holding the title. Read the title from `name`, not from the key.
+- The Site Pulse dashboard widget has been redesigned. Each section is a card with a status pill, Added this week shows stat tiles, and API rows wrap on narrow screens. The `(unmatched)` row no longer appears in the widget but stays on the API Usage page. (#800)
+- The LezWatch.TV Tools (Data Health) widget matches Site Pulse. Each tier is a card, Backlog is styled as less urgent than Fix now, and the trend shows as "new" and "fixed" chips. (#801)
+- The Search Analytics action links (Add synonym, Search shows, Test) open in a new tab, with a screen-reader notice, so you keep your place in the worklist. (#799)
+- The death record list on `/statistics/death/` sorts without jQuery, replacing TableSorter ahead of jQuery 4. (#805)
+- The admin routes and `/search-log` are no longer listed in the `/wp-json/lwtv/v1` index. They still answer as before. (#812)
+
+### Removed
+
+- The unused `lezshows_dead_list`, `lezshows_genres_primary` and `lezshows_tvmaze` post meta registrations. No data is deleted. (#810, #811)
+
+### Fixed
+
+- Those `complex` routes no longer drop posts that share a title. Page 1 of `/stats/characters/complex` returned 91 characters instead of 100. (#816)
+- `/export/raw/actors` and `/export/raw/characters` no longer run out of memory at a 256 MB limit. (#815)
+- What's On caches each show's TVMaze details until 01:00 the next day, instead of calling TVMaze on every request. (#811)
+- `/what-happened/YYYY-MM` no longer reports more deaths for a month than for its year. (#817)
+- `/what-happened/` returns `on_air.for_year` as the requested year, and no longer logs an undefined-key warning. (#818)
+- The private-actor note on character pages no longer registers the character hooks again on every call. (#822)
+- BYQ reads death dates strictly as `Ymd` or `Y-m-d` and rejects impossible dates. (#823)
+- The PWA catalogue's CORS headers are always sent before the cached body on WordPress 7.2. (#803)
+
 ## [8.1.4] - 2026-12-07
 
 ### Added

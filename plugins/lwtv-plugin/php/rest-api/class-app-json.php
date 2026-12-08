@@ -28,6 +28,7 @@ use LWTV\Rest_API\Build\App_Envelope;
 use LWTV\Rest_API\Build\App_Purge;
 use LWTV\Rest_API\Build\App_Show_Record;
 use LWTV\Rest_API\Build\Service_Map;
+use LWTV\Rest_API\Schemas\App_Schema;
 use LWTV\Schedulers\Watch_Providers_Task;
 use WP_Post;
 use WP_REST_Request;
@@ -127,7 +128,11 @@ class App_JSON {
 	 */
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'rest_api_init' ) );
-		add_filter( 'rest_pre_serve_request', array( $this, 'serve_cached' ), 10, 3 );
+		// Priority 11, after core's rest_send_cors_headers (10). Core adds that
+		// one on rest_api_init, later than this, so at a shared priority ours
+		// would echo the body first and the CORS headers would only survive
+		// while PHP output buffering holds them back.
+		add_filter( 'rest_pre_serve_request', array( $this, 'serve_cached' ), 11, 3 );
 
 		add_action( 'save_post_' . CPT_Shows::SLUG, array( $this, 'flush_all' ) );
 		add_action( 'trashed_post', array( $this, 'flush_if_show' ) );
@@ -153,6 +158,7 @@ class App_JSON {
 			'args'                => array(
 				'schema' => array(
 					'type'              => 'integer',
+					'description'       => App_Schema::schema_arg_description(),
 					'required'          => false,
 					'validate_callback' => array( $this, 'validate_schema' ),
 				),
@@ -163,7 +169,11 @@ class App_JSON {
 			register_rest_route(
 				self::ROUTE_NAMESPACE,
 				$path,
-				array_merge( $route, array( 'callback' => array( $this, $method ) ) )
+				array(
+					array_merge( $route, array( 'callback' => array( $this, $method ) ) ),
+					// Same name as the callback: App_Schema::catalogue(), ::availability().
+					'schema' => array( App_Schema::class, $method ),
+				)
 			);
 		}
 	}

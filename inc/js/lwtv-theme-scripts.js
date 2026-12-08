@@ -1,6 +1,7 @@
 // Smooths scrolling for TOC
 jQuery( document ).ready( function ( $ ) {
-	$( 'a.smoothscroll.breadcrumb-item[href*="#"]:not([href="#"])' ).click(
+	$( 'a.smoothscroll.breadcrumb-item[href*="#"]:not([href="#"])' ).on(
+		'click',
 		function () {
 			if (
 				location.pathname.replace( /^\//, '' ) ===

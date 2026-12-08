@@ -179,10 +179,6 @@ class Post_Meta {
 		'lezshows_dead_count'              => array(
 			'post_type' => CPT_Shows::SLUG,
 		),
-		'lezshows_dead_list'               => array(
-			'post_type'    => CPT_Shows::SLUG,
-			'show_in_rest' => false,
-		),
 		'lezshows_imdb'                    => array(
 			'post_type' => CPT_Shows::SLUG,
 		),
@@ -248,9 +244,6 @@ class Post_Meta {
 		'lezshows_plots'                   => array(
 			'post_type' => CPT_Shows::SLUG,
 		),
-		'lezshows_genres_primary'          => array(
-			'post_type' => CPT_Shows::SLUG,
-		),
 		'lezshows_quality_details'         => array(
 			'post_type' => CPT_Shows::SLUG,
 		),
@@ -283,10 +276,6 @@ class Post_Meta {
 			'show_in_rest' => false,
 		),
 		'lezshows_3rd_scores'              => array(
-			'post_type'    => CPT_Shows::SLUG,
-			'show_in_rest' => false,
-		),
-		'lezshows_tvmaze'                  => array(
 			'post_type'    => CPT_Shows::SLUG,
 			'show_in_rest' => false,
 		),

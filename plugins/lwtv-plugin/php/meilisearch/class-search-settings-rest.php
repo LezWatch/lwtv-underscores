@@ -30,6 +30,7 @@ use LWTV\Meilisearch\Build\Search_Rules;
 use LWTV\Meilisearch\Build\Search_Settings;
 use LWTV\Meilisearch\Build\Settings_Drift;
 use LWTV\Meilisearch\Build\Task_Rows;
+use LWTV\Rest_API\Schemas\Admin_Schema;
 
 class Search_Settings_Rest {
 
@@ -91,12 +92,16 @@ class Search_Settings_Rest {
 					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'read' ),
 					'permission_callback' => $allowed,
+					'show_in_index'       => false,
 				),
 				array(
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'save' ),
 					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+					'args'                => Admin_Schema::settings_args(),
 				),
+				'schema' => array( Admin_Schema::class, 'settings' ),
 			)
 		);
 
@@ -104,9 +109,13 @@ class Search_Settings_Rest {
 			Meilisearch::API_VERSION,
 			self::ROUTE . '/status',
 			array(
-				'methods'             => \WP_REST_Server::READABLE,
-				'callback'            => array( $this, 'status' ),
-				'permission_callback' => $allowed,
+				array(
+					'methods'             => \WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'status' ),
+					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+				),
+				'schema' => array( Admin_Schema::class, 'status' ),
 			)
 		);
 
@@ -114,9 +123,13 @@ class Search_Settings_Rest {
 			Meilisearch::API_VERSION,
 			self::ROUTE . '/tasks',
 			array(
-				'methods'             => \WP_REST_Server::READABLE,
-				'callback'            => array( $this, 'tasks' ),
-				'permission_callback' => $allowed,
+				array(
+					'methods'             => \WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'tasks' ),
+					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+				),
+				'schema' => array( Admin_Schema::class, 'tasks' ),
 			)
 		);
 
@@ -124,19 +137,25 @@ class Search_Settings_Rest {
 			Meilisearch::API_VERSION,
 			self::ROUTE . '/jobs',
 			array(
-				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => array( $this, 'start_job' ),
-				'permission_callback' => $allowed,
-				'args'                => array(
-					'type' => array(
-						'required' => true,
-						'type'     => 'string',
-					),
-					'kind' => array(
-						'required' => true,
-						'type'     => 'string',
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'start_job' ),
+					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+					'args'                => Admin_Schema::jobs_args(
+						array(
+							'type' => array(
+								'required' => true,
+								'type'     => 'string',
+							),
+							'kind' => array(
+								'required' => true,
+								'type'     => 'string',
+							),
+						)
 					),
 				),
+				'schema' => array( Admin_Schema::class, 'jobs' ),
 			)
 		);
 
@@ -144,9 +163,14 @@ class Search_Settings_Rest {
 			Meilisearch::API_VERSION,
 			self::ROUTE . '/jobs/(?P<type>[a-z]+)',
 			array(
-				'methods'             => \WP_REST_Server::DELETABLE,
-				'callback'            => array( $this, 'cancel_job' ),
-				'permission_callback' => $allowed,
+				array(
+					'methods'             => \WP_REST_Server::DELETABLE,
+					'callback'            => array( $this, 'cancel_job' ),
+					'permission_callback' => $allowed,
+					'show_in_index'       => false,
+					'args'                => Admin_Schema::job_cancel_args(),
+				),
+				'schema' => array( Admin_Schema::class, 'jobs' ),
 			)
 		);
 	}

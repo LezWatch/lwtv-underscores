@@ -27,6 +27,8 @@ use LWTV\Admin_Menu\Build\Site_Pulse as Pulse;
 
 class Site_Pulse implements Component {
 
+	use Dashboard_Card;
+
 	/**
 	 * Action Scheduler groups our background jobs run in.
 	 */
@@ -52,7 +54,7 @@ class Site_Pulse implements Component {
 	 * Echo the widget.
 	 */
 	public function render(): void {
-		echo '<div class="main lwtv-site-pulse">';
+		echo '<div class="main lwtv-dash lwtv-site-pulse">';
 
 		// upload_files includes Authors; only show the inbox to people who can open the entries.
 		if ( class_exists( '\GFAPI' ) && \GFAPI::current_user_can_any( 'gravityforms_view_entries' ) ) {
@@ -156,32 +158,49 @@ class Site_Pulse implements Component {
 	}
 
 	/**
+	 * Unavailable-data pill text, shared by the admin sections.
+	 */
+	private static function unavailable(): string {
+		return __( 'Unavailable', 'lwtv-underscores' );
+	}
+
+	/**
 	 * Render the unread-messages list.
 	 *
 	 * @param array{rows: list<array{id:int,title:string,unread:int}>, total:int} $inbox From Pulse::inbox().
 	 */
 	private function render_inbox( array $inbox ): void {
-		echo '<h3><strong>' . esc_html__( 'Inbox', 'lwtv-underscores' ) . '</strong></h3>';
+		$status = Pulse::inbox_status( $inbox );
+		$pill   = $status['count'] > 0
+			/* translators: %s: number of unread entries */
+			? sprintf( _n( '%s unread', '%s unread', $status['count'], 'lwtv-underscores' ), number_format_i18n( $status['count'] ) )
+			: __( 'All read', 'lwtv-underscores' );
+
+		$this->open_card( 'lwtv-pulse-inbox', 'email-alt', __( 'Inbox', 'lwtv-underscores' ), $status['tone'], $pill );
 
 		if ( empty( $inbox['rows'] ) ) {
 			echo '<p>' . esc_html__( 'No message forms found.', 'lwtv-underscores' ) . '</p>';
+			$this->close_card();
 			return;
 		}
 
-		echo '<ul>';
+		echo '<ul class="lwtv-dash-list">';
 		foreach ( $inbox['rows'] as $row ) {
 			echo '<li>';
 			if ( $row['unread'] > 0 ) {
 				$url = admin_url( 'admin.php?page=gf_entries&id=' . $row['id'] . '&filter=unread' );
 				/* translators: %s: number of unread entries */
 				$count = sprintf( _n( '%s unread', '%s unread', $row['unread'], 'lwtv-underscores' ), number_format_i18n( $row['unread'] ) );
-				echo '<a href="' . esc_url( $url ) . '">' . esc_html( $row['title'] ) . '</a> &mdash; <strong>' . esc_html( $count ) . '</strong>';
+				echo '<a class="lwtv-dash-list__label" href="' . esc_url( $url ) . '">' . esc_html( $row['title'] ) . '</a>';
+				echo '<span class="lwtv-dash-pill lwtv-dash-pill--warn">' . esc_html( $count ) . '</span>';
 			} else {
-				echo esc_html( $row['title'] ) . ' &mdash; ' . esc_html__( 'all read', 'lwtv-underscores' );
+				echo '<span class="lwtv-dash-list__label">' . esc_html( $row['title'] ) . '</span>';
+				echo '<span class="lwtv-dash-list__quiet"><span class="dashicons dashicons-yes" aria-hidden="true"></span>' . esc_html__( 'all read', 'lwtv-underscores' ) . '</span>';
 			}
 			echo '</li>';
 		}
 		echo '</ul>';
+		$this->close_card();
 	}
 
 	/**
@@ -202,14 +221,58 @@ class Site_Pulse implements Component {
 			'actors'     => __( 'Actors', 'lwtv-underscores' ),
 		);
 
-		echo '<h3><strong>' . esc_html__( 'Added this week', 'lwtv-underscores' ) . '</strong></h3><ul>';
-		foreach ( Pulse::added( $this_week, $last_week ) as $row ) {
-			$url = admin_url( 'edit.php?post_type=post_type_' . $row['type'] . '&orderby=date&order=desc' );
-			/* translators: %s: number published last week */
-			$last = sprintf( __( '(last week: %s)', 'lwtv-underscores' ), number_format_i18n( $row['last'] ) );
-			echo '<li><a href="' . esc_url( $url ) . '">' . esc_html( $labels[ $row['type'] ] ) . '</a> &mdash; <strong>' . esc_html( number_format_i18n( $row['this'] ) ) . '</strong> ' . esc_html( $last ) . '</li>';
+		$rows  = Pulse::added( $this_week, $last_week );
+		$total = array_sum( array_column( $rows, 'this' ) );
+		/* translators: %s: number of posts published this week */
+		$pill = sprintf( _n( '%s new', '%s new', $total, 'lwtv-underscores' ), number_format_i18n( $total ) );
+
+		$this->open_card( 'lwtv-pulse-added', 'plus-alt', __( 'Added this week', 'lwtv-underscores' ), 'neutral', $pill );
+		echo '<div class="lwtv-pulse-tiles">';
+		foreach ( $rows as $row ) {
+			$tile = Pulse::tile( $row['this'], $row['last'] );
+			$url  = admin_url( 'edit.php?post_type=post_type_' . $row['type'] . '&orderby=date&order=desc' );
+
+			switch ( $tile['direction'] ) {
+				case 'up':
+					$icon = 'arrow-up-alt';
+					/* translators: %s: how many more were published than last week */
+					$delta = sprintf( _n( '%s more than last week', '%s more than last week', $tile['delta'], 'lwtv-underscores' ), number_format_i18n( $tile['delta'] ) );
+					break;
+				case 'down':
+					$icon = 'arrow-down-alt';
+					/* translators: %s: how many fewer were published than last week */
+					$delta = sprintf( _n( '%s fewer than last week', '%s fewer than last week', $tile['delta'], 'lwtv-underscores' ), number_format_i18n( $tile['delta'] ) );
+					break;
+				default:
+					$icon  = 'minus';
+					$delta = __( 'Same as last week', 'lwtv-underscores' );
+			}
+
+			echo '<a class="lwtv-pulse-tile" href="' . esc_url( $url ) . '">';
+			echo '<span class="lwtv-pulse-tile__label">' . esc_html( $labels[ $row['type'] ] ) . '</span>';
+			echo '<span class="lwtv-pulse-tile__num">' . esc_html( number_format_i18n( $row['this'] ) ) . '</span>';
+			echo '<span class="lwtv-pulse-tile__delta lwtv-pulse-tile__delta--' . esc_attr( $tile['direction'] ) . '"><span class="dashicons dashicons-' . esc_attr( $icon ) . '" aria-hidden="true"></span>' . esc_html( $delta ) . '</span>';
+			$this->render_bar( __( 'This week', 'lwtv-underscores' ), $row['this'], $tile['this_pct'], '' );
+			$this->render_bar( __( 'Last week', 'lwtv-underscores' ), $row['last'], $tile['last_pct'], 'lwtv-pulse-bar__fill--last' );
+			echo '</a>';
 		}
-		echo '</ul>';
+		echo '</div>';
+		$this->close_card();
+	}
+
+	/**
+	 * One labelled bar inside a tile. The number is printed, so the bar is
+	 * decoration for sighted skimming only.
+	 *
+	 * @param string $label Bar label.
+	 * @param int    $count Count shown beside the bar.
+	 * @param int    $pct   Bar width, 0-100 (from Pulse::tile()).
+	 * @param string $fill_class Extra class for the fill.
+	 */
+	private function render_bar( string $label, int $count, int $pct, string $fill_class ): void {
+		echo '<span class="lwtv-pulse-bar"><span>' . esc_html( $label ) . '</span>';
+		echo '<span class="lwtv-pulse-bar__track" aria-hidden="true"><span class="lwtv-pulse-bar__fill ' . esc_attr( $fill_class ) . '" style="width:' . (int) $pct . '%"></span></span>';
+		echo '<span class="lwtv-pulse-bar__num">' . esc_html( number_format_i18n( $count ) ) . '</span></span>';
 	}
 
 	/**
@@ -270,19 +333,27 @@ class Site_Pulse implements Component {
 	 * @param array{available: bool, failed: int, overdue: int} $jobs From job_counts().
 	 */
 	private function render_jobs( array $jobs ): void {
-		echo '<h3><strong>' . esc_html__( 'Background jobs', 'lwtv-underscores' ) . '</strong></h3>';
+		$tone = Pulse::jobs_status( $jobs );
+		$pill = match ( $tone ) {
+			/* translators: %s: number of failed jobs */
+			'bad'   => sprintf( _n( '%s failed', '%s failed', $jobs['failed'], 'lwtv-underscores' ), number_format_i18n( $jobs['failed'] ) ),
+			/* translators: %s: number of overdue jobs */
+			'warn'  => sprintf( _n( '%s overdue', '%s overdue', $jobs['overdue'], 'lwtv-underscores' ), number_format_i18n( $jobs['overdue'] ) ),
+			'good'  => __( 'All clear', 'lwtv-underscores' ),
+			default => self::unavailable(),
+		};
+
+		$this->open_card( 'lwtv-pulse-jobs', 'clock', __( 'Background jobs', 'lwtv-underscores' ), $tone, $pill );
 
 		if ( ! $jobs['available'] ) {
 			echo '<p>' . esc_html__( 'Action Scheduler unavailable.', 'lwtv-underscores' ) . '</p>';
+			$this->close_card();
 			return;
 		}
 
-		/* translators: 1: failed job count, 2: overdue job count. */
-		$summary = sprintf( __( '%1$s failed this week · %2$s overdue', 'lwtv-underscores' ), number_format_i18n( $jobs['failed'] ), number_format_i18n( $jobs['overdue'] ) );
-
 		// The Action Scheduler list can't filter by date or group, so these open
 		// every failed / past-due job whose hook matches ours (all start `lwtv_`);
-		// the counts above are this week's.
+		// the counts are this week's.
 		$as_url  = admin_url( 'tools.php?page=action-scheduler' );
 		$failed  = add_query_arg(
 			array(
@@ -299,9 +370,22 @@ class Site_Pulse implements Component {
 			$as_url
 		);
 
-		echo '<p>' . esc_html( $summary ) . '<br />';
-		echo '<a href="' . esc_url( $failed ) . '">' . esc_html__( 'All failed jobs', 'lwtv-underscores' ) . '</a> &middot; ';
+		$cells = array(
+			array( $jobs['failed'], 'bad', _n( 'failed this week', 'failed this week', $jobs['failed'], 'lwtv-underscores' ) ),
+			array( $jobs['overdue'], 'warn', _n( 'overdue', 'overdue', $jobs['overdue'], 'lwtv-underscores' ) ),
+		);
+
+		echo '<div class="lwtv-dash-stats">';
+		foreach ( $cells as list( $count, $tone_if_any, $label ) ) {
+			$class = $count > 0 ? ' lwtv-dash-stat--' . $tone_if_any : '';
+			echo '<div class="lwtv-dash-stat' . esc_attr( $class ) . '"><span class="lwtv-dash-stat__num">' . esc_html( number_format_i18n( $count ) ) . '</span><span class="lwtv-dash-stat__label">' . esc_html( $label ) . '</span></div>';
+		}
+		echo '</div>';
+
+		echo '<p class="lwtv-dash-links">';
+		echo '<a href="' . esc_url( $failed ) . '">' . esc_html__( 'All failed jobs', 'lwtv-underscores' ) . '</a>';
 		echo '<a href="' . esc_url( $pastdue ) . '">' . esc_html__( 'Past-due jobs', 'lwtv-underscores' ) . '</a></p>';
+		$this->close_card();
 	}
 
 	/**
@@ -309,33 +393,49 @@ class Site_Pulse implements Component {
 	 */
 	private function render_api(): void {
 		/* translators: %d: number of days */
-		echo '<h3><strong>' . esc_html( sprintf( __( 'API: most errors, last %d days', 'lwtv-underscores' ), Api_Usage::RANGE_DAYS ) ) . '</strong></h3>';
+		$title = sprintf( __( 'API: most errors, last %d days', 'lwtv-underscores' ), Api_Usage::RANGE_DAYS );
 
 		// Same arguments as the API Usage page's default view, so the two share a cache and agree.
 		$data = Api_Usage::load( (string) Api_Usage::RANGE_DAYS, Api_Known_Consumers::internal_labels( Api_Usage::known_consumers() ) );
 		if ( isset( $data['error'] ) || ! isset( $data['report']['routes'] ) ) {
+			$this->open_card( 'lwtv-pulse-api', 'rest-api', $title, 'neutral', self::unavailable() );
 			echo '<p>' . esc_html__( 'API usage data unavailable.', 'lwtv-underscores' ) . '</p>';
 		} else {
-			$rows = Pulse::api( $data['report']['routes'] );
+			$rows   = Pulse::api( $data['report']['routes'] );
+			$status = Pulse::api_status( $rows );
+			$pill   = match ( $status['tone'] ) {
+				/* translators: %s: number of API routes returning server errors */
+				'bad'   => sprintf( _n( '%s route with 5xx', '%s routes with 5xx', $status['count'], 'lwtv-underscores' ), number_format_i18n( $status['count'] ) ),
+				'good'  => __( 'All clear', 'lwtv-underscores' ),
+				/* translators: %s: number of API routes with many 404s */
+				default => sprintf( _n( '%s route with 404s', '%s routes with 404s', count( $rows ), 'lwtv-underscores' ), number_format_i18n( count( $rows ) ) ),
+			};
+
+			$this->open_card( 'lwtv-pulse-api', 'rest-api', $title, $status['tone'], $pill );
+
 			if ( empty( $rows ) ) {
 				/* translators: %d: number of days */
 				echo '<p>' . esc_html( sprintf( __( 'No failing routes in the last %d days.', 'lwtv-underscores' ), Api_Usage::RANGE_DAYS ) ) . '</p>';
 			} else {
-				echo '<ul>';
+				echo '<ul class="lwtv-dash-list lwtv-pulse-api">';
 				foreach ( $rows as $row ) {
-					$detail = sprintf(
-						/* translators: 1: 5xx count, 2: 404 count, 3: date of last 5xx or a dash */
-						__( '%1$s × 5xx · %2$s × 404 · last 5xx %3$s', 'lwtv-underscores' ),
-						number_format_i18n( $row['s5xx'] ),
-						number_format_i18n( $row['s404'] ),
-						$row['last_5xx'] ?: '—'
-					);
-					echo '<li><code>' . esc_html( Api_Route_Matcher::label( $row['route'] ) ) . '</code><br />' . esc_html( $detail ) . '</li>';
+					$chips = Pulse::api_chips( $row );
+					echo '<li><code class="lwtv-pulse-api__route">' . esc_html( Api_Route_Matcher::label( $row['route'] ) ) . '</code><span class="lwtv-dash-chips">';
+					/* translators: %s: number of 5xx responses */
+					$this->render_chip( $chips['s5xx'], sprintf( __( '%s × 5xx', 'lwtv-underscores' ), number_format_i18n( $row['s5xx'] ) ) );
+					/* translators: %s: number of 404 responses */
+					$this->render_chip( $chips['s404'], sprintf( __( '%s × 404', 'lwtv-underscores' ), number_format_i18n( $row['s404'] ) ) );
+					if ( $chips['last_5xx'] ) {
+						/* translators: %s: date of the most recent 5xx response */
+						$this->render_chip( 'neutral', sprintf( __( 'last 5xx %s', 'lwtv-underscores' ), $row['last_5xx'] ) );
+					}
+					echo '</span></li>';
 				}
 				echo '</ul>';
 			}
 		}
 
-		echo '<a href="' . esc_url( admin_url( 'admin.php?page=lwtv_api_usage' ) ) . '" class="button-secondary">' . esc_html__( 'Go to API Usage', 'lwtv-underscores' ) . '</a>';
+		echo '<a href="' . esc_url( admin_url( 'admin.php?page=lwtv_api_usage' ) ) . '" class="button button-secondary lwtv-dash-button">' . esc_html__( 'Go to API Usage', 'lwtv-underscores' ) . '</a>';
+		$this->close_card();
 	}
 }

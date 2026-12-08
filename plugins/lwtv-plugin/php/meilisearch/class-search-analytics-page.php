@@ -3,7 +3,9 @@
  * Name: Search Analytics Page
  * Description: Search > Analytics, the report on what visitors search for.
  *
- * Admins only. Listed after Compare. The page is a screen of the Search admin
+ * Admins see it under Search, after Compare. Editors (edit_others_posts) get a
+ * read-only copy under LezWatch.TV, because every other Search page stays
+ * admins only and they can't see the Search menu. The page is a screen of the Search admin
  * app (the `admin/` npm workspace, built by `npm run build:workspace`) that
  * talks to Search_Analytics_Rest. This class adds the submenu item, prints the
  * mount point, loads the build on its own screen, registers the REST routes and
@@ -20,13 +22,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use LWTV\_Components\Meilisearch;
+use LWTV\Meilisearch\Build\Search_Analytics_Access;
 use LWTV\Meilisearch\Build\Search_Log_Csv;
 use LWTV\Meilisearch\Build\Search_Log_Range;
 
 class Search_Analytics_Page {
 
-	const SLUG       = 'lwtv_meili_analytics';
+	const SLUG = 'lwtv_meili_analytics';
+
+	/**
+	 * Changing analytics (dismiss, undo, clear) and the CSV download.
+	 */
 	const CAPABILITY = 'manage_options';
+
+	/**
+	 * Opening the page and reading the report: editors and up.
+	 */
+	const VIEW_CAPABILITY = 'edit_others_posts';
+
+	/**
+	 * Where editors find the page: the LezWatch.TV menu (Admin_Menu), which they can see.
+	 */
+	const EDITOR_PARENT = 'lwtv';
+
 	const CSV_ACTION = 'lwtv_search_log_csv';
 
 	/**
@@ -54,12 +72,22 @@ class Search_Analytics_Page {
 	}
 
 	/**
-	 * Add the page under the Search menu, labelled Analytics.
+	 * Add the page: under Search, labelled Analytics, for admins; under
+	 * LezWatch.TV, labelled Search Analytics, for everyone else who can view
+	 * it. Same slug, so the URL is the same either way.
 	 *
 	 * @return void
 	 */
 	public function admin_menu(): void {
-		$hook = add_submenu_page( Search_Menu::PARENT, __( 'Search Analytics', 'lwtv-underscores' ), __( 'Analytics', 'lwtv-underscores' ), self::CAPABILITY, self::SLUG, array( $this, 'render' ) );
+		if ( current_user_can( Search_Menu::CAPABILITY ) ) {
+			$parent = Search_Menu::PARENT;
+			$label  = __( 'Analytics', 'lwtv-underscores' );
+		} else {
+			$parent = self::EDITOR_PARENT;
+			$label  = __( 'Search Analytics', 'lwtv-underscores' );
+		}
+
+		$hook = add_submenu_page( $parent, __( 'Search Analytics', 'lwtv-underscores' ), $label, self::VIEW_CAPABILITY, self::SLUG, array( $this, 'render' ) );
 
 		$this->hook = is_string( $hook ) ? $hook : '';
 	}
@@ -71,28 +99,32 @@ class Search_Analytics_Page {
 	 * @return void
 	 */
 	public function enqueue( $hook_suffix ): void {
-		if ( '' === $this->hook || $hook_suffix !== $this->hook || ! current_user_can( self::CAPABILITY ) ) {
+		if ( '' === $this->hook || $hook_suffix !== $this->hook || ! current_user_can( self::VIEW_CAPABILITY ) ) {
 			return;
 		}
 
+		// Editors aren't sent the admin-only links or the CSV nonce. The REST routes and download_csv() check on their own.
 		$loaded = Admin_App::enqueue(
 			'lwtvMeiliAnalytics',
-			array(
-				'restPath'   => Meilisearch::API_VERSION . Search_Analytics_Rest::ROUTE,
-				// The JS appends &range=. Not wp_nonce_url(): its &amp; would reach the browser as-is in JSON.
-				'csvUrl'     => add_query_arg(
-					array(
-						'action'   => self::CSV_ACTION,
-						'_wpnonce' => wp_create_nonce( self::CSV_ACTION ),
+			Search_Analytics_Access::screen_config(
+				array(
+					'restPath'   => Meilisearch::API_VERSION . Search_Analytics_Rest::ROUTE,
+					// The JS appends &range=. Not wp_nonce_url(): its &amp; would reach the browser as-is in JSON.
+					'csvUrl'     => add_query_arg(
+						array(
+							'action'   => self::CSV_ACTION,
+							'_wpnonce' => wp_create_nonce( self::CSV_ACTION ),
+						),
+						admin_url( 'admin-post.php' )
 					),
-					admin_url( 'admin-post.php' )
+					'rulesUrl'   => admin_url( 'admin.php?page=' . Search_Rules_Page::SLUG ),
+					'compareUrl' => admin_url( 'admin.php?page=' . Compare_Page::SLUG ),
+					// The JS appends &s=<term>: every status, so a draft or a trashed show turns up too.
+					'showsUrl'   => admin_url( 'edit.php?post_type=post_type_shows&post_status=all' ),
+					'dismissals' => Meilisearch::API_VERSION . Search_Analytics_Rest::DISMISSALS_ROUTE,
+					'ranges'     => Search_Log_Range::DAYS,
 				),
-				'rulesUrl'   => admin_url( 'admin.php?page=' . Search_Rules_Page::SLUG ),
-				'compareUrl' => admin_url( 'admin.php?page=' . Compare_Page::SLUG ),
-				// The JS appends &s=<term>: every status, so a draft or a trashed show turns up too.
-				'showsUrl'   => admin_url( 'edit.php?post_type=post_type_shows&post_status=all' ),
-				'dismissals' => Meilisearch::API_VERSION . Search_Analytics_Rest::DISMISSALS_ROUTE,
-				'ranges'     => Search_Log_Range::DAYS,
+				current_user_can( self::CAPABILITY )
 			)
 		);
 		if ( ! $loaded ) {
@@ -106,7 +138,7 @@ class Search_Analytics_Page {
 	 * @return void
 	 */
 	public function render(): void {
-		if ( ! current_user_can( self::CAPABILITY ) ) {
+		if ( ! current_user_can( self::VIEW_CAPABILITY ) ) {
 			return;
 		}
 		?>
@@ -120,6 +152,9 @@ class Search_Analytics_Page {
 
 	/**
 	 * admin-post.php: every logged search in the range, as a CSV file.
+	 *
+	 * Admins only (CAPABILITY), not editors: the page doesn't offer it to them,
+	 * and this check refuses them on its own.
 	 *
 	 * Times are in site time. Terms a spreadsheet would read as a formula are
 	 * defused by Search_Log_Csv.

@@ -17,7 +17,9 @@ use LWTV\Queeries\Post_Type;
 use LWTV\CPTs\Actors as CPT_Actors;
 use LWTV\CPTs\Characters as CPT_Characters;
 use LWTV\CPTs\Shows as CPT_Shows;
+use LWTV\Rest_API\Build\Complex_Entries;
 use LWTV\Rest_API\Build\Death_Years;
+use LWTV\Rest_API\Schemas\Stats_Schema;
 
 class Stats_JSON {
 
@@ -50,50 +52,28 @@ class Stats_JSON {
 	 *   - /lwtv/v1/stats/{type}/{format}/{page|id|slug}
 	 */
 	public function rest_api_init() {
-
-		// Basic Stats
-		register_rest_route(
-			'lwtv/v1',
-			'/stats/',
-			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'stats_rest_api_callback' ),
-				'permission_callback' => '__return_true',
-			)
+		$routes = array(
+			'/stats/'                       => array(),
+			'/stats/(?P<type>[a-zA-Z.\-]+)' => array( 'type' ),
+			'/stats/(?P<type>[a-zA-Z.\-]+)/(?P<format>[a-zA-Z\-]+)' => array( 'type', 'format' ),
+			'/stats/(?P<type>[a-zA-Z.\-]+)/(?P<format>[a-zA-Z\-]+)/(?P<page>[a-zA-Z0-9\-]+)' => array( 'type', 'format', 'page' ),
 		);
 
-		// Stat Types
-		register_rest_route(
-			'lwtv/v1',
-			'/stats/(?P<type>[a-zA-Z.\-]+)',
-			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'stats_rest_api_callback' ),
-				'permission_callback' => '__return_true',
-			)
-		);
-
-		// Stat Types and Format
-		register_rest_route(
-			'lwtv/v1',
-			'/stats/(?P<type>[a-zA-Z.\-]+)/(?P<format>[a-zA-Z\-]+)',
-			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'stats_rest_api_callback' ),
-				'permission_callback' => '__return_true',
-			)
-		);
-
-		// Stat Types and Format AND PER PAGE
-		register_rest_route(
-			'lwtv/v1',
-			'/stats/(?P<type>[a-zA-Z.\-]+)/(?P<format>[a-zA-Z\-]+)/(?P<page>[a-zA-Z0-9\-]+)',
-			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'stats_rest_api_callback' ),
-				'permission_callback' => '__return_true',
-			)
-		);
+		foreach ( $routes as $route => $segments ) {
+			register_rest_route(
+				'lwtv/v1',
+				$route,
+				array(
+					array(
+						'methods'             => 'GET',
+						'callback'            => array( $this, 'stats_rest_api_callback' ),
+						'permission_callback' => '__return_true',
+						'args'                => Stats_Schema::args( $segments ),
+					),
+					'schema' => array( Stats_Schema::class, 'schema' ),
+				)
+			);
+		}
 	}
 
 	/**
@@ -134,7 +114,7 @@ class Stats_JSON {
 
 		// Valid Data
 		// Formats are validated by each get_*() method, so there is one list per type.
-		$valid_type = array( 'characters', 'actors', 'shows', 'death', 'years', 'first-year', 'stations', 'nations', 'none' );
+		$valid_type = Stats_Schema::TYPES;
 
 		// Sanity Check
 		if ( ! in_array( $stat_type, $valid_type, true ) ) {
@@ -199,7 +179,7 @@ class Stats_JSON {
 		// phpcs:enable
 
 		// Validate Data
-		$valid_format = array( 'simple', 'complex', 'sexuality', 'gender', 'queer-irl', 'id' );
+		$valid_format = Stats_Schema::FORMATS['actors'];
 
 		// Sanity Check
 		if ( ! in_array( $format, $valid_format, true ) ) {
@@ -231,8 +211,9 @@ class Stats_JSON {
 
 				$actors = wp_list_pluck( $queery->posts, 'ID' );
 
+				$rows = array();
 				foreach ( $actors as $actor ) {
-					$stats_array[ get_the_title( $actor ) ] = array(
+					$fields = array(
 						'id'         => $actor,
 						'characters' => get_post_meta( $actor, 'lezactors_char_count', true ),
 						'dead_chars' => get_post_meta( $actor, 'lezactors_dead_count', true ),
@@ -241,7 +222,13 @@ class Stats_JSON {
 						'queer'      => ( ( new Is_Actor_Queer() )->make( $actor ) ) ? 'yes' : 'no',
 						'url'        => get_the_permalink( $actor ),
 					);
+					$rows[] = array(
+						'slug'   => get_post_field( 'post_name', $actor ),
+						'name'   => get_the_title( $actor ),
+						'fields' => $fields,
+					);
 				}
+				$stats_array = Complex_Entries::keyed( $rows );
 				break;
 			case 'simple':
 				$stats_array = array(
@@ -278,7 +265,7 @@ class Stats_JSON {
 		// phpcs:enable
 
 		// Validate Data
-		$valid_format = array( 'simple', 'complex', 'sexuality', 'gender', 'romantic', 'cliches', 'on-air', 'id' );
+		$valid_format = Stats_Schema::FORMATS['characters'];
 
 		// Sanity Check
 		if ( ! in_array( $format, $valid_format, true ) ) {
@@ -315,6 +302,7 @@ class Stats_JSON {
 
 				$characters = wp_list_pluck( $charactersloop->posts, 'ID' );
 
+				$rows = array();
 				foreach ( $characters as $character ) {
 					if ( CPT_Characters::SLUG !== get_post_type( $character ) ) {
 						continue;
@@ -345,7 +333,7 @@ class Stats_JSON {
 						)
 					);
 
-					$stats_array[ get_the_title( $character ) ] = array(
+					$fields = array(
 						'id'        => $character,
 						'died'      => $died,
 						'actors'    => $actors,
@@ -354,7 +342,13 @@ class Stats_JSON {
 						'sexuality' => $sexual,
 						'url'       => get_the_permalink( $character ),
 					);
+					$rows[] = array(
+						'slug'   => get_post_field( 'post_name', $character ),
+						'name'   => get_the_title( $character ),
+						'fields' => $fields,
+					);
 				}
+				$stats_array = Complex_Entries::keyed( $rows );
 				break;
 			case 'simple':
 				$dead_count  = get_term_by( 'slug', 'dead', 'lez_cliches' );
@@ -395,7 +389,7 @@ class Stats_JSON {
 
 		// Validate Data
 		// years-keyed is /stats/years/, not a /stats/death/ format.
-		$valid_format = array( 'simple', 'complex', 'years', 'years-keyed', 'list' );
+		$valid_format = Stats_Schema::FORMATS['death'];
 
 		// Sanity Check
 		if ( ! in_array( $format, $valid_format, true ) ) {
@@ -467,7 +461,7 @@ class Stats_JSON {
 		// phpcs:enable
 
 		// Validate Data
-		$valid_format = array( 'simple', 'complex', 'nations', 'formats', 'stars', 'triggers', 'loved', 'we-love-it', 'worth-it', 'tropes', 'genres', 'intersections', 'on-air', 'id', 'name' );
+		$valid_format = Stats_Schema::FORMATS['shows'];
 
 		// Sanity Check
 		if ( ! in_array( $format, $valid_format, true ) ) {
@@ -524,8 +518,9 @@ class Stats_JSON {
 
 				$shows = wp_list_pluck( $showsloop->posts, 'ID' );
 
+				$rows = array();
 				foreach ( $shows as $show ) {
-					$stats_array[ get_the_title( $show ) ] = array(
+					$fields = array(
 						'id'              => $show,
 						'nations'         => implode( ', ', wp_get_post_terms( $show, 'lez_country', array( 'fields' => 'names' ) ) ),
 						'stations'        => implode( ', ', wp_get_post_terms( $show, 'lez_stations', array( 'fields' => 'names' ) ) ),
@@ -539,7 +534,13 @@ class Stats_JSON {
 						'chars_gender'    => get_post_meta( $show, 'lezshows_char_gender', true ),
 						'url'             => get_the_permalink( $show ),
 					);
+					$rows[] = array(
+						'slug'   => get_post_field( 'post_name', $show ),
+						'name'   => get_the_title( $show ),
+						'fields' => $fields,
+					);
 				}
+				$stats_array = Complex_Entries::keyed( $rows );
 				break;
 			case 'simple':
 				$stats_array = array(

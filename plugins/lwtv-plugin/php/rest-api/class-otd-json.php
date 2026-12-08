@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use LWTV\_Components\Of_The_Day;
+use LWTV\Rest_API\Schemas\Global_Schema;
 
 class OTD_JSON {
 
@@ -54,27 +55,38 @@ class OTD_JSON {
 			'lwtv/v1',
 			'/of-the-day/',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'otd_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'otd_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+				),
+				'schema' => array( Global_Schema::class, 'otd' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/of-the-day/(?P<type>[a-zA-Z]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'otd_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'otd_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::otd_args( array( 'type' ) ),
+				),
+				'schema' => array( Global_Schema::class, 'otd' ),
 			)
 		);
 		register_rest_route(
 			'lwtv/v1',
 			'/of-the-day/(?P<type>[a-zA-Z]+)/(?P<format>[a-zA-Z0-9-]+)',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'otd_rest_api_callback' ),
-				'permission_callback' => '__return_true',
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'otd_rest_api_callback' ),
+					'permission_callback' => '__return_true',
+					'args'                => Global_Schema::otd_args( array( 'type', 'format' ) ),
+				),
+				'schema' => array( Global_Schema::class, 'otd' ),
 			)
 		);
 	}
