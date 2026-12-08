@@ -46,8 +46,6 @@ if ( bootstrapInstalled !== bootstrapWanted ) {
 	await cp( root + '/_build_scripts/webpackdist/js/bootstrap-color-mode.min.js', root + '/inc/js/bootstrap-color-mode.min.js');
 	await cp( root + '/_build_scripts/webpackdist/js/customizer.min.js', root + '/inc/js/customizer.min.js');
 
-	// JS Files - Plugins
-	await cp( root + '/node_modules/tablesorter/dist/js/jquery.tablesorter.min.js', root + '/plugins/lwtv-plugin/assets/js/jquery.tablesorter.min.js');
 	console.log('JS files have been moved!');
 
 	// CSS Files
@@ -77,8 +75,6 @@ if ( bootstrapInstalled !== bootstrapWanted ) {
 	await cp( root + '/_build_scripts/webpackdist/css/style-editor.min.css', root + '/style-editor.min.css' );
 	await cp( root + '/_build_scripts/webpackdist/css/style-editor.min.css', root + '/style-editor.css' );
 
-	// CSS Plugins
-	await cp( root + '/node_modules/tablesorter/dist/css/theme.bootstrap_4.min.css', root + '/plugins/lwtv-plugin/assets/css/theme.bootstrap.min.css');
 	console.log('CSS files have been moved!');
 
 	// Call the versioning script

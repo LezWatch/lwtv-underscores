@@ -22,9 +22,6 @@ module.exports = [
 
 			// Minified output is never edited by hand.
 			'**/*.min.js',
-
-			// Bundled third-party libraries.
-			'plugins/lwtv-plugin/assets/js/jquery.tablesorter.js',
 		],
 	},
 	...defaultConfig,

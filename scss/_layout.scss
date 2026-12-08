@@ -37,6 +37,20 @@
 	Global
 ========================================================================== */
 
+/*
+	Text-shadow preset tokens, consumed by `settings.typography.textShadowPresets`
+	in theme.json (core's own presets are off). Dark values are in
+	partials/_colors-dark.scss. Rule for both modes: the shadow color keeps
+	at least 4.5:1 against body text, so a glyph edge still reads where the
+	shadow touches it. Light, on #333 text: Lift (35% black over white,
+	#a6a6a6) 5.19:1; Pink (pink-medium) 5.38:1. These must stay layered:
+	an unlayered `:root` would beat the dark-mode values.
+*/
+:where(:root) {
+	--lwtv-text-shadow-lift: 0.05em 0.05em 0.1em rgba(0, 0, 0, 0.35);
+	--lwtv-text-shadow-pink: 0.06em 0.06em 0 #{colors.$lwtv-pink-medium};
+}
+
 body {
 	font-family: fonts.$basefontfamily;
 	font-size: fonts.$basefont;

@@ -2317,12 +2317,6 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/statistics/class-stats-counter.php
 
 		-
-			message: '#^Parameter \#5 \$media of function wp_enqueue_style expects string, false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/statistics/class-stats-enqueues.php
-
-		-
 			message: '#^Method LWTV\\Statistics\\Build\\Dead\:\:total_dead_characters\(\) invoked with 1 parameter, 0 required\.$#'
 			identifier: arguments.count
 			count: 1

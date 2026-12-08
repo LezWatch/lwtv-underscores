@@ -265,7 +265,7 @@ Contains all template part files and subfolders used for modular theme structure
 
 ## Build Scripts - `/_build_scripts/`
 
-├── postbuild.js - Post-webpack step: copies built min JS into `inc/js/`, copies tablesorter into the plugin assets, and concatenates `scss/_header.scss` (with the package.json version substituted for `THEME_VERSION`) onto the built CSS to produce `style.css`
+├── postbuild.js - Post-webpack step: copies built min JS into `inc/js/`, and concatenates `scss/_header.scss` (with the package.json version substituted for `THEME_VERSION`) onto the built CSS to produce `style.css`
 ├── structure-docs.js - Regenerates the trees in `docs/plugin-structure.txt` and `docs/theme-structure.txt` from disk, carrying existing descriptions and entry order across; marks new files `TODO: describe` and reports deletions. `npm run docs:structure` / `docs:structure:check`
 ├── structure-docs.config.js - Config for structure-docs.js: which tree block maps to which directory, what to ignore or pin, and which directories are summarized (`list`) or left prose-only (`opaque`) instead of expanded
 ├── symbolicons.js - Clones/pulls the private `LezWatch/symbolicons-private` repo (branch from `LWTV_BRANCH`) into `tmp-icons`, then copies `_symbolicons.scss`, `_symbolicons-map.scss` and `symbolicons.json` into the theme
