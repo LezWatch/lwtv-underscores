@@ -19,7 +19,15 @@ import RangePicker from './RangePicker';
 import ReportTable from './ReportTable';
 import SummaryLine from './SummaryLine';
 import Worklist from './Worklist';
-import { COMPARE_URL, CSV_URL, DISMISSALS, RANGES, REST } from './config';
+import NewTabLink from '../shared/NewTabLink';
+import {
+	CAN_MANAGE,
+	COMPARE_URL,
+	CSV_URL,
+	DISMISSALS,
+	RANGES,
+	REST,
+} from './config';
 import './style.scss';
 
 /**
@@ -368,9 +376,11 @@ export default function AnalyticsApp() {
 															: row.term }
 													</span>
 												) : (
-													<a href={ testUrl( row ) }>
+													<NewTabLink
+														href={ testUrl( row ) }
+													>
 														{ row.term }
-													</a>
+													</NewTabLink>
 												) }
 												<span>
 													{ num( row.searches ) }
@@ -434,9 +444,9 @@ export default function AnalyticsApp() {
 						] }
 						action={ ( row ) =>
 							COMPARE_URL ? (
-								<a href={ testUrl( row ) }>
+								<NewTabLink href={ testUrl( row ) }>
 									{ __( 'Test', 'lwtv-underscores' ) }
-								</a>
+								</NewTabLink>
 							) : null
 						}
 					/>
@@ -467,27 +477,31 @@ export default function AnalyticsApp() {
 				</>
 			) }
 
-			<details className="lwtv-analytics__manage">
-				<summary>{ __( 'Manage logs', 'lwtv-underscores' ) }</summary>
-				<p>
-					{ __(
-						'Logged searches older than 90 days are deleted every night. Clearing deletes every logged search now and can’t be undone. Dismissed searches are kept.',
-						'lwtv-underscores'
-					) }
-				</p>
-				<Button
-					variant="secondary"
-					isDestructive
-					onClick={ clearAll }
-					isBusy={ clearing }
-					disabled={ clearing }
-					// Keep focus on the button while it works.
-					accessibleWhenDisabled
-					__next40pxDefaultSize
-				>
-					{ __( 'Clear all logs…', 'lwtv-underscores' ) }
-				</Button>
-			</details>
+			{ CAN_MANAGE && (
+				<details className="lwtv-analytics__manage">
+					<summary>
+						{ __( 'Manage logs', 'lwtv-underscores' ) }
+					</summary>
+					<p>
+						{ __(
+							'Logged searches older than 90 days are deleted every night. Clearing deletes every logged search now and can’t be undone. Dismissed searches are kept.',
+							'lwtv-underscores'
+						) }
+					</p>
+					<Button
+						variant="secondary"
+						isDestructive
+						onClick={ clearAll }
+						isBusy={ clearing }
+						disabled={ clearing }
+						// Keep focus on the button while it works.
+						accessibleWhenDisabled
+						__next40pxDefaultSize
+					>
+						{ __( 'Clear all logs…', 'lwtv-underscores' ) }
+					</Button>
+				</details>
+			) }
 		</div>
 	);
 }

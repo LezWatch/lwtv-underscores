@@ -35,12 +35,10 @@ class Stats_Enqueues {
 			);
 		}
 
-		// Only the death record list uses tablesorter, so load it (and its single
-		// init) on that view alone — every other page skips the library + theme CSS.
+		// Only the death record list has a sortable table, so load the sorter on
+		// that view alone. No jQuery: TableSorter needed APIs jQuery 4 removes (#805).
 		if ( 'death' === $statistics && 'list' === $stat_view ) {
-			wp_enqueue_script( 'tablesorter', LWTV_PLUGIN_URL . '/assets/js/jquery.tablesorter.min.js', array( 'jquery' ), $versioning['tablesorter'], false );
-			wp_enqueue_style( 'tablesorter', LWTV_PLUGIN_URL . '/assets/css/theme.bootstrap.min.css', array(), $versioning['tablesorter'], false );
-			wp_add_inline_script( 'tablesorter', 'jQuery(document).ready(function($){ $("#DeadCharactersTable").tablesorter({ theme:"bootstrap", sortList:[[1,1]] }); });' );
+			wp_enqueue_script( 'lwtv-table-sort', LWTV_PLUGIN_URL . '/assets/js/table-sort.js', array(), $versioning['table-sort'], true );
 		}
 	}
 }

@@ -7318,7 +7318,48 @@ canvas {
 			letter-spacing: 0.04em;
 			text-transform: uppercase;
 			color: colors.$lwtv-grey-deep;
+		}
+
+		// table-sort.js moves each heading into a button. It inherits the
+		// heading's type and color, including the dark-mode heading color.
+		.lwtv-sort-button {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.35em;
+			padding: 0;
+			border: 0;
+			background: none;
+			font: inherit;
+			letter-spacing: inherit;
+			text-transform: inherit;
+			color: inherit;
 			cursor: pointer;
+
+			// Neutral both-ways arrow until the column is sorted. The empty alt
+			// text keeps the arrows silent: aria-sort already says the order.
+			&::after {
+				content: "\2195" / "";
+				opacity: 0.45;
+			}
+
+			&:focus-visible {
+				outline: 2px solid currentcolor;
+				outline-offset: 2px;
+			}
+		}
+
+		th[aria-sort="ascending"] .lwtv-sort-button::after {
+			content: "\25B2" / "";
+			opacity: 1;
+		}
+
+		th[aria-sort="descending"] .lwtv-sort-button::after {
+			content: "\25BC" / "";
+			opacity: 1;
+		}
+
+		.lwtv-death-list-num .lwtv-sort-button {
+			flex-direction: row-reverse;
 		}
 
 		td a {

@@ -29,7 +29,6 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
 │   │   ├── plugin-age.css - Style to display plugin age
 │   │   ├── post-statuses.css - Styling for display of post statuses
 │   │   ├── symbolicons-admin.css - Symbolicons CSS
-│   │   ├── theme.bootstrap.min.css - Tablesorter CSS for Bootstrap themes
 │   │   ├── top-admin-bar.css - Style the WP admin bar to have our logo
 │   │   ├── wp-admin.css - WP Admin CSS
 │   │   └── admin-dashboard.min.css - Dashboard widget cards, pills and chips (built from `scss/addons/_admin-dashboard.scss`; don't edit)
@@ -60,9 +59,8 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
 │       ├── calendar-agenda.js - Agenda-view interactions for the airdate calendar
 │       ├── facetwp-pagination.js - FacetWP pagination customizations
 │       ├── gutenberg.js - Gutenberg editor customizations
-│       ├── jquery.tablesorter.js - Tablesorter jQuery plugin
-│       ├── jquery.tablesorter.min.js - Tablesorter jQuery plugin (minified)
 │       ├── statistics-overview.js - Count-up figures and chart interactions on statistics views
+│       ├── table-sort.js - jQuery-free click-to-sort for `table[data-lwtv-sort]` (the death record list); replaced TableSorter (#805)
 │       └── ways-to-watch-country.js - Switches the show page's Ways to Watch provider strip between countries; the server renders the default country so the page stays cacheable and works without JS
 └── php/
     ├── class-plugin.php - Main plugin file. All new components will be added there
