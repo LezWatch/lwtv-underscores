@@ -279,10 +279,6 @@ class Post_Meta {
 			'post_type'    => CPT_Shows::SLUG,
 			'show_in_rest' => false,
 		),
-		'lezshows_tvmaze'                  => array(
-			'post_type'    => CPT_Shows::SLUG,
-			'show_in_rest' => false,
-		),
 		'lezshows_worthit_rating'          => array(
 			'post_type' => CPT_Shows::SLUG,
 		),

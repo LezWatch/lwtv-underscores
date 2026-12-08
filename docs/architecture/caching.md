@@ -172,4 +172,5 @@ Setters that change the underlying option (for example `Watch_Host_Names::set()`
 ## Other caches
 
 - Calendar: see [calendar.md](calendar.md#cache-versioning).
+- What's On per show: `/lwtv/v1/whats-on/show/<name>` caches the TVMaze next/previous-episode array in `lwtv_whats_on_show_<show_id>` until tomorrow 01:00. A show with no TVMaze match is cached too, so it isn't looked up again until then. Key and TTL rules: `Rest_API\Build\Whats_On_Show_Cache`. This replaced the `lezshows_tvmaze` post meta, which was read but never written.
 - Stats SQL and query plans: see [docs/servers/sql-optimization.md](../servers/sql-optimization.md).
