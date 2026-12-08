@@ -122,6 +122,99 @@ class ThemeJsonTokensTest extends TestCase {
 		);
 	}
 
+	/**
+	 * Value of a `--name: value;` custom property in a SCSS file, with any
+	 * `#{colors.$var}` interpolation resolved from _colors.scss.
+	 */
+	private static function scss_token( string $file, string $token ): ?string {
+		$scss = (string) file_get_contents( self::ROOT . '/' . $file );
+		if ( ! preg_match( '/' . preg_quote( $token, '/' ) . ':\s*([^;]+);/', $scss, $m ) ) {
+			return null;
+		}
+		$colors = self::scss_hex_vars( 'scss/partials/_colors.scss' );
+		return preg_replace_callback(
+			'/#\{colors\.\$([a-z0-9-]+)\}/',
+			fn( $v ) => $colors[ $v[1] ] ?? $v[0],
+			trim( $m[1] )
+		);
+	}
+
+	/**
+	 * Opaque hex of a shadow's color (its last part), alpha-blended over $bg.
+	 */
+	private static function shadow_color( string $shadow, string $bg ): string {
+		if ( preg_match( '/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([0-9.]+)\)$/', $shadow, $m ) ) {
+			$alpha = (float) $m[4];
+			$bg    = sscanf( self::hex( $bg ), '#%02x%02x%02x' );
+			$rgb   = array_map(
+				fn( $fg, $under ) => (int) round( $fg * $alpha + $under * ( 1 - $alpha ) ),
+				array( (int) $m[1], (int) $m[2], (int) $m[3] ),
+				$bg
+			);
+			return vsprintf( '#%02x%02x%02x', $rgb );
+		}
+		preg_match( '/(#[0-9a-fA-F]{3,6})$/', $shadow, $m );
+		return self::hex( $m[1] );
+	}
+
+	/**
+	 * WCAG 2 contrast ratio between two hex colors.
+	 */
+	private static function contrast( string $a, string $b ): float {
+		$lum = function ( string $hex ): float {
+			$channels = array_map(
+				function ( int $c ): float {
+					$c /= 255;
+					return $c <= 0.03928 ? $c / 12.92 : ( ( $c + 0.055 ) / 1.055 ) ** 2.4;
+				},
+				sscanf( self::hex( $hex ), '#%02x%02x%02x' )
+			);
+			return 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
+		};
+		$la  = $lum( $a );
+		$lb  = $lum( $b );
+		return ( max( $la, $lb ) + 0.05 ) / ( min( $la, $lb ) + 0.05 );
+	}
+
+	public function test_text_shadow_presets_are_ours_and_use_scss_tokens(): void {
+		$typography = self::$theme_json['settings']['typography'];
+
+		// Core's Light/Strong presets are black, and vanish on the dark page.
+		$this->assertTrue( $typography['textShadow'] );
+		$this->assertFalse( $typography['defaultTextShadowPresets'] );
+		$this->assertNotEmpty( $typography['textShadowPresets'] );
+
+		foreach ( $typography['textShadowPresets'] as $preset ) {
+			$this->assertStringStartsWith( 'lwtv-', $preset['slug'] );
+			$this->assertMatchesRegularExpression( '/^var\(--lwtv-text-shadow-[a-z-]+, .+\)$/', $preset['textShadow'] );
+			preg_match( '/^var\((--lwtv-text-shadow-[a-z-]+), (.+)\)$/', $preset['textShadow'], $m );
+			[ , $token, $fallback ] = $m;
+
+			$light = self::scss_token( 'scss/_layout.scss', $token );
+			$dark  = self::scss_token( 'scss/partials/_colors-dark.scss', $token );
+			$this->assertNotNull( $light, "{$token} has no light value in _layout.scss." );
+			$this->assertNotNull( $dark, "{$token} has no dark value in _colors-dark.scss." );
+			$this->assertSame( $light, $fallback, "theme.json fallback for {$token} drifted from _layout.scss." );
+		}
+	}
+
+	public function test_text_shadow_colors_keep_aa_contrast_against_body_text(): void {
+		// Light: #333 text on white. Dark: grey-light text on the #333 page.
+		$modes = array(
+			'light' => array( 'scss/_layout.scss', '#333333', '#ffffff' ),
+			'dark'  => array( 'scss/partials/_colors-dark.scss', '#f3f3f3', '#333333' ),
+		);
+
+		foreach ( self::$theme_json['settings']['typography']['textShadowPresets'] as $preset ) {
+			preg_match( '/^var\((--lwtv-text-shadow-[a-z-]+),/', $preset['textShadow'], $m );
+			foreach ( $modes as $mode => [ $file, $text, $bg ] ) {
+				$shadow = self::shadow_color( (string) self::scss_token( $file, $m[1] ), $bg );
+				$ratio  = self::contrast( $text, $shadow );
+				$this->assertGreaterThanOrEqual( 4.5, $ratio, sprintf( '%s %s shadow %s is %.2f:1 against %s text.', $m[1], $mode, $shadow, $ratio, $text ) );
+			}
+		}
+	}
+
 	public function test_text_input_states_use_tokens_defined_in_forms_scss(): void {
 		$forms  = (string) file_get_contents( self::ROOT . '/scss/addons/_forms.scss' );
 		$colors = self::scss_hex_vars( 'scss/partials/_colors.scss' );

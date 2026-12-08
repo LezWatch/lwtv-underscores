@@ -38,6 +38,15 @@
 	--lwtv-input-placeholder: color-mix(in srgb, currentcolor 85%, transparent);
 	--lwtv-input-focus-ring: #{colors.$lwtv-pink-light};
 
+	/*
+		Text-shadow preset tokens (light values in _layout.scss). Core's
+		black presets vanish on the #333 page, and a light shadow would blur
+		light text. On #f3f3f3 text: Lift (solid black) 18.93:1; Pink
+		(pink-deep) 6.37:1. Plain pink would be 4.14:1, below AA.
+	*/
+	--lwtv-text-shadow-lift: 0.05em 0.05em 0.1em #{colors.$black};
+	--lwtv-text-shadow-pink: 0.06em 0.06em 0 #{colors.$lwtv-pink-deep};
+
 	.text-widget,
 	.widget_categories,
 	.widget_tag_cloud,
