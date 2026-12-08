@@ -186,6 +186,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-service
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-availability.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-service-report.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-purge.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-whats-on-show-cache.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/class-config.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-settings.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-character-document.php';
