@@ -180,6 +180,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/relationships/build/class-li
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-export-rows.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-death-years.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-death-month-count.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-complex-entries.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-envelope.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-show-record.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-catalogue.php';

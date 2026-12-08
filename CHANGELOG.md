@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **API response shape change:** `/lwtv/v1/stats/actors/complex`, `/stats/characters/complex` and `/stats/shows/complex` are now keyed by post slug instead of post title, and each entry has a new `name` field holding the title. Read the title from `name`, not from the key.
+
+### Fixed
+
+- Those `complex` routes no longer drop posts that share a title. Page 1 of `/stats/characters/complex` returned 91 characters instead of 100. (#816)
+
 ## [8.1.4] - 2026-12-07
 
 ### Added
