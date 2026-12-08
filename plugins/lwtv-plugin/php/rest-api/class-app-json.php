@@ -28,6 +28,7 @@ use LWTV\Rest_API\Build\App_Envelope;
 use LWTV\Rest_API\Build\App_Purge;
 use LWTV\Rest_API\Build\App_Show_Record;
 use LWTV\Rest_API\Build\Service_Map;
+use LWTV\Rest_API\Schemas\App_Schema;
 use LWTV\Schedulers\Watch_Providers_Task;
 use WP_Post;
 use WP_REST_Request;
@@ -157,6 +158,7 @@ class App_JSON {
 			'args'                => array(
 				'schema' => array(
 					'type'              => 'integer',
+					'description'       => App_Schema::schema_arg_description(),
 					'required'          => false,
 					'validate_callback' => array( $this, 'validate_schema' ),
 				),
@@ -167,7 +169,11 @@ class App_JSON {
 			register_rest_route(
 				self::ROUTE_NAMESPACE,
 				$path,
-				array_merge( $route, array( 'callback' => array( $this, $method ) ) )
+				array(
+					array_merge( $route, array( 'callback' => array( $this, $method ) ) ),
+					// Same name as the callback: App_Schema::catalogue(), ::availability().
+					'schema' => array( App_Schema::class, $method ),
+				)
 			);
 		}
 	}

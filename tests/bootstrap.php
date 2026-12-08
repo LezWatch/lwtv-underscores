@@ -186,6 +186,15 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-service
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-availability.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-service-report.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-purge.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-route-args.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-schema.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-openapi.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/schemas/class-stats-schema.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/schemas/class-this-year-schema.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/schemas/class-byq-schema.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/schemas/class-global-schema.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/schemas/class-app-schema.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/schemas/class-admin-schema.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/class-config.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-settings.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-character-document.php';
