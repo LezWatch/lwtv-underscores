@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "LezWatch.TV API",
-        "version": "8.1.5",
+        "version": "8.1.6",
         "description": "Data about queer female, non-binary and transgender characters on TV, and the shows and actors they belong to. No API key is needed. Responses are JSON; an object keyed by slug, ID or year is sent as an empty array ([]) when it has no entries, and some counts arrive as strings (the schemas say which)."
     },
     "servers": [
