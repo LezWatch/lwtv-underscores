@@ -141,6 +141,16 @@ The page is read-only. Fixes happen on the term's **TMDB provider IDs** field ([
 
 `App_JSON` registers its hooks in `register()`, called once by the `Rest_API` component, so the page can make its own instance without hooking anything twice.
 
+## PWA Settings page
+
+**PWA Management → Settings** (`admin.php?page=lwtv_pwa_settings`, `manage_categories`, so editors and up) holds site options for the app. `Admin_Menu\Pwa_Settings` registers them with the Settings API and saves through `options.php`. The `option_page_capability_lwtv_pwa_settings` filter lowers the save capability from `manage_options` to the menu's, so editors can save.
+
+| Option | Type | Default | Effect |
+|---|---|---|---|
+| `lwtv_pwa_show_banner` | boolean | on | **Show Banner?** When off, the theme loads neither the web app banner markup (`template-parts/header/app-banner.php`) nor `inc/js/app-banner.min.js`, on any page. |
+
+The banner check is the theme's `lwtv_show_app_banner()`, which ends with the `lwtv_show_app_banner` filter. `Pwa_Settings::filter_banner()` hooks that filter: it can hide the banner, never show it where the theme already hides it (the `web-apps` page and its children). A site that has never saved the page has no option row, so the banner stays on.
+
 ## Deferred
 
 Not in 8.1.0:
