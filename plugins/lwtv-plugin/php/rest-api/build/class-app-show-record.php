@@ -43,7 +43,7 @@ class App_Show_Record {
 	/**
 	 * Build one show record.
 	 *
-	 * @param array $raw Raw values: id, slug, title, url, start, finish, on_air,
+	 * @param array $raw Raw values: id, slug, title, url, added, start, finish, on_air,
 	 *                   terms, trigger_term, trigger_meta, star, score, tmdb_id, similar,
 	 *                   we_love, seasons.
 	 *
@@ -66,6 +66,7 @@ class App_Show_Record {
 			'slug'         => (string) ( $raw['slug'] ?? '' ),
 			'title'        => App_Envelope::plain_text( (string) ( $raw['title'] ?? '' ) ),
 			'url'          => (string) ( $raw['url'] ?? '' ),
+			'added'        => self::added( $raw['added'] ?? '' ),
 			'year_start'   => self::year( $raw['start'] ?? '' ),
 			'year_end'     => $still_airing ? null : self::year( $raw['finish'] ?? '' ),
 			'on_air'       => $on_air,
@@ -132,6 +133,28 @@ class App_Show_Record {
 	 */
 	private static function year( $date ): ?int {
 		return 1 === preg_match( '/^(\d{4})/', (string) $date, $match ) ? (int) $match[1] : null;
+	}
+
+	/**
+	 * A GMT MySQL datetime as ISO 8601 UTC, or null.
+	 *
+	 * Same format as the envelope's generated_at. WordPress writes
+	 * 0000-00-00 00:00:00 for a date it never set; that, a blank, and
+	 * anything that isn't a real calendar date come back as null.
+	 *
+	 * @param mixed $date Raw post_date_gmt, Y-m-d H:i:s.
+	 *
+	 * @return string|null
+	 */
+	private static function added( $date ): ?string {
+		$date   = (string) $date;
+		$parsed = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $date, new \DateTimeZone( 'UTC' ) );
+
+		if ( false === $parsed || $parsed->format( 'Y-m-d H:i:s' ) !== $date ) {
+			return null;
+		}
+
+		return $parsed->format( 'Y-m-d\TH:i:s\Z' );
 	}
 
 	/**
