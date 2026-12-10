@@ -45,6 +45,7 @@ if ( bootstrapInstalled !== bootstrapWanted ) {
 	await cp( root + '/_build_scripts/webpackdist/js/yikes-theme-scripts.min.js', root + '/inc/js/yikes-theme-scripts.min.js');
 	await cp( root + '/_build_scripts/webpackdist/js/bootstrap-color-mode.min.js', root + '/inc/js/bootstrap-color-mode.min.js');
 	await cp( root + '/_build_scripts/webpackdist/js/customizer.min.js', root + '/inc/js/customizer.min.js');
+	await cp( root + '/_build_scripts/webpackdist/js/app-banner.min.js', root + '/inc/js/app-banner.min.js');
 
 	console.log('JS files have been moved!');
 

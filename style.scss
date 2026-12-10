@@ -36,6 +36,7 @@
 	/* ==========================================================================
 	Addons - for plugins and other customizations
 	========================================================================== */
+	@include meta.load-css("scss/addons/app-banner");
 	@include meta.load-css("scss/addons/bootstrap");
 	// Comment this line out when everything is migrated.
 	@include meta.load-css("scss/addons/bootstrap-legacy");

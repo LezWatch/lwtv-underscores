@@ -506,6 +506,45 @@
 		}
 	}
 
+	// Web app banner. Rendered inside #masthead, so the id plus the
+	// [data-bs-theme=dark] ancestor beats the light rules in
+	// addons/_app-banner.scss. On
+	// plum-deep (#311721): grey-light text 14.84:1; plum-deep on the
+	// pink-light button 11.43:1; pink-light focus ring 11.43:1. The pink
+	// border separates it from the #333 page (1.3:1 on its own).
+	#masthead .lwtv-app-banner {
+		background-color: colors.$lwtv-plum-deep;
+		color: colors.$lwtv-grey-light;
+
+		.lwtv-app-banner__primary,
+		.lwtv-app-banner__dismiss {
+			border-color: colors.$lwtv-pink-light;
+
+			&:focus-visible {
+				outline-color: colors.$lwtv-pink-light;
+			}
+		}
+
+		.lwtv-app-banner__primary {
+			background-color: colors.$lwtv-pink-light;
+			color: colors.$lwtv-plum-deep;
+
+			&:hover {
+				background-color: colors.$white;
+				border-color: colors.$white;
+				color: colors.$lwtv-plum-deep;
+			}
+		}
+
+		.lwtv-app-banner__dismiss {
+			color: colors.$lwtv-grey-light;
+
+			&:hover {
+				background-color: colors.$lwtv-plum;
+			}
+		}
+	}
+
 	// Meilisearch search modal. The dialog is rendered inside #masthead, so
 	// the id lifts these over the light rules in addons/_meili-search.scss.
 	// Page grey-deep (#333): grey-light text 11.4:1, grey 9.1:1, pink-light
