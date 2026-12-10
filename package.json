@@ -92,6 +92,9 @@
     "prettier": "npm:wp-prettier@3.9.6",
     "sockjs": {
       "uuid": ">=11.1.1"
+    },
+    "npm-packlist": {
+      "glob": "^14.0.6"
     }
   },
   "lint-staged": {
