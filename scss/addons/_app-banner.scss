@@ -1,0 +1,79 @@
+@use "../partials/colors";
+
+/* ************************************
+ *
+ * Web app banner (issue #827)
+ *
+ * An in-flow strip under the navbar, so it pushes the page down instead of
+ * covering it. Dark mode overrides are in partials/_colors-dark.scss.
+ *
+ * Contrast on plum-light (#efd3e3): plum-deep text 11.84:1; the white-on-
+ * pink-deep button 7.07:1; the pink-deep focus ring 5.08:1.
+ *
+ ************************************ */
+
+#masthead .lwtv-app-banner {
+	background-color: colors.$lwtv-plum-light;
+	border-bottom: 2px solid colors.$lwtv-pink;
+	color: colors.$lwtv-plum-deep;
+	font-size: 0.9375rem;
+	padding: 0.5rem 0;
+
+	.lwtv-app-banner__inner {
+		align-items: center;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1rem;
+		justify-content: space-between;
+	}
+
+	.lwtv-app-banner__text {
+		flex: 1 1 20rem;
+		margin: 0;
+	}
+
+	.lwtv-app-banner__actions {
+		align-items: center;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	.lwtv-app-banner__primary,
+	.lwtv-app-banner__dismiss {
+		border: 2px solid colors.$lwtv-pink-deep;
+		border-radius: 0.25rem;
+		cursor: pointer;
+		font-size: 0.9375rem;
+		font-weight: 600;
+		line-height: 1.4;
+		min-height: 2.75rem;
+		padding: 0.5rem 1rem;
+		text-decoration: none;
+
+		&:focus-visible {
+			outline: 3px solid colors.$lwtv-pink-deep;
+			outline-offset: 2px;
+		}
+	}
+
+	.lwtv-app-banner__primary {
+		background-color: colors.$lwtv-pink-deep;
+		color: colors.$white;
+
+		&:hover {
+			background-color: colors.$lwtv-plum;
+			border-color: colors.$lwtv-plum;
+			color: colors.$white;
+		}
+	}
+
+	.lwtv-app-banner__dismiss {
+		background-color: transparent;
+		color: colors.$lwtv-plum-deep;
+
+		&:hover {
+			background-color: colors.$white;
+		}
+	}
+}
