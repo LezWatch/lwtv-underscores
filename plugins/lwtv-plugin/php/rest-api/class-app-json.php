@@ -657,6 +657,7 @@ class App_JSON {
 			'slug'         => (string) get_post_field( 'post_name', $id ),
 			'title'        => get_the_title( $id ),
 			'url'          => (string) get_permalink( $id ),
+			'added'        => (string) get_post_field( 'post_date_gmt', $id ),
 			'start'        => $airdates['start'],
 			'finish'       => $airdates['finish'],
 			'on_air'       => get_post_meta( $id, 'lezshows_on_air', true ),

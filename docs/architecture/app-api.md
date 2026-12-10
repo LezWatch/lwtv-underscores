@@ -24,7 +24,7 @@ Conventions the builders enforce: missing values are `null` (never `""`, `0` or 
 | Class | Owns |
 |---|---|
 | `App_Envelope` | The envelope, `data_version`, and plain-text helpers |
-| `App_Show_Record` | One show in contract field order: terms to ids, `trigger`, `star`, `queer_death`, score rounding, years, similar ids as ints, `we_love` (`'on'` only) and `seasons` (positive int or null) |
+| `App_Show_Record` | One show in contract field order: `added` (ISO 8601 UTC or null), terms to ids, `trigger`, `star`, `queer_death`, score rounding, years, similar ids as ints, `we_love` (`'on'` only) and `seasons` (positive int or null) |
 | `App_Catalogue` | Records sorted by id, similar ids that point at no catalogue show dropped, and the used-terms-only dictionaries |
 | `Service_Map` | Provider-to-service grouping (see [Grouping](#grouping-providers-into-services)) |
 | `App_Availability` | Stored provider meta compacted into ids, with provider, service and region dictionaries; empty types, regions and shows left out; ranks each region's services by streamable shows (`flatrate`, `free`, `ads` only) |
@@ -33,6 +33,8 @@ Conventions the builders enforce: missing values are `null` (never `""`, `0` or 
 Each region's `services` list is uncapped: every service with at least one streamable show there, ranked by LWTV show count. The app truncates it for its A1 grid.
 
 Password-protected shows are excluded from both routes. `year_end` is `null` while a show is on air (and when the finish is `current` or unknown), even if a finish year is stored.
+
+Show `added` is the post's `post_date_gmt` (WordPress sets it on first publish, so it means "reached LezWatch.TV"), in the envelope's `Y-m-d\TH:i:s\Z` format. A zero or unreadable date is `null`. It is not `post_modified_gmt`, which every edit changes. Added in 8.1.6 for the app's "Recently added" order (lwtv-underscores#828, LezWatch/pwa#160); still schema 1, and the field changing every record changed `data_version` with it. It needs no `CATALOGUE_META` entry: changing the date is a post save, which already flushes both caches.
 
 Show `trigger` uses the same lookup as `Theme\Content_Warning` (the `lez_triggers` term slug, else `lezshows_triggerwarning`, through `Trigger_Warning::normalize()`, `none` as `null`). `viewer_score` and `viewer_votes` are `null` until lwtv-underscores#757.
 

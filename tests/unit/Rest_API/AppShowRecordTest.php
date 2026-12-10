@@ -26,6 +26,7 @@ class AppShowRecordTest extends TestCase {
 				'slug'         => 'the-lantern-years',
 				'title'        => 'The Lantern Years',
 				'url'          => 'https://lezwatchtv.com/show/the-lantern-years/',
+				'added'        => '2019-04-02 17:20:00',
 				'start'        => '2019',
 				'finish'       => '2023',
 				'on_air'       => 'no',
@@ -83,6 +84,7 @@ class AppShowRecordTest extends TestCase {
 				'slug',
 				'title',
 				'url',
+				'added',
 				'year_start',
 				'year_end',
 				'on_air',
@@ -110,6 +112,7 @@ class AppShowRecordTest extends TestCase {
 				'slug'         => 'the-lantern-years',
 				'title'        => 'The Lantern Years',
 				'url'          => 'https://lezwatchtv.com/show/the-lantern-years/',
+				'added'        => '2019-04-02T17:20:00Z',
 				'year_start'   => 2019,
 				'year_end'     => 2023,
 				'on_air'       => false,
@@ -290,5 +293,22 @@ class AppShowRecordTest extends TestCase {
 		$raw = $this->raw();
 		unset( $raw['seasons'] );
 		$this->assertNull( App_Show_Record::build( $raw )['seasons'] );
+	}
+
+	public function test_added_gmt_date_becomes_iso_8601_utc(): void {
+		$this->assertSame( '2024-03-18T14:02:11Z', App_Show_Record::build( $this->raw( array( 'added' => '2024-03-18 14:02:11' ) ) )['added'] );
+		$this->assertSame( '2001-01-09T00:00:00Z', App_Show_Record::build( $this->raw( array( 'added' => '2001-01-09 00:00:00' ) ) )['added'] );
+	}
+
+	public function test_added_missing_empty_or_zero_is_null(): void {
+		$this->assertNull( App_Show_Record::build( $this->raw( array( 'added' => '' ) ) )['added'] );
+		$this->assertNull( App_Show_Record::build( $this->raw( array( 'added' => null ) ) )['added'] );
+		$this->assertNull( App_Show_Record::build( $this->raw( array( 'added' => '0000-00-00 00:00:00' ) ) )['added'] );
+		$this->assertNull( App_Show_Record::build( $this->raw( array( 'added' => 'not a date' ) ) )['added'] );
+		$this->assertNull( App_Show_Record::build( $this->raw( array( 'added' => '2024-02-30 10:00:00' ) ) )['added'] );
+
+		$raw = $this->raw();
+		unset( $raw['added'] );
+		$this->assertNull( App_Show_Record::build( $raw )['added'] );
 	}
 }
