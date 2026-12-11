@@ -36,8 +36,7 @@ class Streaming_Services {
 	const FILTER_ARG = 'flagged';
 
 	/**
-	 * Add the submenu with the parent's slug, so the first item reads
-	 * "Streaming Services" rather than repeating the menu name.
+	 * Add the submenu under PWA Management. Called from Pwa_Menu.
 	 *
 	 * @return void
 	 */
