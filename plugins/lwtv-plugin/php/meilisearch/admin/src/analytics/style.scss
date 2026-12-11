@@ -375,6 +375,13 @@
 		font-size: 0.8125rem;
 	}
 
+	&__item-variants {
+		flex-basis: 100%;
+		color: #50575e;
+		font-size: 0.8125rem;
+		font-style: italic;
+	}
+
 	&__item-scopes {
 		display: flex;
 		flex-wrap: wrap;

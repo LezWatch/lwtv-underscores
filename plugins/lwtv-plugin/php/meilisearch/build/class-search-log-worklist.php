@@ -46,21 +46,41 @@ class Search_Log_Worklist {
 	const GROUPS = array( 'elsewhere', 'never', 'noise' );
 
 	/**
+	 * Leading articles dropped from a key, so "The Hunting Wives" and
+	 * "Hunting wives" are one term. English only: search terms mostly are.
+	 */
+	const ARTICLES = array( 'the', 'a', 'an' );
+
+	/**
 	 * The key a term is merged, compared and dismissed by: lowercase, spacing
-	 * and punctuation folded (Search_Log_Mask::fold(), without accent stripping).
-	 * A term of only punctuation folds to nothing, so it keys on itself,
-	 * lowercased and trimmed.
+	 * and punctuation folded (Search_Log_Mask::fold(), without accent
+	 * stripping), and one leading article dropped. A term of only punctuation
+	 * folds to nothing, so it keys on itself, lowercased and trimmed.
 	 *
 	 * @param string $term Term.
 	 * @return string
 	 */
 	public static function key( string $term ): string {
-		$key = Search_Log_Mask::fold( $term );
-		if ( '' !== $key ) {
-			return $key;
+		return self::keys_of( $term )[0];
+	}
+
+	/**
+	 * Every key a term has had: key() first, then the key from before leading
+	 * articles were dropped when that differs. Dismissals stored under the
+	 * older key are undone by it.
+	 *
+	 * @param string $term Term.
+	 * @return string[] One or two keys.
+	 */
+	public static function keys_of( string $term ): array {
+		$folded = Search_Log_Mask::fold( $term );
+		if ( '' === $folded ) {
+			return array( trim( (string) preg_replace( '/\s+/u', ' ', mb_strtolower( $term, 'UTF-8' ) ) ) );
 		}
 
-		return trim( (string) preg_replace( '/\s+/u', ' ', mb_strtolower( $term, 'UTF-8' ) ) );
+		$key = (string) preg_replace( '/^(?:' . implode( '|', self::ARTICLES ) . ') (?=\S)/u', '', $folded );
+
+		return $key === $folded ? array( $key ) : array( $key, $folded );
 	}
 
 	/**
@@ -78,17 +98,24 @@ class Search_Log_Worklist {
 	 *     @type array    $dismissed Rows of {term (any spelling), scope, dismissed_at (UTC `Y-m-d H:i:s`)}.
 	 * }
 	 * @return array{items: array, counts: array{all:int, elsewhere:int, never:int, noise:int}, dismissed: int}
-	 *     Each item is {term, key, group, searches, scopes: [{scope, searches}],
-	 *     found_in: [{scope, avg_hits}], new: bool, last_zero_at: string}, counting
-	 *     only the scopes not held back. dismissed counts the held-back term scopes.
+	 *     Each item is {term, key, variants: string[], group, searches,
+	 *     scopes: [{scope, searches}], found_in: [{scope, avg_hits}], new: bool,
+	 *     last_zero_at: string, google_url: string}, counting only the scopes not
+	 *     held back. variants are the term's other failed spellings, most searched
+	 *     first. dismissed counts the held-back term scopes.
 	 */
 	public static function build( array $rows, array $options = array() ): array {
 		$previous  = self::keys( $options['previous'] ?? array() );
 		$dismissed = array();
 		foreach ( (array) ( $options['dismissed'] ?? array() ) as $row ) {
-			if ( is_array( $row ) ) {
-				$dismissed[ self::key( (string) ( $row['term'] ?? '' ) ) ][ (string) ( $row['scope'] ?? '' ) ] = (string) ( $row['dismissed_at'] ?? '' );
+			if ( ! is_array( $row ) ) {
+				continue;
 			}
+			$key   = self::key( (string) ( $row['term'] ?? '' ) );
+			$scope = (string) ( $row['scope'] ?? '' );
+			// Two stored keys can fold to one (from before articles were
+			// dropped): the latest dismissal counts. UTC strings compare.
+			$dismissed[ $key ][ $scope ] = max( $dismissed[ $key ][ $scope ] ?? '', (string) ( $row['dismissed_at'] ?? '' ) );
 		}
 
 		$terms = self::merge( $rows );
@@ -124,12 +151,14 @@ class Search_Log_Worklist {
 			$items[] = array(
 				'term'         => $term['term'],
 				'key'          => $key,
+				'variants'     => $term['variants'],
 				'group'        => $group,
 				'searches'     => (int) array_sum( array_column( $scopes, 'searches' ) ),
 				'scopes'       => $scopes,
 				'found_in'     => 'elsewhere' === $group ? $term['found_in'] : array(),
 				'new'          => ! isset( $previous[ $key ] ),
 				'last_zero_at' => $last,
+				'google_url'   => Search_Log_Google::url( $term['term'], array_column( $scopes, 'scope' ) ),
 			);
 		}
 
@@ -151,7 +180,7 @@ class Search_Log_Worklist {
 	 * Merge the rows of each term: every spelling and every scope.
 	 *
 	 * @param array $rows SQL rows.
-	 * @return array Key => {term, zero_scopes: [{scope, searches, last_zero_at}], found_in},
+	 * @return array Key => {term, variants, zero_scopes: [{scope, searches, last_zero_at}], found_in},
 	 *     zero_scopes most searched first.
 	 */
 	private static function merge( array $rows ): array {
@@ -194,6 +223,7 @@ class Search_Log_Worklist {
 		foreach ( $terms as $key => $term ) {
 			// The spelling with the most failed searches; the first one seen on a tie.
 			$spelling = (string) array_search( max( $term['spellings'] ), $term['spellings'], true );
+			$variants = self::variants( $term['spellings'], $spelling );
 
 			arsort( $term['zero'] );
 			$zero_scopes = array();
@@ -218,9 +248,37 @@ class Search_Log_Worklist {
 
 			$out[ $key ] = array(
 				'term'        => $spelling,
+				'variants'    => $variants,
 				'zero_scopes' => $zero_scopes,
 				'found_in'    => $found_in,
 			);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * A term's other failed spellings, most searched first, leaving out the
+	 * label and listing spellings that differ only by case once.
+	 *
+	 * @param array  $spellings Spelling => failed searches.
+	 * @param string $label     The spelling shown.
+	 * @return string[]
+	 */
+	private static function variants( array $spellings, string $label ): array {
+		// Stable since PHP 8: a tie keeps the first spelling seen.
+		arsort( $spellings );
+
+		$seen = array( mb_strtolower( $label, 'UTF-8' ) => true );
+		$out  = array();
+		foreach ( $spellings as $spelling => $n ) {
+			$spelling = (string) $spelling;
+			$lower    = mb_strtolower( $spelling, 'UTF-8' );
+			if ( $n < 1 || isset( $seen[ $lower ] ) ) {
+				continue;
+			}
+			$seen[ $lower ] = true;
+			$out[]          = $spelling;
 		}
 
 		return $out;

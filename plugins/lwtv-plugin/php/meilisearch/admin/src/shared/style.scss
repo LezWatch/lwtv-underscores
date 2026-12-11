@@ -156,19 +156,36 @@
 // Shared by every Search screen: links that open in a new tab (NewTabLink).
 .lwtv-new-tab-link {
 
+	// line-height 1 keeps the glyph (drawn by ::before) inside its 1em box.
+	// An inherited line-height, such as a button's, makes the glyph's line
+	// taller than the box, so it hangs below the text.
 	&__icon {
 		width: 1em;
 		height: 1em;
 		margin-left: 0.25em;
 		font-size: 1em;
-		line-height: inherit;
-		vertical-align: middle;
+		line-height: 1;
+		vertical-align: -0.125em;
 		text-decoration: none;
+
+		&::before {
+			line-height: 1;
+		}
 	}
 
-	// A .button is inline-flex in wp-admin; keep the icon on the text's line.
+	// In a .button the flex gap spaces the icon, centred on the label.
 	&.button {
 		display: inline-flex;
 		align-items: center;
+		gap: 0.375em;
+
+		// Centring on the line box puts the glyph a little below the
+		// capitals (the line box holds descender room too); lift it to them.
+		.lwtv-new-tab-link__icon {
+			position: relative;
+			top: -0.1em;
+			margin-left: 0;
+			vertical-align: baseline;
+		}
 	}
 }
