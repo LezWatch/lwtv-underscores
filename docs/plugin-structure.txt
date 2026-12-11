@@ -327,8 +327,7 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   ├── class-duplicate-check.php - Skips the notification email for Contact Us suggestions LWTV already has
     │   │   └── class-gf-slack-approvals.php - Slack approvals for Gravity Forms entries (forked mini version of Gravity Forms Approvals)
     │   ├── class-monsterinsights.php - Custom code for Monster Insights
-    │   ├── class-related-posts-by-taxonomy.php - Filters to allow a custom layout for "Shows Like This"
-    │   └── class-searchwp.php - Custom integration with SearchWP
+    │   └── class-related-posts-by-taxonomy.php - Filters to allow a custom layout for "Shows Like This"
     ├── postiz/ - Postiz social media API integration
     │   ├── class-new-post.php - Handles posting new blog posts and shows to social media
     │   ├── class-of-the-day.php - Handles posting "Of The Day" content to social media
@@ -558,7 +557,7 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── build/ - Pure WikiData decisions (no WordPress calls)
     │   │   └── class-qid-trust.php - Pure trust and worth-asking decisions for stored QIDs
     │   └── class-identity.php - The single owner of actor-to-QID resolution and storage, with provenance
-    ├── meilisearch/ - Meilisearch prototype: characters, shows and actors indexes next to SearchWP (see docs/architecture/meilisearch.md)
+    ├── meilisearch/ - Meilisearch: characters, shows, actors and content indexes and the site search built on them (see docs/architecture/meilisearch.md)
     │   ├── build/ - Pure logic, no WordPress calls
     │   │   ├── class-change-filter.php - When a post change must update the index
     │   │   ├── class-character-document.php - A character's search document
@@ -579,7 +578,7 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   ├── class-search-request.php - Results page /multi-search body: IDs only, 20 per page on the selected tab, 1 elsewhere; last-page retry
     │   │   ├── class-search-results.php - Reads the results page response: counts, strongest-match tab, IDs in order, page clamp; throws on a bad shape
     │   │   ├── class-facet-search.php - Pure: the FacetWP keyword-facet query (every word required, IDs only, up to LIMIT 10,000 hits) and limiting hits to the archive's posts in order
-    │   │   ├── class-alt-names.php - Pure matcher for the search "also known as" line (results page, SearchWP live results), from a show's alternate-name rows and the search term
+    │   │   ├── class-alt-names.php - Pure matcher for the search "also known as" line (results page), from a show's alternate-name rows and the search term
     │   │   ├── class-search-rules.php - Search Rules (synonyms): normalize/validate synonyms (errors, stop-word warnings, limits), convert to Meilisearch's map, compare maps
     │   │   ├── class-index-job.php - Index Job: the pure state machine for Search Settings jobs (apply, setup, reindex): can_start, start, advance
     │   │   ├── class-search-settings.php - Search Settings: pure read/validate of the switch and timeout, the effective switch (LWTV_MEILI_MODAL wins), and seeding the option from it
@@ -603,7 +602,7 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   ├── class-search-log-report.php - Search analytics: shapes the SQL aggregates into the summary, percentiles, changes and table rows
     │   │   └── class-search-log-worklist.php - Search analytics: failed searches grouped per term (found elsewhere, never found, noise), per-scope dismissals and the 30-day resurface
     │   ├── class-client.php - The only HTTP client for Meilisearch
-    │   ├── class-compare-page.php - Admin "Search Compare" tool (Characters / Shows / Actors / Content): Meilisearch, WordPress and (while active) SearchWP side by side, with the WordPress and SearchWP REST routes
+    │   ├── class-compare-page.php - Admin "Search Compare" tool (Characters / Shows / Actors / Content): Meilisearch and WordPress side by side, with the WordPress REST route
     │   ├── class-config.php - Reads the LWTV_MEILI_* constants
     │   ├── class-indexes.php - The registry: the only list of index types
     │   ├── class-meilisearch.php - Wires the module together
@@ -617,8 +616,8 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   ├── class-actors-index.php - Gathers actor data for documents (skips hide_all)
     │   ├── class-content-index.php - Gathers post and page data for documents (published, no password)
     │   ├── class-search-modal.php - Search modal glue: the switch for this request and the JSON config (lwtv_meili_modal_config filter)
-    │   ├── class-search-page.php - Results page glue: serves the main search from Meilisearch, short-circuits SearchWP/FacetWP/core, falls back to SearchWP (lwtv_meili_search_request, lwtv_meili_search_ids filters)
-    │   ├── class-facetwp-engine.php - Meilisearch engines for FacetWP search facets (meili_shows/characters/actors); SearchWP fallback and the LWTV_MEILI_MODAL switch
+    │   ├── class-search-page.php - Results page glue: serves the main search from Meilisearch, short-circuits FacetWP/core, falls back to WordPress search (lwtv_meili_search_request, lwtv_meili_search_ids filters)
+    │   ├── class-facetwp-engine.php - Meilisearch engines for FacetWP search facets (meili_shows/characters/actors); WordPress search fallback and the LWTV_MEILI_MODAL switch
     │   ├── admin/ - Search admin app (Synonyms and Settings screens, one bundle): its own npm workspace (`@lwtv/meili-admin`), React on WordPress's bundled packages
     │   │   ├── build/ - Built Search admin app (generated by @wordpress/scripts - never edit, not stored in GitHub)
     │   │   ├── package.json - npm workspace for the Search admin app build
