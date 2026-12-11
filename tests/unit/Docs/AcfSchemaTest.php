@@ -364,7 +364,7 @@ class AcfSchemaTest extends TestCase {
 		);
 		$this->assertArrayHasKey( 'lwtv-auto-posting', $model['options_pages'] );
 		$this->assertArrayHasKey( 'lwtv-debugging', $model['options_pages'] );
-		$this->assertCount( 3, $model['term_groups'] );
+		$this->assertCount( 4, $model['term_groups'] );
 		$this->assertCount( 1, $model['user_groups'] );
 		$this->assertSame( array(), $model['other_groups'] );
 	}
