@@ -1,0 +1,49 @@
+{
+    "key": "group_lwtv_term_stations",
+    "title": "Terms - Station Search",
+    "fields": [
+        {
+            "key": "field_lwtv_lez_termsmeta_other_names",
+            "label": "Other Names",
+            "name": "lez_termsmeta_other_names",
+            "aria-label": "",
+            "type": "textarea",
+            "instructions": "Other names people search for this station by, one per line or comma-separated (for example BBC1 for BBC One, or Max for HBO Max). A search for any of them shows this station first. Never shown on the site.",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "maxlength": "",
+            "allow_in_bindings": 0,
+            "rows": 3,
+            "placeholder": "",
+            "new_lines": ""
+        }
+    ],
+    "location": [
+        [
+            {
+                "param": "taxonomy",
+                "operator": "==",
+                "value": "lez_stations"
+            }
+        ]
+    ],
+    "menu_order": 0,
+    "position": "normal",
+    "style": "default",
+    "label_placement": "top",
+    "instruction_placement": "label",
+    "hide_on_screen": "",
+    "active": true,
+    "description": "Search aliases for station taxonomy terms (issue #847)",
+    "show_in_rest": 0,
+    "display_title": "Station Search",
+    "allow_ai_access": false,
+    "ai_description": "",
+    "modified": 1797033600
+}

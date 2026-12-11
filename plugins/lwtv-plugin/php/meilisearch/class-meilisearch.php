@@ -66,6 +66,9 @@ class Meilisearch {
 		Search_Log_Masks::register();
 		( new Search_Log_Endpoint() )->register();
 		( new Search_Analytics_Page() )->register();
+
+		// Station results for the modal and the results page (#847).
+		Station_Lookup::register();
 	}
 
 	/**

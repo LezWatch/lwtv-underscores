@@ -251,6 +251,56 @@ html:has(#lwtv-meili-dialog[open]) {
 	}
 }
 
+// Stations the term names (#847): "Shows on BBC One", above the results in
+// the modal, the sidebar box and the results page. Same text colours as
+// the result rows (pink-deep 7:1 and grey-muted 5.7:1 on white).
+.lwtv-meili-stations {
+	margin: 0 0 0.75rem;
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+}
+
+.lwtv-meili-station {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.75rem;
+	margin: 0 0 0.375rem;
+	padding: 0.375rem 0.75rem;
+	border: 1px solid colors.$lwtv-grey;
+	border-left: 4px solid colors.$lwtv-pink-deep;
+	border-radius: 0.25rem;
+}
+
+.lwtv-meili-station-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	min-height: 2.75rem;
+	color: colors.$lwtv-pink-deep;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.lwtv-meili-station-detail {
+	color: colors.$lwtv-grey-muted;
+	font-size: 0.875rem;
+
+	a {
+		display: inline-block;
+		padding: 0.5rem 0.25rem;
+		color: colors.$lwtv-pink-deep;
+	}
+}
+
+#lwtv-meili-stations {
+	margin: 0.75rem 0 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
 	.lwtv-meili-tabs [role="tab"],

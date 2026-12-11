@@ -43,6 +43,7 @@ $lwtv_meili_icons = array(
 	'actors'     => array( 'award-academy.svg', 'svg-user-tie', __( 'Actor', 'lwtv-underscores' ) ),
 	'content'    => array( 'newspaper.svg', 'svg-newspaper', __( 'News Article', 'lwtv-underscores' ) ),
 	'page'       => array( 'chalkboard.svg', 'svg-chalkboard', __( 'Page', 'lwtv-underscores' ) ),
+	'station'    => array( 'satellite-signal.svg', 'svg-satellite-signal', __( 'Network or streaming service', 'lwtv-underscores' ) ),
 );
 ?>
 <dialog id="lwtv-meili-dialog" class="lwtv-meili-dialog" aria-label="<?php echo esc_attr( $lwtv_meili_strings['dialogLabel'] ); ?>" aria-modal="true">
@@ -54,6 +55,9 @@ $lwtv_meili_icons = array(
 				<button type="button" class="btn-close" data-lwtv-meili-close aria-label="<?php echo esc_attr( $lwtv_meili_strings['close'] ); ?>"></button>
 			</div>
 		</form>
+
+		<?php // Stations the term names (#847); meili-search.js fills it, the same markup as template-parts/search/meili-stations.php. ?>
+		<section id="lwtv-meili-stations" class="lwtv-meili-stations" aria-label="<?php echo esc_attr( $lwtv_meili_strings['stations'] ); ?>" hidden></section>
 
 		<div role="tablist" id="lwtv-meili-tablist" class="lwtv-meili-tabs" aria-label="<?php esc_attr_e( 'Results by type', 'lwtv-underscores' ); ?>">
 			<?php foreach ( $lwtv_meili_config['tabs'] as $lwtv_meili_tab ) : ?>
