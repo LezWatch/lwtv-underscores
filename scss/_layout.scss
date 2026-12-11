@@ -125,20 +125,17 @@ a {
 /* v5 class still present in saved post content (see _bootstrap-legacy.scss) */
 .badge.text-bg-primary {
 
-	&,
-	&:visited {
-		background-color: colors.$lwtv-pink !important;
-		border-color: colors.$lwtv-pink !important;
-	}
-
+	// The pink fill and white text come from the --bs-primary-* tokens
+	// (addons/_bootstrap-tokens.scss). The white-fill hover is the theme's
+	// own; !important lets it beat the jumbotron's white `a.badge` rule.
 	&.active,
 	&.focus,
 	&:active,
 	&:focus,
 	&:hover {
-		background-color: colors.$white !important;
-		border-color: colors.$lwtv-pink !important;
-		color: colors.$lwtv-pink !important;
+		background-color: var(--bs-primary-contrast) !important;
+		border-color: var(--bs-primary-base) !important;
+		color: var(--bs-primary-base) !important;
 
 		@include mixins.fade;
 	}
