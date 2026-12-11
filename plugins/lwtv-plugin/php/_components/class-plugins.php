@@ -66,8 +66,7 @@ class Plugins implements Component, Templater {
 			return;
 		}
 
-		$title    = get_the_title( $post_id );
-		$post_url = get_permalink( $post_id );
+		$links = \LWTV\Theme\Build\Share_Links::all( get_the_title( $post_id ), (string) get_permalink( $post_id ) );
 
 		?>
 		<div class="lwtvshare lwtv-sharing-enabled">
@@ -80,7 +79,7 @@ class Plugins implements Component, Templater {
 								rel="nofollow noopener noreferrer"
 								data-shared="sharing-bluesky-<?php echo esc_attr( $post_id ); ?>"
 								class="share-bluesky lwtv-share-button share-icon no-text"
-								href="https://bsky.app/intent/compose?text=<?php echo esc_url( $post_url ); ?>&text=<?php echo esc_attr( $title ); ?>"
+								href="<?php echo esc_url( $links['bluesky'] ); ?>"
 								target="_blank"
 								title="Click to share on Bluesky"
 								onclick="window.open(this.href, '', 'menubar=no,toolbar=no,resizable=yes,scrollbars=yes,height=468,width=768');return false;"
@@ -98,7 +97,7 @@ class Plugins implements Component, Templater {
 								rel="nofollow noopener noreferrer"
 								data-shared="sharing-tumblr-<?php echo esc_attr( $post_id ); ?>"
 								class="share-tumblr lwtv-share-button share-icon no-text"
-								href="https://www.tumblr.com/share/link?url=<?php echo rawurlencode( $post_url ); ?>"
+								href="<?php echo esc_url( $links['tumblr'] ); ?>"
 								target="_blank"
 								title="Click to share on Tumblr"
 								onclick="window.open(this.href, '', 'menubar=no,toolbar=no,resizable=yes,scrollbars=yes,height=468,width=768');return false;"
@@ -116,7 +115,7 @@ class Plugins implements Component, Templater {
 								rel="nofollow noopener noreferrer"
 								data-shared="sharing-facebook-<?php echo esc_attr( $post_id ); ?>"
 								class="share-facebook lwtv-share-button share-icon no-text"
-								href="https://www.facebook.com/sharer/sharer.php?u=<?php echo esc_url( $post_url ); ?>"
+								href="<?php echo esc_url( $links['facebook'] ); ?>"
 								target="_blank"
 								title="Click to share on Facebook"
 								onclick="window.open(this.href, '', 'menubar=no,toolbar=no,resizable=yes,scrollbars=yes,height=468,width=768');return false;"
@@ -134,7 +133,7 @@ class Plugins implements Component, Templater {
 								rel="nofollow noopener noreferrer"
 								data-shared="sharing-mastodon-<?php echo esc_attr( $post_id ); ?>"
 								class="share-mastodon lwtv-share-button share-icon no-text"
-								href="https://mastodonshare.com/share?text=<?php echo esc_attr( $title ) . rawurlencode( $post_url ); ?>"
+								href="<?php echo esc_url( $links['mastodon'] ); ?>"
 								target="_blank"
 								title="Click to share on Mastodon"
 								onclick="window.open(this.href, '', 'menubar=no,toolbar=no,resizable=yes,scrollbars=yes,height=468,width=768');return false;"
@@ -152,7 +151,7 @@ class Plugins implements Component, Templater {
 								rel="nofollow noopener noreferrer"
 								data-shared="sharing-reddit-<?php echo esc_attr( $post_id ); ?>"
 								class="share-reddit lwtv-share-button share-icon no-text"
-								href="http://www.reddit.com/submit?url=<?php echo esc_url( $post_url ); ?>&title=<?php echo esc_attr( $title ); ?>"
+								href="<?php echo esc_url( $links['reddit'] ); ?>"
 								target="_blank"
 								title="Click to share on Reddit"
 								onclick="window.open(this.href, '', 'menubar=no,toolbar=no,resizable=yes,scrollbars=yes,height=468,width=768');return false;"
@@ -170,7 +169,7 @@ class Plugins implements Component, Templater {
 								rel="nofollow noopener noreferrer"
 								data-shared="sharing-x-<?php echo esc_attr( $post_id ); ?>"
 								class="share-x lwtv-share-button share-icon no-text"
-								href="https://x.com/intent/tweet?url=<?php echo esc_url( $post_url ); ?>&text=<?php echo esc_attr( 'I just checked out ' . $title . ' on LezWatch.TV' ); ?>&via=lezwatchtv"
+								href="<?php echo esc_url( $links['x'] ); ?>"
 								target="_blank"
 								title="Click to share on X/Twitter"
 								onclick="window.open(this.href, '', 'menubar=no,toolbar=no,resizable=yes,scrollbars=yes,height=468,width=768');return false;"
@@ -187,7 +186,7 @@ class Plugins implements Component, Templater {
 								rel="nofollow noopener noreferrer"
 								data-shared="sharing-email-<?php echo esc_attr( $post_id ); ?>"
 								class="share-email lwtv-share-button share-icon no-text"
-								href="mailto:?subject=<?php echo esc_attr( $title ); ?>&amp;body=<?php echo esc_url( $post_url ); ?>&amp;share=email&amp;nb=1"
+								href="<?php echo esc_url( $links['email'] ); ?>"
 								target="_blank"
 								title="Click to email a link to a friend"
 								onclick="window.open(this.href, '', 'menubar=no,toolbar=no,resizable=yes,scrollbars=yes,height=468,width=768');return false;"
