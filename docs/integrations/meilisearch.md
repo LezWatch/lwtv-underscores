@@ -177,23 +177,22 @@ For content, the dry-run count should match published posts plus published pages
 
 Every command prints `Index: <name> on <host>` before it touches each index. **Read that line before anything that writes.**
 
-Then open **Search → Compare** in wp-admin, pick Characters, Shows, Actors or Content, and try a few names (for Content: a show name like "batwoman", or a page like "show scores"). Compare shows Meilisearch next to WordPress's own search. A SearchWP column appears only while SearchWP is active (it's deactivated on production); its Content column has few rows, because SearchWP has no content engine, so it uses `default` and only the posts and pages in its top 20 show.
+Then open **Search → Compare** in wp-admin, pick Characters, Shows, Actors or Content, and try a few names (for Content: a show name like "batwoman", or a page like "show scores"). Compare shows Meilisearch next to WordPress's own search.
 
 ### Actors: other names
 
-Actors' former, married and stage names used to live in the excerpt ("Additional Notes"), a workaround from Jetpack Search. They now have their own field, **Other Names** (`lezactors_other_names`), which is searchable but never shown on the site or returned by Meilisearch. Moving them is a manual command, and the order matters on each environment, because while SearchWP is the live search it finds dead names through the excerpt until the move. Steps 2 and 6 are for SearchWP only: skip them where it's deactivated.
+Actors' former, married and stage names used to live in the excerpt ("Additional Notes"), a workaround from Jetpack Search. They now have their own field, **Other Names** (`lezactors_other_names`), which is searchable but never shown on the site or returned by Meilisearch. Moving them is a manual command, run once per environment.
 
 1. Deploy the code.
-2. In SearchWP → Engines → Actors, add the custom field `lezactors_other_names_*_lezactors_other_name` (SearchWP's wildcard is `*`, which matches every row; a `%` is taken literally and matches nothing). Save.
-3. See what would happen. Nothing is written, and no names are printed:
+2. See what would happen. Nothing is written, and no names are printed:
 
    ```bash
    wp lwtv migrate othernames --dry-run
    ```
 
    Each actor with an excerpt gets a decision: `move` (a list of names), `clear` (blank text), `review` (prose, a URL, a quote: a human decides) or `skip` (Other Names already has rows; nothing is merged).
-4. Run it: `wp lwtv migrate othernames`. It moves the `move` rows into Other Names and empties their excerpts, each only after the names read back from the new field; one that doesn't is reported as failed and keeps its excerpt. `review` and `skip` are left alone. It refuses to start if the Other Names field isn't loaded (old theme code). The report lists every actor by name, private ones included (the status column says which), so keep it to the terminal.
-5. Deal with the leftovers by hand. Editors can't see the excerpt any more, so the terminal is the way in:
+3. Run it: `wp lwtv migrate othernames`. It moves the `move` rows into Other Names and empties their excerpts, each only after the names read back from the new field; one that doesn't is reported as failed and keeps its excerpt. `review` and `skip` are left alone. It refuses to start if the Other Names field isn't loaded (old theme code). The report lists every actor by name, private ones included (the status column says which), so keep it to the terminal.
+4. Deal with the leftovers by hand. Editors can't see the excerpt any more, so the terminal is the way in:
 
    ```bash
    wp lwtv migrate othernames --dry-run --show-review   # prints each leftover excerpt in full, with an edit link
@@ -201,14 +200,12 @@ Actors' former, married and stage names used to live in the excerpt ("Additional
    ```
 
    `--show-review` output can contain dead names: don't paste it anywhere public.
-6. Rebuild SearchWP's index (the Rebuild Index button on SearchWP's Engines screen), because the migration writes straight to the database and SearchWP doesn't notice.
-7. `wp lwtv meili settings --type=actors`, then `wp lwtv meili reindex --type=actors`.
+5. `wp lwtv meili settings --type=actors`, then `wp lwtv meili reindex --type=actors`, because the migration writes straight to the database and no save hooks fire.
 
 A second dry run should report nothing to move.
 
 Good to know:
 
-- With SearchWP's highlighting on, a search for a former name can show that name in the result's excerpt on the search results page. Accepted (Mika, 2026-11-25): these names aren't secret, and the search is meant to find them.
 - Old names stay in actor revisions (WordPress copies the excerpt into each one). Only editors can see revisions, and they can see Other Names anyway, so revisions aren't scrubbed.
 - An actor marked **Hide All** never has a document. **Hide Date of Birth** drops the birth year from the document; the death year stays.
 
@@ -221,13 +218,13 @@ define( 'LWTV_MEILI_MODAL', 'editors' );  // users who can edit posts
 define( 'LWTV_MEILI_MODAL', 'everyone' ); // every visitor
 ```
 
-Use one line, not both; better, remove it and use the Settings page. It only works once the three required `LWTV_MEILI_*` constants are set. Anything else (unset, `false`, a typo like `'Editor'`) is off: the header gets SearchWP's modal while SearchWP is active, and no search button once it's deactivated. To turn it off, delete the line or comment it out. Production has been on `'everyone'` since 8.0.0 (2026-11-27); changing that is Mika's call.
+Use one line, not both; better, remove it and use the Settings page. It only works once the three required `LWTV_MEILI_*` constants are set. Anything else (unset, `false`, a typo like `'Editor'`) is off: the header gets the plain search box, which goes to WordPress's own search. To turn it off, delete the line or comment it out. Production has been on `'everyone'` since 8.0.0 (2026-11-27); changing that is Mika's call.
 
-**The redirect and pinned-results steps in [retiring-searchwp.md](retiring-searchwp.md) are settled (both dropped, 2026-11-26), so they didn't block `'everyone'`.** The same switch moves the full results page to Meilisearch (see [Search results page](#search-results-page)). SearchWP's search redirect and its Custom Results Order pins never applied to the people it covers, and both plugins are now deactivated with SearchWP.
+**The redirect and pinned-results steps in [retire-searchwp.md](../plans/retire-searchwp.md) are settled (both dropped, 2026-11-26), so they didn't block `'everyone'`.** The same switch moves the full results page to Meilisearch (see [Search results page](#search-results-page)). SearchWP's search redirect and its Custom Results Order pins never applied to the people it covers, and SearchWP is now retired.
 
-**Which modal am I seeing?** The Meilisearch one has a row of tabs with counts under the search box. SearchWP's has the Everything / TV Shows / Characters / Actors pills above a "Search the Database" box. In the page source, the Meilisearch one is `<dialog id="lwtv-meili-dialog">`.
+**Which search am I seeing?** The Meilisearch modal has a row of tabs with counts under the search box. With the switch off, the header has the plain search bar instead. In the page source, the Meilisearch one is `<dialog id="lwtv-meili-dialog">`.
 
-**When Meilisearch is down or slow** (an error, or no answer within the Settings timeout, 2 seconds by default), the modal says "Search is unavailable right now" with a link to the search page, which falls back to WordPress's own search (see [Search results page](#search-results-page)). That's what happens with SearchWP deactivated. Only while SearchWP's modal plugin is active does the modal close and SearchWP's open with the same words in it instead, with the button opening SearchWP for the rest of that page view. Either way the browser console shows `LWTV search: falling back to SearchWP` (the wording is older than SearchWP's deactivation) with the HTTP status, `TypeError` (couldn't connect) or `timeout`. A `400` usually means one index is missing on this environment: run `wp lwtv meili status`.
+**When Meilisearch is down or slow** (an error, or no answer within the Settings timeout, 2 seconds by default), the modal says "Search is unavailable right now" with a link to the search page, which falls back to WordPress's own search (see [Search results page](#search-results-page)). For the rest of that page view the button opens straight to that message. The browser console shows `LWTV search: Meilisearch unavailable` with the HTTP status, `TypeError` (couldn't connect) or `timeout`. A `400` usually means one index is missing on this environment: run `wp lwtv meili status`.
 
 Pages with the modal on also carry `<link rel="preconnect" href="https://search.lezwatchtv.com" crossorigin="anonymous">` in the head, so slow phones don't spend the 2-second budget connecting.
 
@@ -246,9 +243,9 @@ add_filter( 'lwtv_meili_modal_config', function ( $c ) {
 
 The same switch (Search → Settings, or `LWTV_MEILI_MODAL` while defined) moves `/?s=` (`search.php`) to Meilisearch for the people it covers: pressing Enter in the modal, "See all results", and the sidebar search card all land there. It shows the modal's four tabs with counts. Each tab is a link (`/?s=supergirl&type=characters&paged=2`), so the page works without JavaScript. With no `type`, it opens on the strongest-match tab, the same rule as the modal. A `paged` past the end shows the last page. Results are 20 per page, and pages stay `noindex`. While the switch is on, the sidebar card has no Shows / Characters / Actors radios: the tabs replace them.
 
-**Which page am I seeing?** The Meilisearch page has a row of tabs with counts under the heading, a count line ("14 characters") under "Search Results for:", and one result per row with an excerpt. The fallback (WordPress's own search, or SearchWP's while it's active) is a grid of cards. In the page source, the Meilisearch one has `<div class="lwtv-meili-page">`.
+**Which page am I seeing?** The Meilisearch page has a row of tabs with counts under the heading, a count line ("14 characters") under "Search Results for:", and one result per row with an excerpt. The fallback (WordPress's own search) is a grid of cards. In the page source, the Meilisearch one has `<div class="lwtv-meili-page">`.
 
-**When Meilisearch is down or slow** (an error, a non-2xx, or no answer within the Settings timeout, 2 seconds by default), the page quietly falls back to WordPress's own search (SearchWP's, if it were active again) and its card grid. Visitors see no error. The `meilisearch` debug topic logs `Search page fell back to SearchWP: …` (older wording; it means the fallback, whichever runs) with Meilisearch's error code (never a key); tick the topic under LezWatch.TV → Debugging to see it. A `400 index_not_found` means an index is missing on this environment: run `wp lwtv meili status`.
+**When Meilisearch is down or slow** (an error, a non-2xx, or no answer within the Settings timeout, 2 seconds by default), the page quietly falls back to WordPress's own search and its card grid. Visitors see no error. The `meilisearch` debug topic logs `Search page fell back to WordPress search: …` with Meilisearch's error code (never a key); tick the topic under LezWatch.TV → Debugging to see it. A `400 index_not_found` means an index is missing on this environment: run `wp lwtv meili status`.
 
 **A hit WordPress no longer has** (unpublished or deleted while a sync failed) is skipped, so a page can show 19 rows instead of 20. `wp lwtv meili reindex` fixes it.
 
@@ -269,9 +266,9 @@ The keyword boxes on the shows, characters and actors archives are FacetWP searc
 
 - **Who gets Meilisearch:** the people the switch (Search → Settings, or `LWTV_MEILI_MODAL` while defined) covers: everyone on production. Anyone it doesn't cover gets the fallback below, as if Meilisearch were down.
 - **Every word must match.** "alex danvers" finds Alex Danvers, not every Alex. Words under 5 letters get no typo tolerance (a Meilisearch default), so "alx" won't find "alex".
-- **If Meilisearch is down,** the box uses FacetWP's own WordPress search (SearchWP's engine for that type only if SearchWP were active again), and the failure is logged under the **meilisearch** debug topic.
+- **If Meilisearch is down,** the box uses FacetWP's own WordPress search, and the failure is logged under the **meilisearch** debug topic.
 - **Up to 10,000 matches.** The box asks for at most 10,000 hits, and each archive index has `pagination.maxTotalHits` 10,000 to match (Meilisearch's default is 1,000). If `wp lwtv meili status` says `Settings differ from the saved settings: pagination`, the server is still on the old limit: run `wp lwtv meili settings --type=<type>` (a settings update, not a reindex). Check: actors archive, search "mar", sort A–Z, the count should be the full number of matches, not 1,000.
-- **To switch back:** set the engine to FacetWP's default (WordPress search). The "SearchWP – Characters" (and so on) engines are only in the list while SearchWP is active.
+- **To switch back:** set the engine to FacetWP's default (WordPress search).
 
 ## Search settings
 
@@ -281,7 +278,7 @@ wp-admin → **Search → Settings** (admins only).
 
 - **Who gets Meilisearch search:** Off, Editors (users who can edit posts) or Everyone. This replaces the `LWTV_MEILI_MODAL` line in `wp-config.php`. **While that line is there, it wins:** the choice is greyed out and says "Set in wp-config.php".
 - **Moving an environment off wp-config:** after the deploy, open Search → Settings once (that saves the line's value on the page, and the note says "also saved here"), then remove the `LWTV_MEILI_MODAL` line from `wp-config.php`. Nothing changes for visitors. From then on, change it on the page.
-- **Fallback timeout:** how long search waits for Meilisearch before falling back (500–5000 ms, default 2000). The line under it says what it falls back to: SearchWP while it's active, WordPress search after that.
+- **Fallback timeout:** how long search waits for Meilisearch before falling back (500–5000 ms, default 2000). The line under it says what it falls back to: WordPress search.
 - **Page cache:** logged-out visitors get pages cached by nginx (Redis). A change to or from **Everyone**, or a timeout change while it's Everyone, reaches them only as those pages expire. To apply it now, purge the page cache yourself; the page never does.
 
 **Status tab.** The server, keys (set or not, never their values), and each index: whether it's set up, its documents, and whether its settings, synonyms and dictionary match. "Settings match" compares the server with the defaults plus whatever you customised, so a change made on the Ranking & fields tab is not a difference. The buttons per index:
@@ -439,7 +436,8 @@ Start with `wp lwtv meili status`. It answers most of the questions below.
 | A post's new tag or category name isn't searchable | Renaming a term doesn't re-sync the posts that carry it | `wp lwtv meili reindex --type=content` (about 5 seconds). |
 | A private, draft or password-protected post shows up in content results | Its sync failed while the server was down | `wp lwtv meili sync <id>`, or `reindex --type=content`, which prunes it. |
 | A character, show, actor, post or page is missing, named wrong, or a deleted one still shows up | A sync failed while the server was down (failures are logged and dropped, never retried) | One post: `wp lwtv meili sync <id>` (fixes it in every index it affects). Lots, or unsure: `wp lwtv meili reindex --type=all`. It re-sends every published post and removes entries that aren't published any more, without emptying the index. |
-| Search button opens SearchWP although `LWTV_MEILI_MODAL` is set | Not logged in with `'editors'`, the value is misspelled, the module isn't configured, or the modal fell back on this page view | Check the console for `LWTV search: falling back`; check the constant's spelling. |
+| Header shows the plain search bar although `LWTV_MEILI_MODAL` is set | Not logged in with `'editors'`, the value is misspelled, or the module isn't configured | Check the constant's spelling and `wp lwtv meili status`. |
+| Modal says "Search is unavailable right now" | Meilisearch errored or timed out on this page view | Check the console for `LWTV search: Meilisearch unavailable`; run `wp lwtv meili status`. |
 | Search Compare: Meilisearch column says "Request failed" | Browser can't reach the server, or the search key is wrong | Check the browser's network tab: the request goes straight to `search.lezwatchtv.com`. |
 
 Saving posts never waits on Meilisearch: syncs are queued in Action Scheduler (`lwtv_meili_characters_task`, `lwtv_meili_shows_task`, `lwtv_meili_actors_task`, `lwtv_meili_content_task`, group `lwtv`). If the search server is down, editors won't notice. Search just goes stale until it's back and you reindex.

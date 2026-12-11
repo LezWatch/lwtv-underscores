@@ -251,8 +251,59 @@
 	}
 }
 
-// Sidebar search card: the scope pills (styled in _searchwp.scss) sit inside
-// the form when the Meilisearch page is on, so centre them as <center> did.
+// Sidebar search card: the scope pills (radios named `type`, searchform.php)
+// that pick the tab the results page opens on. Dark mode is in
+// partials/_colors-dark.scss.
+.lwtv-search-scope {
+	gap: 0.5rem;
+	margin-bottom: 1rem;
+}
+
+.lwtv-search-scope__option {
+	display: inline-flex;
+	margin: 0 0 0.25rem 0;
+	cursor: pointer;
+
+	input[type="radio"] {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	span {
+		display: inline-block;
+		padding: 0.3em 0.85em;
+		border: 1px solid colors.$lwtv-pink;
+		border-radius: 2em;
+		font-size: 0.875rem;
+		line-height: 1.5;
+		cursor: pointer;
+		color: colors.$lwtv-pink;
+		background-color: colors.$white;
+		transition: background-color 0.15s ease, color 0.15s ease;
+		user-select: none;
+	}
+
+	input[type="radio"]:checked + span {
+		background-color: colors.$lwtv-pink;
+		color: colors.$white;
+	}
+
+	input[type="radio"]:focus-visible + span {
+		outline: 2px solid colors.$lwtv-pink-deep;
+		outline-offset: 2px;
+	}
+
+	&:hover span {
+		background-color: colors.$lwtv-pink-light;
+		color: colors.$lwtv-pink-deep;
+	}
+}
+
+// They sit inside the form, so centre them as <center> did.
 .card-search .search-form .lwtv-search-scope {
 	text-align: center;
 }

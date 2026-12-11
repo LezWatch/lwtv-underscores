@@ -1,9 +1,7 @@
 <?php
 /**
  * Name: Meilisearch
- * Description: Boots the Meilisearch prototype once it is configured.
- *
- * Runs next to SearchWP and changes nothing about the live search.
+ * Description: Boots Meilisearch once it is configured.
  *
  * @package LWTV
  */

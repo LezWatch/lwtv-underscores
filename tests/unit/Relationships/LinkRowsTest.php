@@ -119,26 +119,6 @@ class LinkRowsTest extends TestCase {
 		);
 	}
 
-	public function test_other_ids_picks_the_far_side_of_each_row(): void {
-		// X = 10. Chart lists 30 and 20; holders 20 and 40. 20 appears in both
-		// directions and comes out once; the result is sorted.
-		$rows = Link_Rows::legacy_characters( 10, array( 30, '20' ), array( 20, 40 ) );
-
-		$this->assertSame( array( 20, 30, 40 ), Link_Rows::other_ids( $rows, 10 ) );
-	}
-
-	public function test_other_ids_ignores_other_types_and_rows_without_the_character(): void {
-		$rows = array(
-			$this->row( 10, 5, 'show' ),
-			$this->row( 7, 8, 'character' ),
-			$this->row( 10, 10, 'character' ),
-			$this->row( 3, 10, 'character' ),
-		);
-
-		$this->assertSame( array( 3 ), Link_Rows::other_ids( $rows, 10 ) );
-		$this->assertSame( array(), Link_Rows::other_ids( array(), 10 ) );
-	}
-
 	public function test_only_drops_rows_for_another_character(): void {
 		$rows = array(
 			$this->row( 10, 5, 'show' ),

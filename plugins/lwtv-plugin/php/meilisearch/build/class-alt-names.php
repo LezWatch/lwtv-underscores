@@ -6,7 +6,7 @@
  * Given a show's alternate-name repeater rows and the search term, returns
  * the alternate names that explain why the show matched. No WordPress calls,
  * so it is unit-testable; the templates gather the inputs. Used by the
- * Meilisearch results page and SearchWP's live results; the modal has a JS
+ * Meilisearch results page; the modal has a JS
  * port (altNamesMatching() in inc/js/meili-search.js).
  *
  * @package LWTV

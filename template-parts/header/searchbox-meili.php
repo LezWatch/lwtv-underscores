@@ -4,8 +4,8 @@
  *
  * The trigger for the Meilisearch search modal (issue #749). Included with
  * array( 'part' => 'dialog' ), it renders the modal itself instead: the
- * <dialog>, the row icon templates, the browser config, and the hidden
- * SearchWP trigger the modal falls back to. That part renders once per page.
+ * <dialog>, the row icon templates and the browser config. That part
+ * renders once per page.
  *
  * Only used when lwtv_plugin()->meili_modal_enabled() is true.
  *
@@ -36,7 +36,7 @@ $GLOBALS['lwtv_meili_dialog_rendered'] = true;
 
 $lwtv_meili_strings = $lwtv_meili_config['strings'];
 
-// Row icons, as in searchwp-live-ajax-search/live-search-results.php.
+// Row icons, one per result type (template-parts/search/meili-row.php uses the same set).
 $lwtv_meili_icons = array(
 	'shows'      => array( 'tv.svg', 'svg-tv', __( 'TV Show, mini-series, or movie', 'lwtv-underscores' ) ),
 	'characters' => array( 'rubber-stamp.svg', 'svg-user', __( 'Character', 'lwtv-underscores' ) ),
@@ -74,9 +74,6 @@ $lwtv_meili_icons = array(
 	</div>
 </dialog>
 
-<?php // Outside the dialog: it must still be heard after the dialog closes for the fallback. ?>
-<div id="lwtv-meili-announce" class="screen-reader-text" role="status" aria-live="polite"></div>
-
 <?php foreach ( $lwtv_meili_icons as $lwtv_meili_type => $lwtv_meili_icon ) : ?>
 <template id="<?php echo esc_attr( 'lwtv-meili-icon-' . $lwtv_meili_type ); ?>">
 	<?php echo lwtv_plugin()->get_symbolicon( svg: $lwtv_meili_icon[0], icon: $lwtv_meili_icon[1], max_size: '20px' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -89,8 +86,8 @@ $lwtv_meili_icons = array(
 <?php
 /*
  * Guard, in plain ES5 so any browser runs it: until the module marks itself
- * ready (<html data-lwtv-meili-ready>), the search button opens SearchWP or
- * goes to the results page. Covers a module that never loads or parses, a
+ * ready (<html data-lwtv-meili-ready>), the search button goes to the
+ * results page. Covers a module that never loads or parses, a
  * browser without dialog.showModal(), and a module that fails to start, so
  * the button never does nothing.
  */
@@ -100,17 +97,7 @@ wp_print_inline_script_tag(
 	. 'var t=e.target&&e.target.closest?e.target.closest("[data-lwtv-meili-open]"):null;'
 	. 'if(!t){return;}'
 	. 'e.preventDefault();'
-	. 'var f=document.querySelector("[data-lwtv-meili-fallback] [data-searchwp-modal-trigger]");'
-	. 'if(f){f.click();}else{window.location.href=' . wp_json_encode( home_url( '/?s=' ) ) . ';}'
+	. 'window.location.href=' . wp_json_encode( home_url( '/?s=' ) ) . ';'
 	. '});',
 	array( 'id' => 'lwtv-meili-guard' )
 );
-
-// The SearchWP modal stays queued (hidden trigger) as the fallback.
-if ( function_exists( 'searchwp_modal_form_trigger' ) ) {
-	?>
-	<span hidden data-lwtv-meili-fallback>
-		<?php get_template_part( 'template-parts/header/searchbox-searchwp' ); ?>
-	</span>
-	<?php
-}

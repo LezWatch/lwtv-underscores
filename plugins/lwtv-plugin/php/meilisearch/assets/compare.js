@@ -1,6 +1,6 @@
 /**
  * Search Compare: Meilisearch (browser, search key) next to WordPress's own
- * search and, while it's active, SearchWP (both over REST).
+ * search (over REST).
  *
  * PHP decides which columns exist (lwtvMeiliCompare.columns) and draws one
  * section per column; a column with a route is fetched from it.
@@ -291,7 +291,7 @@
 	}
 
 	/**
-	 * Search a server-side column (WordPress or SearchWP) through its route.
+	 * Search a server-side column (WordPress) through its route.
 	 *
 	 * @param {Object} column Column, with its route.
 	 * @param {string} q      Search term.
@@ -315,9 +315,6 @@
 				performance.now() - started,
 				data.ms
 			);
-			if ( data.note ) {
-				column.time.textContent = data.note;
-			}
 		}
 	}
 

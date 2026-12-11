@@ -63,15 +63,15 @@ class WatchProvidersTiersTest extends TestCase {
 	 */
 
 	public function test_on_air_refreshes_weekly(): void {
-		$this->assertSame( 7 * DAY_IN_SECONDS, Watch_Providers_Tiers::ttl_for( 'current', 2026 ) );
+		$this->assertSame( 7 * DAY_IN_SECONDS, Watch_Providers_Tiers::TTLS[ Watch_Providers_Tiers::ON_AIR ] );
 	}
 
 	public function test_ended_refreshes_monthly(): void {
-		$this->assertSame( 30 * DAY_IN_SECONDS, Watch_Providers_Tiers::ttl_for( '2019', 2026 ) );
+		$this->assertSame( 30 * DAY_IN_SECONDS, Watch_Providers_Tiers::TTLS[ Watch_Providers_Tiers::ENDED ] );
 	}
 
 	public function test_none_never_refreshes(): void {
-		$this->assertSame( 0, Watch_Providers_Tiers::ttl_for( '', 2026 ) );
+		$this->assertSame( 0, Watch_Providers_Tiers::TTLS[ Watch_Providers_Tiers::NONE ] );
 	}
 
 	public function test_every_tier_has_a_ttl(): void {

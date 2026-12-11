@@ -234,13 +234,6 @@
 		background-color: $lwtv-grey-medium;
 	}
 
-	.searchwp-modal-form-lwtv {
-
-		svg * {
-			fill: colors.$lwtv-grey-light;
-		}
-	}
-
 	.lwtv-search-scope__option {
 
 		span {
@@ -250,20 +243,9 @@
 		}
 	}
 
-	form.search-form input[type="text"],
-	.searchwp-modal-form-lwtv .searchwp-modal-form__content,
-	.searchwp-live-search-results,
-	.searchwp-live-search-results-showing {
+	form.search-form input[type="text"] {
 		background-color: $lwtv-grey-medium!important;
 		color: colors.$lwtv-grey-light;
-	}
-
-	.searchwp-live-search-result .searchwp-live-search-result--title a {
-		color: colors.$lwtv-grey-light;
-	}
-
-	.searchwp-live-search-result-lwtv .searchwp-live-search-result--aka {
-		color: colors.$lwtv-grey;
 	}
 
 	#comments,

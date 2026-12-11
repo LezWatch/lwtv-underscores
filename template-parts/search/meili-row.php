@@ -5,7 +5,7 @@
  * The modal's row, bigger: image, type icon, title link, the same detail
  * line (list, never pair), "Also known as" on shows, and a two-line
  * excerpt. Everything comes from WordPress; Meilisearch only chose the
- * order. Icons and alt names match searchwp-live-ajax-search/live-search-results.php.
+ * order. Icons match the modal's (template-parts/header/searchbox-meili.php).
  *
  * @package LWTV Underscores
  *
