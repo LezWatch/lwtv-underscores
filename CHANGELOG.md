@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.6] - 2026-12-10
+
+### Added
+
+- Each show in the PWA catalogue (`/lwtv/v2/app/catalogue`) has an `added` date: when it was first published, as ISO 8601 UTC. It stays schema 1, and `data_version` changes once because every record gains the field. (#828)
+- A dismissible banner points visitors to the LezWatch.TV web app. Desktop Chrome 158+ gets a one-click "Install the app" button, Android gets a link to the app, and iPhone and iPad get the Share → Add to Home Screen steps. It's hidden in the installed app, on the web-apps pages, and for good after "No thanks", which is stored only in that browser. (#827)
+- PWA Mgmt. → Settings has a **Show Banner?** switch that editors can use to turn the banner off site-wide. The banner stays on until someone saves the page. (#827)
+- `npm run docs:api` builds the OpenAPI reference in `docs/openapi/` from `wp lwtv api-docs`, which now takes `--server=<url>` and groups routes into named sections.
+
+### Fixed
+
+- Spacing in the block editor.
+
+### Security
+
+- Override `npm-packlist`'s nested `glob` to the patched 14.x line, for GHSA-c6wh-w8c3-cv3g (Dependabot #163). This is a development dependency only.
+
 ## [8.1.5] - 2026-12-08
 
 ### Added

@@ -95,12 +95,12 @@ export default function SummaryLine( { summary, change = {}, days } ) {
 		{
 			key: 'total',
 			value: num( summary.total ),
-			label: _n(
-				'search',
-				'searches',
-				summary.total,
-				'lwtv-underscores'
-			),
+			// The count is shown separately in `value`, so the label
+			// has no placeholder; pick the word instead of using _n().
+			label:
+				1 === Number( summary.total )
+					? __( 'search', 'lwtv-underscores' )
+					: __( 'searches', 'lwtv-underscores' ),
 			change: percentChange( change.total_pct ),
 		},
 		{

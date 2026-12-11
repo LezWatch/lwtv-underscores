@@ -26,6 +26,11 @@
 	// The navbar renders the search trigger itself, in every mode (Meilisearch,
 	// SearchWP, or the plain search box when neither is available).
 	get_template_part( 'template-parts/header/navbar' );
+
+	// Points visitors to the web app; hidden until its script picks a variant.
+	if ( lwtv_show_app_banner() ) {
+		get_template_part( 'template-parts/header/app-banner' );
+	}
 	?>
 
 	<a name="top"></a>

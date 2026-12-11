@@ -2,8 +2,9 @@
 /**
  * PWA Management: the top-level admin menu for the companion app's screens.
  *
- * Streaming Services is its first page, and the menu opens it. Later app
- * screens (viewer score review, #757) add submenus to PARENT.
+ * Streaming Services is its first page, and the menu opens it. Settings
+ * follows it. Later app screens (viewer score review, #757) add submenus to
+ * PARENT.
  *
  * @package LWTV
  */
@@ -33,11 +34,15 @@ class Pwa_Menu {
 
 	private Streaming_Services $services;
 
+	private Pwa_Settings $settings;
+
 	/**
 	 * @param Streaming_Services $services The page the menu opens.
+	 * @param Pwa_Settings       $settings The PWA Settings page.
 	 */
-	public function __construct( Streaming_Services $services ) {
+	public function __construct( Streaming_Services $services, Pwa_Settings $settings ) {
 		$this->services = $services;
+		$this->settings = $settings;
 	}
 
 	/**
@@ -58,5 +63,6 @@ class Pwa_Menu {
 		);
 
 		$this->services->init();
+		$this->settings->init();
 	}
 }

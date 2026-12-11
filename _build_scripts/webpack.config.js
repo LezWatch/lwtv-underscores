@@ -103,6 +103,7 @@ module.exports = {
 			'./inc/js/copy-post-link.js'
 		],
 		'js/customizer.min': ['./inc/js/customizer.js'],
+		'js/app-banner.min': ['./inc/js/app-banner.js'],
 		'js/bootstrap-color-mode.min': ['./inc/js/bootstrap-color-mode.js'],
 		'css/style': './style.scss',
 		'css/style-editor': './style-editor.scss',

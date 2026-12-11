@@ -140,8 +140,10 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
     │   │   └── class-site-pulse.php - Pure transforms behind the Site Pulse dashboard widget
     │   ├── class-api-usage.php - LezWatch.TV > API Usage admin page: who calls lwtv/v1, what they call, and what's broken (see docs/operations/api-usage.md)
     │   ├── class-pwa-menu.php - Top-level PWA Management admin menu for the companion app's screens; opens Streaming Services
+    │   ├── class-pwa-settings.php - PWA Management > Settings: Settings API options for the app, starting with Show Banner? (see docs/architecture/app-api.md#pwa-settings-page)
     │   ├── class-streaming-services.php - PWA Management > Streaming Services: read-only list of the services the app sees, their TMDB providers and how each was grouped, with Ways to Watch term links (see docs/architecture/app-api.md#streaming-services-page)
     │   └── templates/ - Markup-only admin page templates
+    │       ├── pwa-settings.php - PWA Settings page form
     │       └── streaming-services.php - Streaming Services page markup and escaping
     ├── blocks/ - Gutenberg blocks
     │   ├── class-serverside.php - Server-side Renders: Run PHP code in JS blocks

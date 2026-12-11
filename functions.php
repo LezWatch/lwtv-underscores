@@ -10,7 +10,7 @@ if ( ! defined( 'LWTV_THEME_VERSION' ) ) {
 	$versions = array();
 
 	// Automatically updated by the build script. Update ./package.json to change this.
-	$versions['lwtv-underscores'] = '8.1.5';
+	$versions['lwtv-underscores'] = '8.1.6';
 
 	// Automatically updated by the build script.
 	$versions['bootstrap'] = '6.0.0-alpha.2';
@@ -42,6 +42,10 @@ if ( ! defined( 'LWTV_THEME_PATH' ) ) {
 }
 if ( ! defined( 'LWTV_THEME_URL' ) ) {
 	define( 'LWTV_THEME_URL', trailingslashit( get_stylesheet_directory_uri() ) );
+}
+// The LezWatch.TV web app (PWA), a separate site the app banner points to.
+if ( ! defined( 'LWTV_APP_URL' ) ) {
+	define( 'LWTV_APP_URL', 'https://pwa.lezwatchtv.com/' );
 }
 
 /**
@@ -439,6 +443,17 @@ function lwtv_theme_scripts() {
 		wp_enqueue_script_module( 'lwtv-overlay', get_template_directory_uri() . '/inc/js/overlay-linkable.js', array( array( 'id' => 'bootstrap' ) ), LWTV_THEME_VERSION['lwtv-underscores'] );
 	}
 
+	// Web app banner; the markup is in template-parts/header/app-banner.php.
+	if ( lwtv_show_app_banner() ) {
+		wp_enqueue_script(
+			'lwtv-app-banner',
+			get_template_directory_uri() . '/inc/js/app-banner.min.js',
+			array(),
+			LWTV_THEME_VERSION['lwtv-underscores'],
+			array( 'strategy' => 'defer' )
+		);
+	}
+
 	// Meilisearch header search modal, behind LWTV_MEILI_MODAL.
 	if ( lwtv_plugin()->meili_modal_enabled() ) {
 		wp_enqueue_script_module( 'lwtv-meili-search', get_template_directory_uri() . '/inc/js/meili-search.js', array(), LWTV_THEME_VERSION['lwtv-underscores'] );
@@ -446,6 +461,43 @@ function lwtv_theme_scripts() {
 }
 
 add_action( 'wp_enqueue_scripts', 'lwtv_theme_scripts' );
+
+/**
+ * Whether to render the web app banner (issue #827) on this page.
+ *
+ * The web-apps page and its children already explain installing, so the
+ * banner stays off there. The script decides the rest (browser, standalone
+ * mode, "No thanks") on the visitor's side.
+ *
+ * @return bool True to render the banner and load its script.
+ */
+function lwtv_show_app_banner() {
+	static $show = null;
+	if ( null !== $show ) {
+		return $show;
+	}
+
+	$show = true;
+
+	if ( is_page() ) {
+		$web_apps = get_page_by_path( 'web-apps' );
+		if ( $web_apps instanceof WP_Post ) {
+			$page_id = get_queried_object_id();
+			if ( $page_id === $web_apps->ID || in_array( $web_apps->ID, get_post_ancestors( $page_id ), true ) ) {
+				$show = false;
+			}
+		}
+	}
+
+	/**
+	 * Filters whether the web app banner shows on this page.
+	 *
+	 * @param bool $show True to show it.
+	 */
+	$show = (bool) apply_filters( 'lwtv_show_app_banner', $show );
+
+	return $show;
+}
 
 /**
  * Enqueue block styles in the editor.

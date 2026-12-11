@@ -237,7 +237,7 @@ html {
 			}
 
 			p:last-child {
-				margin-bottom: 0;
+				margin-bottom: 1rem;
 			}
 
 			&::before {
@@ -249,6 +249,10 @@ html {
 				line-height: 1;
 				position: absolute;
 			}
+		}
+
+		ul, ol, p {
+			margin-bottom: 1rem;
 		}
 
 		.wp-block-embed {
