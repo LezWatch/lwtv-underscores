@@ -39,7 +39,7 @@ class Index_Defaults {
 	const REQUIRED_FILTERABLE = array( 'id' );
 
 	const SHOWS = array(
-		'searchableAttributes' => array( 'name', 'qualifier', 'alt_names', 'characters', 'actors', 'years', 'nations' ),
+		'searchableAttributes' => array( 'name', 'qualifier', 'alt_names', 'characters', 'actors', 'years', 'nations', 'stations' ),
 		'displayedAttributes'  => array( '*' ),
 		'rankingRules'         => array( 'words', 'typo', 'proximity', 'attributeRank', 'sort', 'wordPosition', 'exactness', 'worth_it_rank:desc', 'score:desc' ),
 		'filterableAttributes' => array( 'id', 'worth_it', 'stations', 'nations' ),
