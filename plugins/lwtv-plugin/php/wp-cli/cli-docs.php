@@ -64,7 +64,6 @@ class WP_CLI_LWTV_Docs {
 			);
 		} catch ( \RuntimeException $e ) {
 			WP_CLI::error( $e->getMessage() );
-			return;
 		}
 
 		$output = \WP_CLI\Utils\get_flag_value( $assoc_args, 'output', '' );

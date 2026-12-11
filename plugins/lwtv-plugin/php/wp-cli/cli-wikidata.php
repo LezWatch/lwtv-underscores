@@ -449,7 +449,6 @@ class WP_CLI_LWTV_WikiData {
 		}
 
 		\WP_CLI::error( 'Invalid --letter. Use a-z, num (#), or intl (-).' );
-		return '';
 	}
 
 	/**

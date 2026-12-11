@@ -609,7 +609,7 @@ class WP_CLI_LWTV_Meili {
 			\WP_CLI::error( $e->getMessage() );
 		}
 
-		return array_values( array_filter( array_map( array( $this->indexes, 'get' ), $types ?? array() ) ) );
+		return array_values( array_filter( array_map( array( $this->indexes, 'get' ), $types ) ) );
 	}
 
 	/**
@@ -634,8 +634,6 @@ class WP_CLI_LWTV_Meili {
 		} catch ( \InvalidArgumentException $e ) {
 			\WP_CLI::error( $e->getMessage() );
 		}
-
-		return array();
 	}
 
 	/**
@@ -669,8 +667,6 @@ class WP_CLI_LWTV_Meili {
 		} catch ( \InvalidArgumentException $e ) {
 			\WP_CLI::error( $e->getMessage() );
 		}
-
-		return array();
 	}
 
 	/**

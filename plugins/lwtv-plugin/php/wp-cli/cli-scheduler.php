@@ -116,7 +116,6 @@ class WP_CLI_LWTV_Scheduler {
 				break;
 			default:
 				\WP_CLI::error( 'Invalid scheduler type. Use: missed, tmdb, cache, or status' );
-				break;
 		}
 	}
 
