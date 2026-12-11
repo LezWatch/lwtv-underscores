@@ -1,0 +1,55 @@
+@use "../partials/colors";
+
+/* =Bootstrap primary color tokens (unlayered)
+----------------------------------------------- */
+
+/*
+	Bootstrap 6 components read `var(--bs-theme-*, var(--bs-primary-*))`, so
+	setting the nine primary roles once turns every component pink: links,
+	focus rings, checks and radios, range focus, nav pills, progress bars,
+	pagination, badges, buttons and the datepicker range.
+
+	Loaded OUTSIDE `@layer components` on purpose: Bootstrap declares these on
+	an unlayered `:root, :host`, which beats any layered rule. Same specificity
+	and loaded later (style.min.css enqueues after bootstrap.min.css), so these
+	win.
+
+	Dark values follow the site's Light/Dark/Auto switch. The switch sets
+	`data-bs-theme` on <html> (Auto resolves to light or dark there too), and
+	Bootstrap maps that to `color-scheme`, which is what `light-dark()` reads.
+
+	WCAG AA, measured. Light page is white, dark page is #333 (grey-deep):
+	- base, pink: links on white 4.6:1. Dark-mode links use fg.
+	- fg: light pink-deep, 7.07:1 on white and 4.91:1 on bg-muted. Plain pink
+	  is only 3.19:1 on the pale surfaces. Dark pink-light, 8.77:1 on #333.
+	  Plain pink there is 2.75:1, so never use it for dark-mode text.
+	- fg-emphasis: one step stronger than fg in each mode, on bg-subtle and
+	  bg-muted.
+	- bg + contrast: white on pink, 4.6:1, in both modes.
+	- focus-ring: light pink-deep, 7.07:1 on white. Dark pink-light, 8.77:1
+	  on #333. Matches the text-input focus rings in _forms.scss.
+*/
+:root,
+:host {
+	--bs-primary-base: #{colors.$lwtv-pink};
+	--bs-primary-fg: light-dark(#{colors.$lwtv-pink-deep}, #{colors.$lwtv-pink-light});
+	--bs-primary-fg-emphasis:
+		light-dark(
+			color-mix(in oklch, #{colors.$lwtv-pink-deep} 70%, #{colors.$black}),
+			color-mix(in oklch, #{colors.$lwtv-pink-light} 50%, #{colors.$white})
+		);
+	--bs-primary-bg: #{colors.$lwtv-pink};
+	--bs-primary-bg-subtle:
+		light-dark(
+			color-mix(in oklch, #{colors.$lwtv-pink-light} 50%, #{colors.$white}),
+			color-mix(in oklch, #{colors.$lwtv-pink-deep} 35%, #{colors.$lwtv-grey-deep})
+		);
+	--bs-primary-bg-muted:
+		light-dark(
+			#{colors.$lwtv-pink-light},
+			color-mix(in oklch, #{colors.$lwtv-pink-deep} 60%, #{colors.$lwtv-grey-deep})
+		);
+	--bs-primary-border: light-dark(#{colors.$lwtv-pink}, #{colors.$lwtv-pink-medium});
+	--bs-primary-focus-ring: light-dark(#{colors.$lwtv-pink-deep}, #{colors.$lwtv-pink-light});
+	--bs-primary-contrast: #{colors.$white};
+}

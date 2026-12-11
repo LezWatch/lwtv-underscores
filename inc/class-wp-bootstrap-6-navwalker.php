@@ -161,10 +161,21 @@ class WP_Bootstrap_Navwalker extends Walker_Nav_Menu {
 	 * @see Walker_Nav_Menu::start_el()
 	 *
 	 * @param string           $output Used to append additional content (passed by reference).
-	 * @param WP_Nav_Menu_Item $item   Menu item data object.
+	 * @param WP_Post|stdClass $item   Menu item data object.
 	 * @param int              $depth  Depth of menu item. Used for padding.
 	 * @param WP_Nav_Menu_Args $args   An object of `wp_nav_menu()` arguments.
 	 * @param int              $id     Current item ID.
+	 *
+	 * @phpstan-param object{
+	 *     ID: int|string,
+	 *     title: string,
+	 *     classes?: string[],
+	 *     target?: string,
+	 *     xfn?: string,
+	 *     url?: string|false,
+	 *     attr_title?: string,
+	 *     current?: bool,
+	 * } $item
 	 */
 	public function start_el( &$output, $item, $depth = 0, $args = null, $id = 0 ) {
 		if ( isset( $args->item_spacing ) && 'discard' === $args->item_spacing ) {
@@ -244,7 +255,7 @@ class WP_Bootstrap_Navwalker extends Walker_Nav_Menu {
 		 * @since WP 4.4.0
 		 *
 		 * @param WP_Nav_Menu_Args $args  An object of `wp_nav_menu()` arguments.
-		 * @param WP_Nav_Menu_Item $item  Menu item data object.
+		 * @param object           $item  Menu item data object.
 		 * @param int              $depth Depth of menu item. Used for padding.
 		 *
 		 * @var WP_Nav_Menu_Args
@@ -275,7 +286,7 @@ class WP_Bootstrap_Navwalker extends Walker_Nav_Menu {
 		 * @since WP 4.1.0 The `$depth` parameter was added.
 		 *
 		 * @param string           $menu_id The ID that is applied to the menu item's `<li>` element.
-		 * @param WP_Nav_Menu_Item $item    The current menu item.
+		 * @param object           $item    The current menu item.
 		 * @param WP_Nav_Menu_Args $args    An object of `wp_nav_menu()` arguments.
 		 * @param int              $depth   Depth of menu item. Used for padding.
 		 */
@@ -415,7 +426,7 @@ class WP_Bootstrap_Navwalker extends Walker_Nav_Menu {
 		 * @since WP 4.4.0
 		 *
 		 * @param string           $title The menu item's title.
-		 * @param WP_Nav_Menu_Item $item  The current menu item.
+		 * @param object           $item  The current menu item.
 		 * @param WP_Nav_Menu_Args $args  An object of `wp_nav_menu()` arguments.
 		 * @param int              $depth Depth of menu item. Used for padding.
 		 */

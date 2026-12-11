@@ -67,12 +67,6 @@ parameters:
 			path: ../../inc/template-tags.php
 
 		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, \(float\|int\) given\.$#'
-			identifier: argument.type
-			count: 2
-			path: ../../inc/template-tags.php
-
-		-
 			message: '#^Function wp_kses_post invoked with 3 parameters, 1 required\.$#'
 			identifier: arguments.count
 			count: 1
@@ -319,12 +313,6 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/_components/class-of-the-day.php
 
 		-
-			message: '#^Parameter \#1 \$text of function esc_html expects string, int\<0, max\>\|false given\.$#'
-			identifier: argument.type
-			count: 2
-			path: ../../plugins/lwtv-plugin/php/_components/class-of-the-day.php
-
-		-
 			message: '#^Result of method LWTV\\Plugin\:\:hide_actor_data\(\) \(void\) is used\.$#'
 			identifier: method.void
 			count: 2
@@ -341,24 +329,6 @@ parameters:
 			identifier: isset.variable
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/_components/class-of-the-day.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, int\<min, \-1\>\|int\<1, max\> given\.$#'
-			identifier: argument.type
-			count: 7
-			path: ../../plugins/lwtv-plugin/php/_components/class-plugins.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/_components/class-plugins.php
-
-		-
-			message: '#^Result of function the_title \(void\) is used\.$#'
-			identifier: function.void
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/_components/class-plugins.php
 
 		-
 			message: '#^PHPDoc tag @param references unknown parameter\: \$date$#'
@@ -557,30 +527,6 @@ parameters:
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/admin-menu/class-validation.php
-
-		-
-			message: '#^Parameter \#2 \$args of function register_block_type expects array\{api_version\?\: string, title\?\: string, category\?\: string\|null, parent\?\: array\<string\>\|null, ancestor\?\: array\<string\>\|null, allowed_blocks\?\: array\<string\>\|null, icon\?\: string\|null, description\?\: string, \.\.\.\}, array\{api_version\: 3, attributes\: array\{taxonomy\: array\{type\: ''string''\}\}, render_callback\: array\{\$this\(LWTV\\Blocks\\Serverside\), ''render_glossary''\}\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/blocks/class-serverside.php
-
-		-
-			message: '#^Parameter \#2 \$args of function register_block_type expects array\{api_version\?\: string, title\?\: string, category\?\: string\|null, parent\?\: array\<string\>\|null, ancestor\?\: array\<string\>\|null, allowed_blocks\?\: array\<string\>\|null, icon\?\: string\|null, description\?\: string, \.\.\.\}, array\{api_version\: 3, attributes\: array\{users\: array\{type\: ''string''\}, format\: array\{type\: ''string''\}\}, render_callback\: array\{\$this\(LWTV\\Blocks\\Serverside\), ''render_author_box''\}\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/blocks/class-serverside.php
-
-		-
-			message: '#^Parameter \#2 \$args of function register_block_type expects array\{api_version\?\: string, title\?\: string, category\?\: string\|null, parent\?\: array\<string\>\|null, ancestor\?\: array\<string\>\|null, allowed_blocks\?\: array\<string\>\|null, icon\?\: string\|null, description\?\: string, \.\.\.\}, array\{api_version\: 3, render_callback\: array\{\$this\(LWTV\\Blocks\\Serverside\), ''render_private…''\}\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/blocks/class-serverside.php
-
-		-
-			message: '#^Parameter \#2 \$args of function register_block_type expects array\{api_version\?\: string, title\?\: string, category\?\: string\|null, parent\?\: array\<string\>\|null, ancestor\?\: array\<string\>\|null, allowed_blocks\?\: array\<string\>\|null, icon\?\: string\|null, description\?\: string, \.\.\.\}, array\{api_version\: 3, render_callback\: array\{\$this\(LWTV\\Blocks\\Serverside\), ''render_tvshow…''\}\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/blocks/class-serverside.php
 
 		-
 			message: '#^Cannot call method format\(\) on object\|string\.$#'
@@ -819,12 +765,6 @@ parameters:
 		-
 			message: '#^Call to method have_posts\(\) on an unknown class LWTV\\Queeries\\WP_Query\.$#'
 			identifier: class.notFound
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/cpts/class-related-posts.php
-
-		-
-			message: '#^Comparison operation "\>\=" between array\{term_id\: string, term_taxonomy_id\: string\} and 1 results in an error\.$#'
-			identifier: greaterOrEqual.invalid
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/cpts/class-related-posts.php
 
@@ -1099,12 +1039,6 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/features/class-plugin-age.php
 
 		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/features/class-plugin-age.php
-
-		-
 			message: '#^Method LWTV\\Features\\Shortcodes\:\:screener\(\) with return type void returns string but should not return anything\.$#'
 			identifier: return.void
 			count: 1
@@ -1169,18 +1103,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/grading/class-tvmaze.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, int given\.$#'
-			identifier: argument.type
-			count: 4
-			path: ../../plugins/lwtv-plugin/php/plugins/acf/class-number-slider.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_html expects string, int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/plugins/acf/class-number-slider.php
 
 		-
 			message: '#^Variable \$excerpt on left side of \?\? always exists and is not nullable\.$#'
@@ -1277,12 +1199,6 @@ parameters:
 			identifier: parameter.notFound
 			count: 4
 			path: ../../plugins/lwtv-plugin/php/plugins/class-related-posts-by-taxonomy.php
-
-		-
-			message: '#^PHPDoc tag @param references unknown parameter\: \$query$#'
-			identifier: parameter.notFound
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/plugins/class-searchwp.php
 
 		-
 			message: '#^Access to property \$query_vars on an unknown class LWTV\\Plugins\\FacetWP\\WP_Query\.$#'
@@ -2335,18 +2251,6 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/statistics/class-stats-generator.php
 
 		-
-			message: '#^Parameter \#1 \$text of function esc_html expects string, int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/statistics/templates/actors.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_html expects string, int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/statistics/templates/characters.php
-
-		-
 			message: '#^Comparison operation "\>" between int\<1, max\> and 0 is always true\.$#'
 			identifier: greater.alwaysTrue
 			count: 1
@@ -2365,46 +2269,10 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/statistics/templates/characters/overview.php
 
 		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, float\|int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/statistics/templates/main/around-the-world.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_html expects string, float\|int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/statistics/templates/main/around-the-world.php
-
-		-
 			message: '#^Variable \$statstype might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/statistics/templates/main/tabbar.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, float\|int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/statistics/templates/main/where-tv-lives.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_html expects string, float\|int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/statistics/templates/main/where-tv-lives.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/statistics/templates/partials/donut.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_html expects string, int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/statistics/templates/shows.php
 
 		-
 			message: '#^Comparison operation "\>" between int\<1, max\> and 0 is always true\.$#'
@@ -2761,12 +2629,6 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/this-year/templates/overview.php
 
 		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, float given\.$#'
-			identifier: argument.type
-			count: 2
-			path: ../../plugins/lwtv-plugin/php/this-year/templates/overview.php
-
-		-
 			message: '#^Parameter \#1 \$this_year of method LWTV\\This_Year\\Format\\New_Shows_Formatter\:\:format_by_format_for_year\(\) expects int, string given\.$#'
 			identifier: argument.type
 			count: 1
@@ -2777,6 +2639,24 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/this-year/templates/overview.php
+
+		-
+			message: '#^Parameter \#1 \$single of function _n expects literal\-string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/lwtv-plugin/php/validator/class-report.php
+
+		-
+			message: '#^Parameter \#2 \$plural of function _n expects literal\-string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/lwtv-plugin/php/validator/class-report.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between false and mixed will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../plugins/lwtv-plugin/php/wp-cli/cli-cache.php
 
 		-
 			message: '#^Parameter \#1 \$post of function get_post_type expects int\|WP_Post\|null, string given\.$#'
@@ -2837,42 +2717,6 @@ parameters:
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/wp-cli/cli-tvmaze.php
-
-		-
-			message: '#^Call to static method get_engine_settings\(\) on an unknown class SearchWP\\Settings\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../searchform.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between ''default'' and ''actors''\|''characters''\|''shows'' will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: ../../searchform.php
-
-		-
-			message: '#^Call to static method get_display_data\(\) on an unknown class SearchWP_Live_Search_Template\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../searchwp-live-ajax-search/live-search-results.php
-
-		-
-			message: '#^Call to static method render_no_results_message\(\) on an unknown class SearchWP_Live_Search_Template\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../searchwp-live-ajax-search/live-search-results.php
-
-		-
-			message: '#^Function searchwp_live_search not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: ../../searchwp-live-ajax-search/live-search-results.php
-
-		-
-			message: '#^Call to static method get_engine_settings\(\) on an unknown class SearchWP\\Settings\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../searchwp-modal-form/lwtv.php
 
 		-
 			message: '#^Variable \$post might not be defined\.$#'
@@ -2959,30 +2803,6 @@ parameters:
 			path: ../../template-parts/excerpt/shows.php
 
 		-
-			message: '#^Parameter \#1 \$args of function wp_nav_menu expects array\{menu\?\: int\|string\|WP_Term, menu_class\?\: string, menu_id\?\: string, container\?\: string, container_class\?\: string, container_id\?\: string, container_aria_label\?\: string, fallback_cb\?\: \(callable\(\)\: mixed\)\|false, \.\.\.\}, array\{menu\: ''primary'', theme_location\: ''primary'', depth\: 3, container\: false, menu_class\: ''navbar\-nav justify…'', fallback_cb\: ''wp_page_menu'', walker\: WP_Bootstrap_Navwalker, items_wrap\: ''\<ul id\="%%1\$s" class…''\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../template-parts/header/navbar.php
-
-		-
-			message: '#^Call to static method get_engine_settings\(\) on an unknown class SearchWP\\Settings\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../template-parts/header/searchbox-searchwp.php
-
-		-
-			message: '#^Function searchwp_modal_form_get_template_from_label not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: ../../template-parts/header/searchbox-searchwp.php
-
-		-
-			message: '#^Function searchwp_modal_form_get_template_hash not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: ../../template-parts/header/searchbox-searchwp.php
-
-		-
 			message: '#^Parameter \#1 \$tag of function get_tag_link expects int\|object, string given\.$#'
 			identifier: argument.type
 			count: 1
@@ -3043,12 +2863,6 @@ parameters:
 			path: ../../template-parts/partials/actors/social.php
 
 		-
-			message: '#^Parameter \#1 \$text of function esc_html expects string, int\<2, max\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../template-parts/partials/characters/actors.php
-
-		-
 			message: '#^Parameter \#1 \(array\) of echo cannot be converted to string\.$#'
 			identifier: echo.nonString
 			count: 1
@@ -3065,12 +2879,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: ../../template-parts/partials/characters/gender-sexuality.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_html expects string, int\<2, max\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../template-parts/partials/characters/shows.php
 
 		-
 			message: '#^Parameter \#1 \(array\) of echo cannot be converted to string\.$#'
