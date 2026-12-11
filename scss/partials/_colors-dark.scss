@@ -68,6 +68,25 @@
 		}
 	}
 
+	// Card titles sit on the dark grey-medium card (#6a5d5d), where the
+	// pink-light link color is 4.37:1 and the purple-light hover lower
+	// still. White is 6.29:1 in every state; hover and focus underline
+	// instead of changing color.
+	.card-title a {
+		color: colors.$white;
+
+		&:visited {
+			color: colors.$white;
+		}
+
+		&:hover,
+		&:focus,
+		&:active {
+			color: colors.$white;
+			text-decoration: underline;
+		}
+	}
+
 	.card-meta svg * {
 		fill: colors.$white !important;
 	}

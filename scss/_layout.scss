@@ -627,6 +627,13 @@ h1.entry-title {
 			float: none;
 		}
 
+		// Plain pink is 4.14:1 on the light #f3f3f3 bar. The primary fg token
+		// is pink-deep in light mode (6.37:1) and pink-light in dark. Hover,
+		// focus and active keep each mode's own link colors.
+		a.breadcrumb-item:not(:hover, :focus, :active) {
+			color: var(--bs-primary-fg);
+		}
+
 		// Bootstrap 6 dropped v5's CSS "/" divider in favour of separate
 		// .breadcrumb-divider elements; put v5's back for these TOC links.
 		.breadcrumb-item + .breadcrumb-item {
@@ -1871,6 +1878,33 @@ section#characters {
 		height: 12px;
 		width: 12px;
 		margin-right: 6px;
+	}
+}
+
+/* External score buttons (plugins/lwtv-plugin/php/grading/class-display.php) */
+
+// Each button's background is inline and fixed, so its foreground is fixed
+// too, in every color mode. On its own background: TMDB navy takes white
+// (15.52:1); LWTV pink (5.37:1) and TVMaze teal (5.80:1) take black. The
+// score number is SVG text on the light disc: black there is 18.93:1.
+.lwtv-score-btn {
+
+	&--dark {
+		--bs-btn-color: #{colors.$black};
+		--bs-btn-hover-color: #{colors.$black};
+		--bs-btn-active-color: #{colors.$black};
+		color: colors.$black;
+	}
+
+	&--light {
+		--bs-btn-color: #{colors.$white};
+		--bs-btn-hover-color: #{colors.$white};
+		--bs-btn-active-color: #{colors.$white};
+		color: colors.$white;
+	}
+
+	.percentage {
+		fill: colors.$black;
 	}
 }
 
