@@ -1111,12 +1111,6 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/plugins/class-acf.php
 
 		-
-			message: '#^Function remove_action invoked with 4 parameters, 2\-3 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/plugins/class-actionscheduler.php
-
-		-
 			message: '#^Variable \$clean_urls in empty\(\) always exists and is not falsy\.$#'
 			identifier: empty.variable
 			count: 2
