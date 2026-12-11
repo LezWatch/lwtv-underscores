@@ -62,7 +62,7 @@ One per **published** post. Linked shows, characters and actors are named only w
 - `character_count`: how many published characters, counted before `characters` drops repeated names, so two characters who share a name both count. The search modal shows it ("2014 · 4 characters"); before a shows reindex it falls back to the length of `characters`.
 - `years`: start and finish years (via `Shows\Airdates::get()`), `"2024"` for a show still airing.
 - `worth_it_rank`: Yes 3, Meh 2, TBD 1, No 0. `score`: `lezshows_the_score`.
-- `stations`, `nations`: stored for filtering and display, not searched.
+- `stations`, `nations`: stored for filtering and display. Both are also searchable, at the lowest rank (`stations` since #847), so a title match always wins.
 
 **Actor** (`Build\Actor_Document`):
 
@@ -116,7 +116,7 @@ One per **published** post. Linked shows, characters and actors are named only w
 
 **Characters:** searchable `name`, `shows`, `actors`; ranking v1.57 defaults then `role_rank:desc` (a name match wins, then the bigger role, then show-name matches); stop words `from`, `on` ("Mel from Slo-Pitch" searches as "Mel Slo-Pitch"); filterable `role`, `id`.
 
-**Shows:** searchable `name`, `qualifier`, `alt_names`, `characters`, `actors`, `years`, `nations`; ranking v1.57 defaults then `worth_it_rank:desc`, `score:desc`; stop words `from`, `on`, `with`; no typos on `nations` (the shows default in `Build\Typo_Tolerance`; see Typo tolerance under Search settings); filterable `id`, `worth_it`, `stations`, `nations`. Nations are last, so a name match always outranks "made in": "japan" finds Japan Sinks first, then the Japanese shows. That's what lets the `kdrama` synonym group (with `south korea`) find Korean shows. A country word now lists that country's shows ("usa" ≈ 1,300 on lwtv.local).
+**Shows:** searchable `name`, `qualifier`, `alt_names`, `characters`, `actors`, `years`, `nations`, `stations`; ranking v1.57 defaults then `worth_it_rank:desc`, `score:desc`; stop words `from`, `on`, `with`; no typos on `nations` (the shows default in `Build\Typo_Tolerance`; see Typo tolerance under Search settings); filterable `id`, `worth_it`, `stations`, `nations`. Nations are last, so a name match always outranks "made in": "japan" finds Japan Sinks first, then the Japanese shows. That's what lets the `kdrama` synonym group (with `south korea`) find Korean shows. A country word now lists that country's shows ("usa" ≈ 1,300 on lwtv.local).
 
 **Content:** searchable `title`, `tags`, `excerpt`, `categories`, `body`; displayed: everything except `body` and `type_rank`; ranking v1.57 defaults then `type_rank:desc`, `date:desc` (Mika, 2026-11-25: on a tie, evergreen pages beat articles, then newer articles beat older); filterable `id`, `type`, `categories`; sortable `date`; no stop words. So "batwoman" finds the articles tagged or titled Batwoman before roundups that mention it, "show scores" and "contact" find their pages first.
 
@@ -230,6 +230,18 @@ When the modal's switch is on for the request (`Search_Modal::enabled()`, the sa
 **Fallback.** A `WP_Error` (transport, non-2xx, timeout, or a 2xx without `results`) or a response `parse()` rejects is logged to the `meilisearch` debug topic (as `Search page fell back to WordPress search: …`), and nothing is hooked: the main query runs exactly as it does with the switch off, which is WordPress's own search, and `search.php` renders its card grid. With the switch off or the module unconfigured, the page is byte-for-byte what it was.
 
 **Accepted gaps.** SearchWP Redirects and Custom Results Order only ran inside SearchWP's query, so they never applied while the switch was on. Both were dropped rather than ported (Mika, 2026-11-26; see the [retire-searchwp.md](../plans/retire-searchwp.md) runbook), which is what let the switch go to `'everyone'`.
+
+## Station results
+
+A search that names a network or streaming service ("BBC", "Netflix", "BBC One", "Max") shows a station result first: "Shows on BBC One", the show count, and links to `/station/<slug>/` and `/statistics/stations/?station=<slug>`. It's added above the results in the modal, the sidebar box (All and Shows scopes) and the results page (page 1 of All and Shows), never instead of them (#847).
+
+**Matching.** `Build\Station_Match` (pure, unit-tested) builds a lookup from every `lez_stations` term with shows: compact keys (folded with `remove_accents`, lowercased, `&` read as "and", everything but letters and digits dropped) mapped to station positions, best first. A key is the whole term, never a word inside a longer one; that's what `stations` in the shows `searchableAttributes` is for. Exact keys are a station's name, slug and aliases ("BBC One" = "bbc-one" = "BBCOne"); family keys are the leading words of a name or alias, so "BBC" finds BBC One, BBC Two and BBC Three (whole words only, so never CBBC; at least 3 characters; never a lone stopword such as "the"). Exact first, then family, each by show count; at most 3.
+
+**Aliases.** The station term's **Other Names** field (`lez_termsmeta_other_names`, acf-json `group_lwtv_term_stations`), one per line or comma: BBC1 on BBC One, Max on HBO Max, Amazon on Prime Video. Never shown on the site. Not Rules synonyms, because a synonym expands the query in every index: "max" → "hbo max" would change every search for a character named Max.
+
+**Glue.** `Station_Lookup` reads the terms, caches the lookup in the `lwtv_meili_station_lookup` transient for a day, and drops it when a station term is created, edited or deleted, a post's stations change, or a show is published or unpublished. The results page calls `Station_Lookup::find()`; its rows arrive as `stations` in `meili_search_results()` and render with `template-parts/search/meili-stations.php`. The modal and sidebar fetch the lookup once per page, the first time a box is used, from public `GET lwtv/v1/search-stations` (hidden from the REST index, `Cache-Control: public, max-age=3600`, about 9 KB gzipped), and `stationsFor()` in `meili-search.js` only folds the term and reads its key (`stationKey()` ports `Station_Match::key()`). The fetch never holds up a search; a station result that arrives late is drawn then.
+
+**Analytics.** A station result counts as hits (one per station) in the modal's, the sidebar's and the results page's log entries, so these terms stop showing as "Nothing in Shows".
 
 ## FacetWP keyword facets
 

@@ -27,7 +27,7 @@ class RouteSchemasTest extends TestCase {
 		foreach ( array( 'catalogue', 'availability' ) as $method ) {
 			$out[ 'app ' . $method ] = array( App_Schema::$method() );
 		}
-		foreach ( array( 'settings', 'status', 'tasks', 'jobs', 'typo', 'index_settings', 'dictionary', 'rules', 'rules_test', 'compare', 'analytics', 'dismissals', 'search_log', 'name_check' ) as $method ) {
+		foreach ( array( 'settings', 'status', 'tasks', 'jobs', 'typo', 'index_settings', 'dictionary', 'rules', 'rules_test', 'compare', 'analytics', 'dismissals', 'search_log', 'stations', 'name_check' ) as $method ) {
 			$out[ 'admin ' . $method ] = array( Admin_Schema::$method() );
 		}
 		return $out;

@@ -444,6 +444,24 @@ class Admin_Schema {
 	}
 
 	/**
+	 * /search-stations response.
+	 *
+	 * @return array
+	 */
+	public static function stations(): array {
+		return Schema::route(
+			__( 'Search station lookup', 'lwtv-underscores' ),
+			__( 'The station matches for the search modal: stations (name, slug, count, url, stats) and keys, each a compact search term mapped to station positions, best first. Public and cacheable; built by LWTV\\Meilisearch\\Build\\Station_Match::lookup().', 'lwtv-underscores' ),
+			Schema::obj(
+				array(
+					'stations' => Schema::list_of( Schema::scalar( 'object' ) ),
+					'keys'     => Schema::scalar( 'object', __( 'Compact term => station positions.', 'lwtv-underscores' ) ),
+				)
+			)
+		);
+	}
+
+	/**
 	 * Describe the registered /actors/name-check args.
 	 *
 	 * @param array $args Registered args (name, exclude).
