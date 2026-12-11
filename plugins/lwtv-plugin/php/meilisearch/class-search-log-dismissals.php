@@ -195,19 +195,25 @@ class Search_Log_Dismissals {
 
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Custom table.
-		$deleted = Search_Log_Store::quietly(
-			fn() => $wpdb->delete(
-				self::table(),
-				array(
-					'term_key'    => Search_Log_Worklist::key( $term ),
-					'index_scope' => $scope,
-				),
-				array( '%s', '%s' )
-			)
-		);
+		// Every key the term has had, so a dismissal stored before leading
+		// articles were dropped from keys is undone too.
+		$total = 0;
+		foreach ( Search_Log_Worklist::keys_of( $term ) as $key ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Custom table.
+			$deleted = Search_Log_Store::quietly(
+				fn() => $wpdb->delete(
+					self::table(),
+					array(
+						'term_key'    => $key,
+						'index_scope' => $scope,
+					),
+					array( '%s', '%s' )
+				)
+			);
+			$total  += is_int( $deleted ) ? $deleted : 0;
+		}
 
-		return is_int( $deleted ) && $deleted > 0;
+		return $total > 0;
 	}
 
 	/**

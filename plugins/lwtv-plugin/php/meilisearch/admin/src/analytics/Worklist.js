@@ -1,7 +1,9 @@
 /**
  * The failed searches to review, from Build\Search_Log_Worklist: one row per
- * term with the scopes it failed in, a filter by group, one fitting action per
- * row, and dismissal of the whole row or of one scope.
+ * term (every spelling of it, leading article or not) with the scopes it failed
+ * in, a filter by group, the fitting actions per row (fix it here, then look it
+ * up on Google, worded for the scope it failed in), and dismissal of the whole
+ * row or of one scope.
  */
 import { Button } from '@wordpress/components';
 import { useState } from '@wordpress/element';
@@ -239,6 +241,29 @@ export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
 								<span className="lwtv-analytics__item-why">
 									{ why( item ) }
 								</span>
+								{ item.variants?.length > 0 && (
+									<span className="lwtv-analytics__item-variants">
+										{ sprintf(
+											/* translators: %s: other spellings of the search term, e.g. "Hunting wives". */
+											__(
+												'Also searched as %s.',
+												'lwtv-underscores'
+											),
+											item.variants
+												.map( ( v ) =>
+													sprintf(
+														/* translators: %s: a spelling of the search term. */
+														__(
+															'“%s”',
+															'lwtv-underscores'
+														),
+														v
+													)
+												)
+												.join( ', ' )
+										) }
+									</span>
+								) }
 								{ CAN_MANAGE && item.scopes.length > 1 && (
 									<span className="lwtv-analytics__item-scopes">
 										{ item.scopes.map( ( s ) => (
@@ -314,6 +339,17 @@ export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
 									>
 										{ __(
 											'Search shows',
+											'lwtv-underscores'
+										) }
+									</NewTabLink>
+								) }
+								{ item.google_url && (
+									<NewTabLink
+										className="button"
+										href={ item.google_url }
+									>
+										{ __(
+											'Search Google',
 											'lwtv-underscores'
 										) }
 									</NewTabLink>

@@ -245,6 +245,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-sear
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-csv.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-analytics-access.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-worklist.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-google.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-daily.php';
 // Data Architecture docs generator: ACF JSON arrays in, doc model / Markdown out.
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/docs/build/class-acf-schema.php';
