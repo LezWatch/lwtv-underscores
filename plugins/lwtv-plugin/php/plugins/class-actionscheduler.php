@@ -148,9 +148,18 @@ class ActionScheduler {
 	/**
 	 * Remove logging from ignored actions
 	 *
+	 * Action Scheduler attaches its logger on `init` priority 1, so by
+	 * priority 10 the hook exists to remove. When Action Scheduler isn't
+	 * loaded (plugin deactivated, or its files unreadable), there's nothing
+	 * to unhook, and calling the class would fatal the whole request.
+	 *
 	 * @return void
 	 */
 	public function remove_ignored_action_logging() {
+		if ( ! class_exists( 'ActionScheduler_Logger' ) ) {
+			return;
+		}
+
 		$logger = \ActionScheduler_Logger::instance();
 		remove_action( 'action_scheduler_execution_ignored', array( $logger, 'log_ignored_action' ), 10, 2 );
 	}
