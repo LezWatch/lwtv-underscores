@@ -865,7 +865,6 @@ class WP_CLI_LWTV_Audit {
 				return array();
 			default:
 				\WP_CLI::error( 'Invalid --roles option. Allowed values: all, regular, recurring, guests, none.' );
-				return array();
 		}
 	}
 
@@ -1291,7 +1290,6 @@ class WP_CLI_LWTV_Audit {
 		}
 
 		\WP_CLI::error( 'Invalid --letter. Use a-z, num (#), or intl (-).' );
-		return '';
 	}
 
 	/**

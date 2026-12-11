@@ -80,7 +80,7 @@ class Plugins implements Component, Templater {
 								rel="nofollow noopener noreferrer"
 								data-shared="sharing-bluesky-<?php echo esc_attr( $post_id ); ?>"
 								class="share-bluesky lwtv-share-button share-icon no-text"
-								href="https://bsky.app/intent/compose?text=<?php echo esc_url( $post_url ); ?>&text=<?php echo esc_attr( the_title() ); ?>"
+								href="https://bsky.app/intent/compose?text=<?php echo esc_url( $post_url ); ?>&text=<?php echo esc_attr( $title ); ?>"
 								target="_blank"
 								title="Click to share on Bluesky"
 								onclick="window.open(this.href, '', 'menubar=no,toolbar=no,resizable=yes,scrollbars=yes,height=468,width=768');return false;"
