@@ -2,7 +2,7 @@
 
 * Replaced by: Meilisearch (see [meilisearch.md](meilisearch.md))
 * Issue: [#749](https://github.com/LezWatch/lwtv-underscores/issues/749)
-* Status (2026-11-27): **Cut over.** Meilisearch has been the live search since 8.0.0, with the switch on for everyone, and SearchWP's plugins are deactivated on production. Next is [Cleanup](#cleanup-after-two-weeks-with-no-rollback), on or after 2026-12-11.
+* Status (2026-12-11): **Retired in code (8.1.7).** Meilisearch has been the live search since 8.0.0, with the switch on for everyone. SearchWP's plugins have been deactivated on production since 2026-11-27, and the theme and plugin no longer have any SearchWP code (see [Code](#code-one-pr)). Left for a human: [Plugins and data](#plugins-and-data) on staging and production. Once the theme release is deployed there is no SearchWP rollback.
 
 SearchWP indexes ~15,000 posts into its own MySQL tables (`wp_searchwp_index` alone is ~620,000 rows, 175 MB on a copy of production). Its documented comfortable ceiling is around 20,000 posts, and the site adds 10 to 50 a day. This runbook is the order of operations for getting off it without breaking search for a single visitor.
 
@@ -81,7 +81,7 @@ Reactivate the five plugins and switch the UI back. SearchWP's tables are untouc
 
 ## Cleanup (after two weeks with no rollback)
 
-WE ARE HERE.
+Code: done in 8.1.7. Plugins and data: for a human, on each server, after the 8.1.7 deploy.
 
 ### Plugins and data
 
@@ -93,6 +93,16 @@ WE ARE HERE.
    - Post meta: `meta_key LIKE '%searchwp%'` (about 26 rows, mostly the pins).
 
 ### Code (one PR)
+
+Done in 8.1.7 (issue [#749](https://github.com/LezWatch/lwtv-underscores/issues/749)), 2026-12-11. Notes:
+
+- The `.lwtv-search-scope` pill rules moved to `_meili-search-page.scss`. Their dark-mode rule stayed in `_colors-dark.scss`, where every dark override lives (the `color-mode(dark)` mixin wraps that file).
+- The header modal's fallback is now always the "Search is unavailable right now" message with a link to the results page, which falls back to WordPress search. The FacetWP engines and the results page fall back to WordPress search too.
+- Also removed: the `headshot-search` image size (only SearchWP Live Search used it), the sidebar form's SearchWP scope radios and script, `data-swplive` on the header search box, and the Search Settings `fallback` field (always WordPress now).
+- `.github/phpstan/phpstan-baseline.neon` was not regenerated in that PR: the stubs group owns the baseline for 8.1.7.
+
+The list as planned:
+
 
 - Delete `searchwp-modal-form/`, `searchwp-live-ajax-search/`, `template-parts/header/searchbox-searchwp.php`, `scss/addons/_searchwp.scss` (first move its `.lwtv-search-scope` pill rules, and their dark-mode rules in `_colors-dark.scss`, into `_meili-search-page.scss`: the sidebar card still uses them) and its `meta.load-css` line in `style.scss`, and the `.searchwp-*` rules in `scss/partials/_colors-dark.scss`.
 - Delete `plugins/lwtv-plugin/php/plugins/class-searchwp.php` and its `new SearchWP()` in `_components/class-plugins.php`.

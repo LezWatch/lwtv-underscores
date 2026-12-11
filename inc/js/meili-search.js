@@ -6,7 +6,8 @@
  * (for example to check the pure helpers in the console) has no side effects.
  *
  * Index text only ever reaches the page through textContent or setAttribute.
- * If Meilisearch fails or is slow, the SearchWP modal takes over.
+ * If Meilisearch fails or is slow, the modal links to the results page,
+ * which falls back to WordPress's own search.
  */
 
 const SEP = ' · ';
@@ -427,16 +428,6 @@ function start( cfg ) {
 		( type ? '&type=' + encodeURIComponent( type ) : '' );
 
 	/**
-	 * The hidden SearchWP trigger, when its modal is on the page.
-	 *
-	 * @return {Element|null} Trigger.
-	 */
-	const fallbackTrigger = () =>
-		document.querySelector(
-			'[data-lwtv-meili-fallback] [data-searchwp-modal-trigger]'
-		);
-
-	/**
 	 * Select a tab. Moves focus only when asked to (a user action).
 	 *
 	 * @param {string}  type  Tab type.
@@ -758,72 +749,29 @@ function start( cfg ) {
 	}
 
 	/**
-	 * Open the SearchWP modal with the query, or say search is unavailable.
+	 * Say search is unavailable, with a link to the results page, which
+	 * falls back to WordPress's own search.
 	 *
 	 * @param {string} q Search term.
 	 */
 	function openFallback( q ) {
-		const trigger = fallbackTrigger();
-
-		if ( ! trigger ) {
-			tabs.forEach( ( t ) =>
-				panelMessage(
-					t,
-					strings.unavailable,
-					strings.searchPage,
-					searchUrl( q )
-				)
-			);
-			status.textContent = strings.unavailable;
-			if ( ! dialog.open ) {
-				dialog.showModal();
-				input.focus();
-			}
-			return;
+		tabs.forEach( ( t ) =>
+			panelMessage(
+				t,
+				strings.unavailable,
+				strings.searchPage,
+				searchUrl( q )
+			)
+		);
+		status.textContent = strings.unavailable;
+		if ( ! dialog.open ) {
+			dialog.showModal();
+			input.focus();
 		}
-
-		if ( dialog.open ) {
-			dialog.close();
-		}
-		// SearchWP returns focus to whatever had it when its modal opened.
-		if ( opener && opener.isConnected ) {
-			opener.focus();
-		}
-		trigger.click();
-		const announcer = document.getElementById( 'lwtv-meili-announce' );
-		if ( announcer ) {
-			announcer.textContent = strings.fallback;
-		}
-
-		const modalId = trigger.getAttribute( 'data-searchwp-modal-trigger' );
-		const started = Date.now();
-		const fill = () => {
-			const modal = modalId ? document.getElementById( modalId ) : null;
-			const field = modal?.querySelector( 'input[data-swplive]' );
-			const shown =
-				modal && 'true' !== modal.getAttribute( 'aria-hidden' );
-			if ( field && shown ) {
-				if ( q ) {
-					field.value = q;
-					field.dispatchEvent(
-						new Event( 'input', { bubbles: true } )
-					);
-					// SearchWP Live Search listens for keyup.
-					field.dispatchEvent(
-						new KeyboardEvent( 'keyup', { bubbles: true } )
-					);
-				}
-				return;
-			}
-			if ( Date.now() - started < 1000 ) {
-				window.setTimeout( fill, 50 );
-			}
-		};
-		fill();
 	}
 
 	/**
-	 * Meilisearch failed: log (never the key) and hand over to SearchWP.
+	 * Meilisearch failed: log (never the key) and point to the results page.
 	 *
 	 * The search log entry goes at once, with no hit count.
 	 *
@@ -833,7 +781,7 @@ function start( cfg ) {
 	 */
 	function fail( reason, q, began ) {
 		// eslint-disable-next-line no-console
-		console.warn( 'LWTV search: falling back to SearchWP', reason );
+		console.warn( 'LWTV search: Meilisearch unavailable', reason );
 		fellBack = true;
 		logger.hold( {
 			q,
@@ -937,7 +885,7 @@ function start( cfg ) {
 	 */
 	function open( trigger ) {
 		// Set before the fallback check, so focus returns to this trigger
-		// (not the first one used) whichever modal opens.
+		// (not the first one used) when the dialog closes.
 		opener = trigger;
 		if ( fellBack ) {
 			openFallback( input.value.trim() );
@@ -968,7 +916,7 @@ function start( cfg ) {
 			controller.abort();
 			controller = null;
 		}
-		if ( opener && opener.isConnected && ! fellBack ) {
+		if ( opener && opener.isConnected ) {
 			opener.focus();
 		}
 	} );
@@ -1099,7 +1047,7 @@ function start( cfg ) {
 	 * status message per completed search. The scope pills (radios named
 	 * `type`) narrow it to one index; with none picked, the strongest match
 	 * wins, as in the modal. Any failure just hides the list: the form still
-	 * submits to the results page, which has its own SearchWP fallback.
+	 * submits to the results page, which falls back to WordPress search.
 	 *
 	 * @param {HTMLInputElement} field The sidebar search input.
 	 */

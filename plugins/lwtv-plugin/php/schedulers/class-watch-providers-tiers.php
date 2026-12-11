@@ -72,15 +72,4 @@ class Watch_Providers_Tiers {
 
 		return (int) $finish >= $year ? self::ON_AIR : self::ENDED;
 	}
-
-	/**
-	 * How long a show's answer is good for.
-	 *
-	 * @param string $finish Value of lezshows_airdates_finish.
-	 * @param int    $year   The current year, from the caller.
-	 * @return int Seconds; 0 means never refreshed automatically.
-	 */
-	public static function ttl_for( string $finish, int $year ): int {
-		return self::TTLS[ self::tier( $finish, $year ) ];
-	}
 }

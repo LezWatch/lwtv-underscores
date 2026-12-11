@@ -115,7 +115,6 @@ root `style.scss`; `_dynamic.scss` is generated at build time by
 │   ├── _facetwp.scss
 │   ├── _forms.scss
 │   ├── _relatedposts.scss
-│   ├── _searchwp.scss
 │   ├── _socialshare.scss
 │   ├── _stats.scss
 │   ├── _blocks-compat.scss - Block markup fixes loaded outside `@layer components` so they beat core's unlayered block CSS (aligned image gutters once theme.json drops the outer wrapper)
@@ -164,7 +163,7 @@ Template tags, walkers, widgets, and theme-side JS/CSS.
 │   ├── searchbox.js - Opens/closes the header search overlay (`#search`, Esc to close) and focuses the input when the collapse expands
 │   ├── skip-link-focus-fix.js - `_s` fix making skip-link targets focusable on hashchange
 │   ├── yikes-theme-scripts.min.js - BUILD OUTPUT bundling navigation + skip-link-focus-fix + lwtv-theme-scripts + a11y + searchbox + copy-post-link
-│   └── meili-search.js - Script module for the Meilisearch search modal: one multi-search per pause, ARIA tabs, SearchWP fallback; exports its pure helpers
+│   └── meili-search.js - Script module for the Meilisearch search modal: one multi-search per pause, ARIA tabs, "unavailable" fallback; exports its pure helpers
 ├── widgets/
 │   ├── calendar-widget.php - `LWTV_Calendar_Widget` ("LWTV Calendar"): today's air-date calendar card via the plugin's Calendar component
 │   ├── character-widget.php - `LWTV_Character_Widget` ("LWTV Recent Character"): most recently added character
@@ -176,18 +175,6 @@ Template tags, walkers, widgets, and theme-side JS/CSS.
 │   └── social-nav-widget.php - `LWTV_Social_Menu_Widget`: renders the `social_menu` location, horizontal or vertical
 ├── maintenance.php - Self-contained static 503 page served when a hard dependency is missing
 └── requirements.php - Hard dependency gate (ACF Pro); loaded first from functions.php
-
-## Plugin Specific files
-
-The following are custom templates for specific plugins
-
-### Search WP:
-
-├── searchwp-live-ajax-search/
-│   └── live-search-results.php
-
-├── searchwp-modal-form/
-│   └── lwtv.php
 
 ## Template Parts - `/template-parts/`
 
@@ -215,10 +202,9 @@ Contains all template part files and subfolders used for modular theme structure
 │   ├── last-death.php
 │   ├── lcp.php
 │   ├── navbar.php
-│   ├── searchbox-searchwp.php
 │   ├── searchbox.php
 │   ├── svg.php
-│   └── searchbox-meili.php - Meilisearch modal trigger; with `part => dialog`, the dialog, icon templates, config JSON and hidden SearchWP fallback
+│   └── searchbox-meili.php - Meilisearch modal trigger; with `part => dialog`, the dialog, icon templates and config JSON
 ├── overlays/
 │   ├── form-suggest-edit.php
 │   ├── related-articles.php
@@ -304,7 +290,7 @@ classes under test directly. Run with `vendor/bin/phpunit`.
 │   ├── Admin_Menu/ - The Exclusion Checker's override registry
 │   ├── Wikidata/ - WikiData QID trust rules
 │   ├── Postiz/ - New Shows announcement rules
-│   ├── Plugins/ - Plugin add-on logic: SearchWP alt-name matching, and the Gravity Forms sheet-triage rules (extraction, name match, row builder, sheet table, service-account JWT, triage decision and plan)
+│   ├── Plugins/ - Plugin add-on logic: the Gravity Forms sheet-triage rules (extraction, name match, row builder, sheet table, service-account JWT, triage decision and plan)
 │   ├── Relationships/ - Character link rows built from ACF field values
 │   ├── Rest_API/ - REST payload shapes: `/stats/years/` death years and `/export/full/characters/` rows
 │   ├── Schedulers/ - TMDB watch-provider refresh tiers

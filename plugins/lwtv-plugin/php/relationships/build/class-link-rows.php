@@ -141,41 +141,6 @@ class Link_Rows {
 	}
 
 	/**
-	 * The far side of each character row that involves a character.
-	 *
-	 * For a row (X, Y) or (Y, X), Y. Rows of other types, rows that don't
-	 * involve the character, and self-links are skipped.
-	 *
-	 * @param array $rows         Link rows.
-	 * @param int   $character_id The character (X).
-	 *
-	 * @return int[] Sorted, unique.
-	 */
-	public static function other_ids( array $rows, int $character_id ): array {
-		$ids = array();
-
-		foreach ( $rows as $row ) {
-			if ( ! isset( $row['object_type'], $row['character_id'], $row['object_id'] ) || 'character' !== $row['object_type'] ) {
-				continue;
-			}
-
-			$from = self::to_id( $row['character_id'] );
-			$to   = self::to_id( $row['object_id'] );
-
-			if ( $from === $character_id && $to >= 1 && $to !== $character_id ) {
-				$ids[] = $to;
-			} elseif ( $to === $character_id && $from >= 1 && $from !== $character_id ) {
-				$ids[] = $from;
-			}
-		}
-
-		$ids = array_values( array_unique( $ids ) );
-		sort( $ids );
-
-		return $ids;
-	}
-
-	/**
 	 * Difference between two ID sets.
 	 *
 	 * @param array $expected IDs that should be present.

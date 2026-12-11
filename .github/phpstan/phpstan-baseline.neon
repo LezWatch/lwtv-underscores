@@ -1111,12 +1111,6 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/plugins/class-acf.php
 
 		-
-			message: '#^Call to static method instance\(\) on an unknown class ActionScheduler_Logger\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/plugins/class-actionscheduler.php
-
-		-
 			message: '#^Function remove_action invoked with 4 parameters, 2\-3 required\.$#'
 			identifier: arguments.count
 			count: 1
@@ -1199,12 +1193,6 @@ parameters:
 			identifier: parameter.notFound
 			count: 4
 			path: ../../plugins/lwtv-plugin/php/plugins/class-related-posts-by-taxonomy.php
-
-		-
-			message: '#^PHPDoc tag @param references unknown parameter\: \$query$#'
-			identifier: parameter.notFound
-			count: 1
-			path: ../../plugins/lwtv-plugin/php/plugins/class-searchwp.php
 
 		-
 			message: '#^Access to property \$query_vars on an unknown class LWTV\\Plugins\\FacetWP\\WP_Query\.$#'
@@ -2725,48 +2713,6 @@ parameters:
 			path: ../../plugins/lwtv-plugin/php/wp-cli/cli-tvmaze.php
 
 		-
-			message: '#^Call to static method get_engine_settings\(\) on an unknown class SearchWP\\Settings\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../searchform.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between ''default'' and ''actors''\|''characters''\|''shows'' will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: ../../searchform.php
-
-		-
-			message: '#^Call to static method get_display_data\(\) on an unknown class SearchWP_Live_Search_Template\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../searchwp-live-ajax-search/live-search-results.php
-
-		-
-			message: '#^Call to static method render_no_results_message\(\) on an unknown class SearchWP_Live_Search_Template\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../searchwp-live-ajax-search/live-search-results.php
-
-		-
-			message: '#^Function searchwp_live_search not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: ../../searchwp-live-ajax-search/live-search-results.php
-
-		-
-			message: '#^Call to static method get_engine_settings\(\) on an unknown class SearchWP\\Settings\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../searchwp-modal-form/lwtv.php
-
-		-
-			message: '#^Result of function get_search_form \(void\) is used\.$#'
-			identifier: function.void
-			count: 1
-			path: ../../searchwp-modal-form/lwtv.php
-
-		-
 			message: '#^Variable \$post might not be defined\.$#'
 			identifier: variable.undefined
 			count: 6
@@ -2849,24 +2795,6 @@ parameters:
 			identifier: offsetAccess.notFound
 			count: 1
 			path: ../../template-parts/excerpt/shows.php
-
-		-
-			message: '#^Call to static method get_engine_settings\(\) on an unknown class SearchWP\\Settings\.$#'
-			identifier: class.notFound
-			count: 1
-			path: ../../template-parts/header/searchbox-searchwp.php
-
-		-
-			message: '#^Function searchwp_modal_form_get_template_from_label not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: ../../template-parts/header/searchbox-searchwp.php
-
-		-
-			message: '#^Function searchwp_modal_form_get_template_hash not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: ../../template-parts/header/searchbox-searchwp.php
 
 		-
 			message: '#^Parameter \#1 \$tag of function get_tag_link expects int\|object, string given\.$#'

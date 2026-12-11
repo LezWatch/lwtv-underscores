@@ -23,8 +23,8 @@
 <header id="masthead" class="site-header" role="banner">
 
 	<?php
-	// The navbar renders the search trigger itself, in every mode (Meilisearch,
-	// SearchWP, or the plain search box when neither is available).
+	// The navbar renders the search trigger itself: the Meilisearch modal, or
+	// the plain search box when the switch is off.
 	get_template_part( 'template-parts/header/navbar' );
 
 	// Points visitors to the web app; hidden until its script picks a variant.

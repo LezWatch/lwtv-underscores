@@ -5,7 +5,7 @@
  * With the Meilisearch switch on (LWTV_MEILI_MODAL), results come from
  * lwtv_plugin()->meili_search_results(): tabs, rows and pagination from
  * template-parts/search/. Otherwise, or when Meilisearch failed and the
- * request fell back to SearchWP, it's the standard card grid.
+ * request fell back to WordPress search, it's the standard card grid.
  *
  * @package LWTV Underscores
  */

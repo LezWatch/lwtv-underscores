@@ -435,20 +435,6 @@ class Issue_Registry {
 	}
 
 	/**
-	 * Every issue type a bulk run may repair.
-	 *
-	 * @return array<string>
-	 */
-	public static function bulk_fixable_types(): array {
-		return array_values(
-			array_filter(
-				self::fixable_types(),
-				static fn ( $issue_type ) => ! self::is_manual( $issue_type )
-			)
-		);
-	}
-
-	/**
 	 * What the repair will do, phrased to follow "fixable, ...".
 	 *
 	 * @param  string $issue_type Issue type key.
@@ -491,23 +477,5 @@ class Issue_Registry {
 		}
 
 		return $fixable;
-	}
-
-	/**
-	 * Every issue type for one CPT level.
-	 *
-	 * @param  string $level 'show' | 'character' | 'actor'.
-	 * @return array<string>
-	 */
-	public static function for_level( string $level ): array {
-		$types = array();
-
-		foreach ( self::ISSUES as $issue_type => $issue ) {
-			if ( $issue['level'] === $level ) {
-				$types[] = $issue_type;
-			}
-		}
-
-		return $types;
 	}
 }

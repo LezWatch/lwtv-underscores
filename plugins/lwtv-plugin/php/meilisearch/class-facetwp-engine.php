@@ -8,9 +8,8 @@
  * until a facet is switched in FacetWP's settings.
  *
  * The LWTV_MEILI_MODAL switch applies: a request it doesn't cover, and any
- * Meilisearch failure, gets FacetWP's own WordPress search. SearchWP is
- * deactivated; if it's ever active again, its same-type engine runs instead.
- * Failures are logged, never shown.
+ * Meilisearch failure, gets FacetWP's own WordPress search. Failures are
+ * logged, never shown.
  *
  * @package LWTV
  */
@@ -48,8 +47,7 @@ class FacetWP_Engine {
 	}
 
 	/**
-	 * Hook in. After FacetWP's own SearchWP integration (10), which leaves
-	 * non-swp_ engines alone.
+	 * Hook in.
 	 *
 	 * @return void
 	 */
@@ -103,21 +101,22 @@ class FacetWP_Engine {
 			add_filter( 'facetwp_use_search_relevancy', '__return_false' );
 		}
 
-		$allowed = function_exists( 'FWP' ) && is_array( FWP()->unfiltered_post_ids ?? null ) ? FWP()->unfiltered_post_ids : array();
-
+		// Not covered by the switch: FacetWP's own WordPress search.
 		if ( ! $this->modal->enabled() ) {
-			return $this->searchwp( $q, $type, $allowed, $matches );
+			return $matches;
 		}
+
+		$allowed = function_exists( 'FWP' ) && is_array( FWP()->unfiltered_post_ids ?? null ) ? FWP()->unfiltered_post_ids : array();
 
 		$response = ( new Client( $this->config ) )->multi_search( Facet_Search::body( $q, $this->config->index( $type ) ), $this->modal->timeout_seconds() );
 		if ( is_wp_error( $response ) ) {
-			return $this->fail( $response->get_error_message(), $q, $type, $allowed, $matches );
+			return $this->fail( $response->get_error_message(), $type, $matches );
 		}
 
 		try {
 			$ids = Facet_Search::ids( $response );
 		} catch ( \UnexpectedValueException $e ) {
-			return $this->fail( $e->getMessage(), $q, $type, $allowed, $matches );
+			return $this->fail( $e->getMessage(), $type, $matches );
 		}
 
 		return Facet_Search::allowed( $ids, $allowed );
@@ -141,52 +140,16 @@ class FacetWP_Engine {
 	}
 
 	/**
-	 * The fallback: FacetWP's default WordPress search, or, only while
-	 * SearchWP is active, its same-type engine as FacetWP's SearchWP
-	 * integration runs it.
-	 *
-	 * @param string $q       Keyword.
-	 * @param string $type    Index type; SearchWP engines share the name.
-	 * @param array  $allowed The archive's post IDs.
-	 * @param mixed  $matches FacetWP's value so far.
-	 * @return mixed
-	 */
-	private function searchwp( string $q, string $type, array $allowed, $matches ) {
-		if ( ! class_exists( '\SWP_Query' ) ) {
-			return $matches;
-		}
-
-		if ( empty( $allowed ) ) {
-			return array();
-		}
-
-		$query = new \SWP_Query(
-			array(
-				's'              => $q,
-				'engine'         => $type,
-				'post__in'       => $allowed,
-				'posts_per_page' => 200, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- IDs only; FacetWP's own SearchWP integration uses 200.
-				'fields'         => 'ids',
-				'facetwp'        => true,
-			)
-		);
-
-		return is_array( $query->posts ) ? $query->posts : array();
-	}
-
-	/**
-	 * Log a failure and hand the keyword to the fallback (WordPress, or SearchWP while active).
+	 * Log a failure and hand the keyword back to FacetWP's own WordPress search.
 	 *
 	 * @param string $message Log-safe message (never contains a key).
-	 * @param string $q       Keyword.
 	 * @param string $type    Index type.
-	 * @param array  $allowed The archive's post IDs.
 	 * @param mixed  $matches FacetWP's value so far.
 	 * @return mixed
 	 */
-	private function fail( string $message, string $q, string $type, array $allowed, $matches ) {
+	private function fail( string $message, string $type, $matches ) {
 		lwtv_plugin()->debug_log( 'meilisearch', sprintf( 'FacetWP %s search fell back: %s', $type, $message ) );
 
-		return $this->searchwp( $q, $type, $allowed, $matches );
+		return $matches;
 	}
 }

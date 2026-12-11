@@ -21,7 +21,7 @@ When ACF Pro is missing:
 | Plugin | Why it isn't gated |
 |---|---|
 | Action Scheduler | `_Components\Scheduler` falls back to WP-Cron by design (`is_action_scheduler_available()`, `schedule_task()`, `cache_queue()`). Don't add a gate for it without also removing that fallback. |
-| FacetWP, SearchWP (plus Modal Form and Live Ajax), AIOSEO, Gravity Forms, MonsterInsights, Related Posts By Taxonomy, Jetpack sharing | Their call sites are guarded (for example `function_exists( 'FWP' )`), so the site loses a feature rather than fataling. |
+| FacetWP, AIOSEO, Gravity Forms, MonsterInsights, Related Posts By Taxonomy, Jetpack sharing | Their call sites are guarded (for example `function_exists( 'FWP' )`), so the site loses a feature rather than fataling. |
 
 Any new call into these plugins must be guarded the same way.
 

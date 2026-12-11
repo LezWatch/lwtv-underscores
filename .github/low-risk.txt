@@ -62,8 +62,6 @@ single-post_type_shows.php
 taxonomy.php
 template-parts/*
 page-templates/*
-searchwp-live-ajax-search/*
-searchwp-modal-form/*
 
 # --- Front-end JS -----------------------------------------------------------------------
 inc/js/*
