@@ -111,8 +111,8 @@ class Search_Modal {
 		/**
 		 * Filters the search modal's browser config.
 		 *
-		 * A debugging hook: a bad url or uid here exercises the SearchWP
-		 * fallback. Never add the indexing key.
+		 * A debugging hook: a bad url or uid here exercises the "search is
+		 * unavailable" fallback. Never add the indexing key.
 		 *
 		 * @param array $config See Modal_Config::build().
 		 */
@@ -172,7 +172,6 @@ class Search_Modal {
 			'showing'     => __( 'Showing %s.', 'lwtv-underscores' ),
 			'unavailable' => __( 'Search is unavailable right now.', 'lwtv-underscores' ),
 			'searchPage'  => __( 'Try the search page', 'lwtv-underscores' ),
-			'fallback'    => __( 'Switched to the standard search.', 'lwtv-underscores' ),
 			/* translators: %s: comma-separated list of alternate show names. */
 			'aka'         => __( 'Also known as: %s', 'lwtv-underscores' ),
 			'news'        => __( 'News', 'lwtv-underscores' ),

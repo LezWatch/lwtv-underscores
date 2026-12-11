@@ -16,7 +16,6 @@ use LWTV\Plugins\FacetWP;
 use LWTV\Plugins\Gravity_Forms;
 use LWTV\Plugins\MonsterInsights;
 use LWTV\Plugins\Related_Posts_By_Taxonomy;
-use LWTV\Plugins\SearchWP;
 
 class Plugins implements Component, Templater {
 
@@ -34,7 +33,6 @@ class Plugins implements Component, Templater {
 		new Gravity_Forms();
 		new MonsterInsights();
 		new Related_Posts_By_Taxonomy();
-		new SearchWP();
 	}
 
 	/**

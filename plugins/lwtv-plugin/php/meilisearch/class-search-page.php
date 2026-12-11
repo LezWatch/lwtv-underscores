@@ -5,13 +5,12 @@
  *
  * WordPress glue: verified against the running site, not unit-tested.
  *
- * Runs on the main search query's pre_get_posts at -10, before SearchWP's
- * Native::init at 0 and FacetWP's request handler at 999. When the switch
- * is on for the request, it sends one /multi-search with the search key.
- * If that works, it tells SearchWP and FacetWP's SearchWP integration to
- * skip this query (see hand_over()) and hands the main query
- * the posts in Meilisearch's order (posts_pre_query, so core's own LIKE
- * query doesn't run either). If it fails, nothing is hooked and SearchWP
+ * Runs on the main search query's pre_get_posts at -10, before FacetWP's
+ * request handler at 999. When the switch is on for the request, it sends
+ * one /multi-search with the search key. If that works, it tells FacetWP to
+ * skip this query (see hand_over()) and hands the main query the posts in
+ * Meilisearch's order (posts_pre_query, so core's own LIKE query doesn't
+ * run either). If it fails, nothing is hooked and WordPress's own search
  * runs exactly as it does without this class.
  *
  * Meilisearch decides the order; WordPress renders the rows. Only IDs come
@@ -66,13 +65,12 @@ class Search_Page {
 	}
 
 	/**
-	 * Hook in. Before SearchWP's pre_get_posts at 0.
+	 * Hook in. Early on pre_get_posts, before FacetWP's at 999.
 	 *
 	 * @return void
 	 */
 	public function register(): void {
 		add_action( 'pre_get_posts', array( $this, 'maybe_search' ), -10 );
-		add_filter( 'searchwp_live_search_hijack_get_search_form', array( $this, 'live_search_hijack' ) );
 		add_action( 'wp_footer', array( $this, 'print_log_entry' ) );
 	}
 
@@ -117,7 +115,7 @@ class Search_Page {
 		/**
 		 * Filters the search results page's /multi-search body.
 		 *
-		 * A debugging hook: a bad uid here exercises the SearchWP fallback.
+		 * A debugging hook: a bad uid here exercises the WordPress search fallback.
 		 *
 		 * @param array $body See Search_Request::body().
 		 */
@@ -291,16 +289,14 @@ class Search_Page {
 	}
 
 	/**
-	 * Stop SearchWP and core searching this query, and give it our posts.
+	 * Stop FacetWP and core searching this query, and give it our posts.
 	 *
-	 * Three filters, each matching only this query:
-	 * - searchwp\native\short_circuit: SearchWP's own native search skips it.
-	 * - facetwp_is_main_query: FacetWP's SearchWP integration otherwise runs
-	 *   its own SWP_Query for the main search (at pre_get_posts 999). The
-	 *   results page has no facets, so FacetWP has nothing to do here.
+	 * Two filters, each matching only this query:
+	 * - facetwp_is_main_query: FacetWP otherwise treats the main search as
+	 *   its own (at pre_get_posts 999). The results page has no facets, so
+	 *   FacetWP has nothing to do here.
 	 * - posts_pre_query at 1000: the main query gets our posts, so core's
-	 *   LIKE search doesn't run either.
-	 * The first and last remove themselves once used.
+	 *   LIKE search doesn't run either. It removes itself once used.
 	 *
 	 * @param \WP_Query  $query The main query.
 	 * @param \WP_Post[] $posts Posts, in order.
@@ -309,14 +305,6 @@ class Search_Page {
 	 * @return void
 	 */
 	private function hand_over( \WP_Query $query, array $posts, int $total, int $pages ): void {
-		$short_circuit = function ( $short, $which ) use ( $query, &$short_circuit ) {
-			if ( $which !== $query ) {
-				return $short;
-			}
-			remove_filter( 'searchwp\native\short_circuit', $short_circuit, 10 );
-			return true;
-		};
-
 		$pre_query = function ( $found, $which ) use ( $query, $posts, $total, $pages, &$pre_query ) {
 			if ( $which !== $query ) {
 				return $found;
@@ -331,32 +319,12 @@ class Search_Page {
 			return $which === $query ? false : $is_main;
 		};
 
-		add_filter( 'searchwp\native\short_circuit', $short_circuit, 10, 2 );
 		add_filter( 'facetwp_is_main_query', $not_facetwp, 5, 2 );
 		add_filter( 'posts_pre_query', $pre_query, 1000, 2 );
 	}
 
 	/**
-	 * Keep SearchWP Live Ajax Search off the sidebar form while the switch is on.
-	 *
-	 * Live Ajax Search adds its as-you-type dropdown to every get_search_form(),
-	 * which made the sidebar card search SearchWP even though its form submits
-	 * to the Meilisearch results page. The SearchWP modal kept as the fallback
-	 * renders its form with $GLOBALS['lwtv_in_modal'] set, and keeps live search.
-	 *
-	 * @param bool $apply Whether Live Ajax Search hijacks this form.
-	 * @return bool
-	 */
-	public function live_search_hijack( $apply ): bool {
-		if ( ! empty( $GLOBALS['lwtv_in_modal'] ) || ! $this->modal->enabled() ) {
-			return (bool) $apply;
-		}
-
-		return false;
-	}
-
-	/**
-	 * Log a failure and leave the query to SearchWP.
+	 * Log a failure and leave the query to WordPress's own search.
 	 *
 	 * The search is still logged (no hit count), as a fallback.
 	 *
@@ -367,7 +335,7 @@ class Search_Page {
 	 * @return void
 	 */
 	private function fail( string $message, string $q, ?string $type, int $paged ): void {
-		lwtv_plugin()->debug_log( 'meilisearch', 'Search page fell back to SearchWP: ' . $message );
+		lwtv_plugin()->debug_log( 'meilisearch', 'Search page fell back to WordPress search: ' . $message );
 		$this->log( $q, $type, $paged, 0, true );
 	}
 

@@ -99,7 +99,6 @@ class Admin_Schema {
 					'connection'      => Schema::scalar( 'object' ),
 					'effective'       => Schema::scalar( 'object' ),
 					'constant'        => Schema::scalar( 'object', __( 'Values fixed in wp-config.', 'lwtv-underscores' ) ),
-					'fallback'        => Schema::scalar( 'string', '', array( 'enum' => array( 'searchwp', 'wordpress' ) ) ),
 					'limits'          => Schema::scalar( 'object', __( 'timeout_min, timeout_max, timeout_step.', 'lwtv-underscores' ) ),
 					'seeded'          => Schema::scalar( 'boolean' ),
 					'blocked'         => Schema::scalar( array( 'string', 'null' ), __( 'unconfigured, search_key_is_index_key, or null.', 'lwtv-underscores' ) ),
@@ -350,12 +349,11 @@ class Admin_Schema {
 	public static function compare(): array {
 		return Schema::route(
 			__( 'Search comparison', 'lwtv-underscores' ),
-			__( 'Results from WordPress (or SearchWP) search for a query, to compare against Meilisearch. When SearchWP is inactive: no hits, ms 0 and a note.', 'lwtv-underscores' ),
+			__( 'Results from WordPress search for a query, to compare against Meilisearch.', 'lwtv-underscores' ),
 			Schema::obj(
 				array(
 					'hits' => Schema::list_of( Schema::scalar( 'object' ) ),
 					'ms'   => Schema::scalar( array( 'integer', 'number' ), __( 'Time taken, in milliseconds.', 'lwtv-underscores' ) ),
-					'note' => Schema::scalar( 'string' ),
 				)
 			)
 		);

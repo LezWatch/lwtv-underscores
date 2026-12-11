@@ -133,7 +133,7 @@ class WP_CLI_LWTV_Migrate {
 	 *     # Which actor excerpts would move to Other Names? Writes nothing.
 	 *     $ wp lwtv migrate othernames --dry-run
 	 *
-	 *     # Move them. See docs/integrations/meilisearch.md (SearchWP first).
+	 *     # Move them. See docs/integrations/meilisearch.md.
 	 *     $ wp lwtv migrate othernames
 	 *
 	 *     # Print the excerpts left for a human, then clear two once handled.
@@ -1215,8 +1215,7 @@ class WP_CLI_LWTV_Migrate {
 	 * (Other Names already has rows; nothing is merged). Only `move` and
 	 * `clear` write. Names and excerpt text are never printed unless
 	 * --show-review is given. Writes go straight to the database, so no
-	 * save hooks fire: reindex SearchWP and Meilisearch afterwards. Run it
-	 * after SearchWP's actors engine indexes the new field (see
+	 * save hooks fire: reindex Meilisearch's actors afterwards (see
 	 * docs/integrations/meilisearch.md), or live dead-name search stops working.
 	 */
 	public function migrate_othernames() {
@@ -1329,7 +1328,7 @@ class WP_CLI_LWTV_Migrate {
 		} else {
 			\WP_CLI::success( $result );
 		}
-		\WP_CLI::log( 'Next: rebuild SearchWP\'s index, then run `wp lwtv meili reindex --type=actors`.' );
+		\WP_CLI::log( 'Next: run `wp lwtv meili reindex --type=actors`.' );
 	}
 
 	/**
@@ -1357,7 +1356,7 @@ class WP_CLI_LWTV_Migrate {
 		}
 
 		if ( ! $this->dry_run ) {
-			\WP_CLI::success( sprintf( 'Cleared %d excerpt(s). Reindex SearchWP and `wp lwtv meili reindex --type=actors` when done.', $done ) );
+			\WP_CLI::success( sprintf( 'Cleared %d excerpt(s). Run `wp lwtv meili reindex --type=actors` when done.', $done ) );
 		}
 	}
 

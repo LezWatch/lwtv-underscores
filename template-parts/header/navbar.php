@@ -24,20 +24,13 @@
 		<?php
 		/*
 		 * Drawer-mode search, shown beside the hamburger below xl (see
-		 * _responsive.scss). The SearchWP modal is a z-index overlay, so it
-		 * can't open over the drawer, which sits in the browser's top layer;
-		 * this trigger lives outside the drawer instead.
+		 * _responsive.scss). This trigger lives outside the drawer, which sits
+		 * in the browser's top layer.
 		 */
 		if ( lwtv_plugin()->meili_modal_enabled() ) {
 			?>
 			<span class="nav-item search navbar-search-compact">
 				<?php get_template_part( 'template-parts/header/searchbox-meili' ); ?>
-			</span>
-			<?php
-		} elseif ( function_exists( 'searchwp_modal_form_trigger' ) ) {
-			?>
-			<span class="nav-item search navbar-search-compact">
-				<?php get_template_part( 'template-parts/header/searchbox-searchwp' ); ?>
 			</span>
 			<?php
 		}
@@ -75,8 +68,6 @@
 					<?php
 					if ( lwtv_plugin()->meili_modal_enabled() ) {
 						get_template_part( 'template-parts/header/searchbox-meili' );
-					} elseif ( function_exists( 'searchwp_modal_form_trigger' ) ) {
-						get_template_part( 'template-parts/header/searchbox-searchwp' );
 					} else {
 						get_template_part( 'template-parts/header/searchbox' );
 					}
