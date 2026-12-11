@@ -161,7 +161,7 @@ class ActionScheduler {
 		}
 
 		$logger = \ActionScheduler_Logger::instance();
-		remove_action( 'action_scheduler_execution_ignored', array( $logger, 'log_ignored_action' ), 10, 2 );
+		remove_action( 'action_scheduler_execution_ignored', array( $logger, 'log_ignored_action' ), 10 );
 	}
 
 	/**
