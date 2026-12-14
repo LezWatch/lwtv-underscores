@@ -31,12 +31,15 @@ class Display {
 			}
 
 			if ( null !== $score['score'] && 'TBD' !== strtoupper( $score['score'] ) ) {
+				// Each source picks the foreground that passes AA on its own
+				// background: 'light' (white) or 'dark' (black, the default).
+				$fg = ( isset( $score['fg'] ) && 'light' === $score['fg'] ) ? 'light' : 'dark';
 				?>
 				<a href="<?php echo esc_url( $score['url'] ); ?>" target="new">
 				<button
 					aria-label="The <?php echo esc_html( $score['name'] ); ?> score is <?php echo esc_html( $score['score'] ); ?> out of 100"
 					type="button"
-					class="btn d-inline-block fg-black" style="background-color: <?php echo esc_html( $score['bg'] ); ?>; min-width: 100px;margin-bottom:3px;">
+					class="btn d-inline-block lwtv-score-btn lwtv-score-btn--<?php echo esc_attr( $fg ); ?>" style="background-color: <?php echo esc_html( $score['bg'] ); ?>; min-width: 100px;margin-bottom:3px;">
 					<center>
 						<img
 							alt="Powered By <?php echo esc_html( $score['name'] ); ?>"
@@ -77,7 +80,7 @@ class Display {
 							<?php
 							echo esc_html( isset( $score['alt_s'] ) ? $score['alt_s'] : $score['score'] );
 							?>
-						</text><
+						</text>
 					</svg>
 				</button>
 				</a>

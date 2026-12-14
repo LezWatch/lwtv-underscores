@@ -68,7 +68,6 @@ class WP_CLI_LWTV_Sweep extends \WP_CLI_Command {
 				break;
 			default:
 				\WP_CLI::error( 'Invalid sweep type. Use: death' );
-				break;
 		}
 	}
 

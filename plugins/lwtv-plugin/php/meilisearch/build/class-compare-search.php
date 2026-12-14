@@ -4,8 +4,8 @@
  * Description: The pure parts of Search → Compare: its columns, the
  * WordPress query it runs, and the cut every server-side column goes through.
  *
- * Pure: no WordPress, no I/O. The WordPress and SearchWP columns run on the
- * server and come back to a browser that also holds the public search key,
+ * Pure: no WordPress, no I/O. The WordPress column runs on the
+ * server and comes back to a browser that also holds the public search key,
  * so their rows must never carry more than that key could read. cut() is the
  * one place that rule lives.
  *
@@ -26,18 +26,12 @@ class Compare_Search {
 	const LIMIT = 20;
 
 	/**
-	 * The columns Compare draws, in order. SearchWP only while it's active.
+	 * The columns Compare draws, in order.
 	 *
-	 * @param bool $searchwp Whether SearchWP is active.
 	 * @return string[]
 	 */
-	public static function columns( bool $searchwp ): array {
-		$columns = array( 'meilisearch', 'wordpress' );
-		if ( $searchwp ) {
-			$columns[] = 'searchwp';
-		}
-
-		return $columns;
+	public static function columns(): array {
+		return array( 'meilisearch', 'wordpress' );
 	}
 
 	/**

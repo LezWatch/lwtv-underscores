@@ -545,7 +545,6 @@ class Search_Settings_Rest {
 			'connection' => Config::connection(),
 			'effective'  => $this->settings->effective(),
 			'constant'   => $this->settings->constant(),
-			'fallback'   => class_exists( '\SearchWP' ) ? 'searchwp' : 'wordpress',
 			'limits'     => array(
 				'timeout_min'  => Search_Settings::TIMEOUT_MIN,
 				'timeout_max'  => Search_Settings::TIMEOUT_MAX,

@@ -169,6 +169,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-site-
  */
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/_helpers/class-admin-notice.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/theme/build/class-avatar-markup.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/theme/build/class-share-links.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/plugins/gravity-forms/build/class-name-match.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/plugins/gravity-forms/build/class-sheet-table.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/plugins/gravity-forms/build/class-extraction.php';
@@ -223,6 +224,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-sear
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-results.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-facet-search.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-alt-names.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-station-match.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-rules.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-defaults.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-overrides.php';
@@ -245,6 +247,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-sear
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-csv.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-analytics-access.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-worklist.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-google.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-log-daily.php';
 // Data Architecture docs generator: ACF JSON arrays in, doc model / Markdown out.
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/docs/build/class-acf-schema.php';

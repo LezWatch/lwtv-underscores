@@ -2,7 +2,7 @@
 /**
  * PWA Management: the top-level admin menu for the companion app's screens.
  *
- * Streaming Services is its first page, and the menu opens it. Settings
+ * Settings is its first page, and the menu opens it. Streaming Services
  * follows it. Later app screens (viewer score review, #757) add submenus to
  * PARENT.
  *
@@ -20,7 +20,7 @@ class Pwa_Menu {
 	/**
 	 * Parent slug for every app page: the page the menu opens.
 	 */
-	const PARENT = Streaming_Services::SLUG;
+	const PARENT = Pwa_Settings::SLUG;
 
 	/**
 	 * Editors and up: the same right needed to fix a grouping on a term.
@@ -37,8 +37,8 @@ class Pwa_Menu {
 	private Pwa_Settings $settings;
 
 	/**
-	 * @param Streaming_Services $services The page the menu opens.
-	 * @param Pwa_Settings       $settings The PWA Settings page.
+	 * @param Streaming_Services $services The Streaming Services page.
+	 * @param Pwa_Settings       $settings The page the menu opens.
 	 */
 	public function __construct( Streaming_Services $services, Pwa_Settings $settings ) {
 		$this->services = $services;
@@ -57,12 +57,13 @@ class Pwa_Menu {
 			__( 'PWA Mgmt.', 'lwtv-underscores' ),
 			self::CAPABILITY,
 			self::PARENT,
-			array( $this->services, 'render' ),
+			array( $this->settings, 'render' ),
 			lwtv_plugin()->get_menu_icon( 'phone', 'dashicons-smartphone' ),
 			self::POSITION
 		);
 
-		$this->services->init();
+		// Settings first: the first submenu added is the first item listed.
 		$this->settings->init();
+		$this->services->init();
 	}
 }

@@ -47,7 +47,8 @@ class Pwa_Settings {
 	}
 
 	/**
-	 * Add the submenu under PWA Management. Called from Pwa_Menu.
+	 * Add the submenu with the parent's slug, so the first item reads
+	 * "Settings" rather than repeating the menu name. Called from Pwa_Menu.
 	 *
 	 * @return void
 	 */

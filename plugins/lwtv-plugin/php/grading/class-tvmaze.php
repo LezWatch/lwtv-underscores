@@ -33,6 +33,7 @@ class TVMaze {
 			'score' => $this->get_score( $show_id ),
 			'color' => ( new Grading_Component() )->color( $this->get_score( $show_id ) ),
 			'bg'    => '#3c948b',
+			'fg'    => 'dark',
 			'url'   => $this->get_url( $show_id ),
 		);
 	}

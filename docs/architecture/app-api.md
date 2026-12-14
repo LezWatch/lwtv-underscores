@@ -117,7 +117,7 @@ Open the term for the service in **Watch URLs** (`lez_watch_urls`) and put every
 
 ## Streaming Services page
 
-**PWA Management → Streaming Services** (labelled **PWA Mgmt.** in the sidebar; `admin.php?page=lwtv_pwa_services`, `manage_categories`, so editors and up) shows what the app shows for where to watch. For each service it lists:
+**PWA Management → Streaming Services** (the menu's second page; `admin.php?page=lwtv_pwa_services`, `manage_categories`, so editors and up) shows what the app shows for where to watch. For each service it lists:
 
 - the TMDB providers grouped into it, with their ids;
 - how each provider got there: editor override, ad tier or automatic, marked "reseller" for a reseller channel;
@@ -143,13 +143,15 @@ The page is read-only. Fixes happen on the term's **TMDB provider IDs** field ([
 
 ## PWA Settings page
 
-**PWA Management → Settings** (`admin.php?page=lwtv_pwa_settings`, `manage_categories`, so editors and up) holds site options for the app. `Admin_Menu\Pwa_Settings` registers them with the Settings API and saves through `options.php`. The `option_page_capability_lwtv_pwa_settings` filter lowers the save capability from `manage_options` to the menu's, so editors can save.
+**PWA Management → Settings** (labelled **PWA Mgmt.** in the sidebar; the menu's first page, which a click on the menu opens; `admin.php?page=lwtv_pwa_settings`, `manage_categories`, so editors and up) holds site options for the app. `Admin_Menu\Pwa_Settings` registers them with the Settings API and saves through `options.php`. The `option_page_capability_lwtv_pwa_settings` filter lowers the save capability from `manage_options` to the menu's, so editors can save.
 
 | Option | Type | Default | Effect |
 |---|---|---|---|
 | `lwtv_pwa_show_banner` | boolean | on | **Show Banner?** When off, the theme loads neither the web app banner markup (`template-parts/header/app-banner.php`) nor `inc/js/app-banner.min.js`, on any page. |
 
 The banner check is the theme's `lwtv_show_app_banner()`, which ends with the `lwtv_show_app_banner` filter. `Pwa_Settings::filter_banner()` hooks that filter: it can hide the banner, never show it where the theme already hides it (the `web-apps` page and its children). A site that has never saved the page has no option row, so the banner stays on.
+
+**Admin styles.** `Pwa_Menu::PARENT` is the Settings slug, so Settings' screen hook is `toplevel_page_lwtv_pwa_settings` and Streaming Services' is `pwa-mgmt_page_lwtv_pwa_services`. WordPress builds that prefix from the sanitized menu title, so renaming **PWA Mgmt.** changes it. Both hooks are in `Admin_Menu::admin_enqueue_scripts()`'s list for `lwtv-tools.css`.
 
 ## Deferred
 

@@ -5,7 +5,7 @@
  *
  * Pure. Reads the LWTV_MEILI_MODAL value it is given: 'editors' (users who
  * can edit_posts) or 'everyone'. Anything else, including a typo or true,
- * is off, so a mistake in wp-config.php leaves visitors on SearchWP.
+ * is off, so a mistake in wp-config.php leaves visitors on WordPress search.
  *
  * @package LWTV
  */

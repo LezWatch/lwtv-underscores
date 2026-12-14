@@ -1,9 +1,7 @@
 <?php
 /**
  * Name: Meilisearch
- * Description: Boots the Meilisearch prototype once it is configured.
- *
- * Runs next to SearchWP and changes nothing about the live search.
+ * Description: Boots Meilisearch once it is configured.
  *
  * @package LWTV
  */
@@ -68,6 +66,9 @@ class Meilisearch {
 		Search_Log_Masks::register();
 		( new Search_Log_Endpoint() )->register();
 		( new Search_Analytics_Page() )->register();
+
+		// Station results for the modal and the results page (#847).
+		Station_Lookup::register();
 	}
 
 	/**

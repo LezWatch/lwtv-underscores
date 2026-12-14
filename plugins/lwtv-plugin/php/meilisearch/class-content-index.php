@@ -53,16 +53,6 @@ class Content_Index extends Index {
 	}
 
 	/**
-	 * SearchWP has no content engine; `default` covers posts and pages
-	 * (and CPTs, which documents() leaves out).
-	 *
-	 * @return string
-	 */
-	public function searchwp_engine(): string {
-		return 'default';
-	}
-
-	/**
 	 * Content documents quote no other post: only a post's own change
 	 * touches its document.
 	 *

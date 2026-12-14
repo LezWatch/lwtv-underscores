@@ -12,12 +12,8 @@ use LWTV\Meilisearch\Build\Compare_Search;
 
 class CompareSearchTest extends TestCase {
 
-	public function test_columns_without_searchwp(): void {
-		$this->assertSame( array( 'meilisearch', 'wordpress' ), Compare_Search::columns( false ) );
-	}
-
-	public function test_columns_with_searchwp(): void {
-		$this->assertSame( array( 'meilisearch', 'wordpress', 'searchwp' ), Compare_Search::columns( true ) );
+	public function test_columns_are_meilisearch_then_wordpress(): void {
+		$this->assertSame( array( 'meilisearch', 'wordpress' ), Compare_Search::columns() );
 	}
 
 	public function test_query_args_search_published_ids_of_the_post_types(): void {

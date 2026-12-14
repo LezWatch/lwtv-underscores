@@ -197,8 +197,7 @@ data" — that is the design.
 ACF Pro is a hard requirement, gated at load time by `inc/requirements.php`, so
 unguarded `get_field()` in theme templates is expected. Every *other* plugin
 integration must degrade rather than fatal, and is guarded at each call site —
-FacetWP, SearchWP (and its Modal Form / Live Ajax add-ons), AIOSEO, Gravity
-Forms, MonsterInsights, Related Posts By Taxonomy, Jetpack sharing, and Action
+FacetWP, AIOSEO, Gravity Forms, MonsterInsights, Related Posts By Taxonomy, Jetpack sharing, and Action
 Scheduler, which falls back to WP-Cron via
 `_Components\Scheduler::is_action_scheduler_available()`.
 

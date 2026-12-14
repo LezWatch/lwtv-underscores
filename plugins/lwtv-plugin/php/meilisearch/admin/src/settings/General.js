@@ -36,11 +36,6 @@ export default function General( { data, onSaved, say } ) {
 	const [ busy, setBusy ] = useState( false );
 
 	const shown = locked ? data.effective.mode : choice;
-	const fallback =
-		'searchwp' === data.fallback
-			? __( 'SearchWP', 'lwtv-underscores' )
-			: __( 'WordPress search', 'lwtv-underscores' );
-
 	const save = () => {
 		const body = {};
 		if ( ! locked && choice !== data.settings.switch ) {
@@ -312,13 +307,9 @@ export default function General( { data, onSaved, say } ) {
 							__nextHasNoMarginBottom
 						/>
 						<p>
-							{ sprintf(
-								/* translators: %s: SearchWP or WordPress search. */
-								__(
-									'If Meilisearch doesn’t answer in time: %s.',
-									'lwtv-underscores'
-								),
-								fallback
+							{ __(
+								'If Meilisearch doesn’t answer in time: WordPress search.',
+								'lwtv-underscores'
 							) }
 						</p>
 					</div>

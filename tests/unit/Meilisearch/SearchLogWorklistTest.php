@@ -41,8 +41,142 @@ class SearchLogWorklistTest extends TestCase {
 	}
 
 	public function test_key_folds_case_and_spacing(): void {
-		$this->assertSame( 'the hunting wives', Search_Log_Worklist::key( '  The   Hunting Wives ' ) );
+		$this->assertSame( 'hunting wives', Search_Log_Worklist::key( '  The   Hunting Wives ' ) );
 		$this->assertSame( 'тело', Search_Log_Worklist::key( 'Тело' ) );
+	}
+
+	public function test_key_drops_one_leading_article(): void {
+		$this->assertSame( 'hunting wives', Search_Log_Worklist::key( 'The Hunting Wives' ) );
+		$this->assertSame( 'hunting wives', Search_Log_Worklist::key( 'Hunting wives' ) );
+		$this->assertSame( 'hunting wives', Search_Log_Worklist::key( '"the hunting wives."' ) );
+		$this->assertSame( 'league of their own', Search_Log_Worklist::key( 'A League of Their Own' ) );
+		$this->assertSame( 'l word', Search_Log_Worklist::key( 'The L Word' ) );
+		$this->assertSame( 'american girl', Search_Log_Worklist::key( 'An American Girl' ) );
+		// Only one article, and only a whole word.
+		$this->assertSame( 'a team', Search_Log_Worklist::key( 'The A Team' ) );
+		$this->assertSame( 'theater', Search_Log_Worklist::key( 'Theater' ) );
+		$this->assertSame( 'anne with an e', Search_Log_Worklist::key( 'Anne with an E' ) );
+		// An article on its own stays: it would key on nothing.
+		$this->assertSame( 'the', Search_Log_Worklist::key( 'The' ) );
+		$this->assertSame( 'a', Search_Log_Worklist::key( 'a' ) );
+	}
+
+	public function test_keys_include_the_key_before_articles_were_dropped(): void {
+		$this->assertSame( array( 'hunting wives', 'the hunting wives' ), Search_Log_Worklist::keys_of( 'The Hunting Wives' ) );
+		$this->assertSame( array( 'hunting wives' ), Search_Log_Worklist::keys_of( 'Hunting wives' ) );
+	}
+
+	public function test_merges_a_leading_article_and_lists_the_other_spellings(): void {
+		$out = Search_Log_Worklist::build(
+			array(
+				$this->row( 'The Hunting Wives', 'shows', 4 ),
+				$this->row( 'Hunting wives', 'shows', 2 ),
+				$this->row( 'hunting wives', 'shows', 1 ),
+				$this->row( 'the hunting wives', 'shows', 1 ),
+				$this->row( 'The Hunting Wives', 'characters', 0, 4, '4.0' ),
+				$this->row( 'Hunting wives', 'characters', 0, 2, '4.0' ),
+				$this->row( 'Hunting wives', 'content', 0, 2, '16.0' ),
+			)
+		);
+
+		$this->assertCount( 1, $out['items'] );
+		$item = $out['items'][0];
+		$this->assertSame( 'The Hunting Wives', $item['term'] );
+		$this->assertSame( 'hunting wives', $item['key'] );
+		$this->assertSame( 8, $item['searches'] );
+		$this->assertSame( 'elsewhere', $item['group'] );
+		// Other spellings, most searched first; a case-only twin of another is listed once.
+		$this->assertSame( array( 'Hunting wives' ), $item['variants'] );
+		$this->assertSame(
+			array(
+				array(
+					'scope'    => 'characters',
+					'avg_hits' => 4.0,
+				),
+				array(
+					'scope'    => 'content',
+					'avg_hits' => 16.0,
+				),
+			),
+			$item['found_in']
+		);
+		$this->assertSame( 1, $out['counts']['all'] );
+	}
+
+	public function test_one_spelling_has_no_variants(): void {
+		$out = Search_Log_Worklist::build( array( $this->row( 'Dustfall', 'all', 3 ) ) );
+
+		$this->assertSame( array(), $out['items'][0]['variants'] );
+	}
+
+	public function test_dismissing_one_spelling_holds_back_every_spelling(): void {
+		$rows = array(
+			$this->row( 'The Hunting Wives', 'shows', 4 ),
+			$this->row( 'Hunting wives', 'shows', 2 ),
+		);
+
+		$out = Search_Log_Worklist::build(
+			$rows,
+			array(
+				'dismissed' => array(
+					array(
+						'term'         => 'hunting wives',
+						'scope'        => 'shows',
+						'dismissed_at' => '2026-12-07 00:00:00',
+					),
+				),
+			)
+		);
+		$this->assertSame( array(), $out['items'] );
+		$this->assertSame( 1, $out['dismissed'] );
+
+		// A dismissal stored before articles were dropped still holds.
+		$out = Search_Log_Worklist::build(
+			$rows,
+			array(
+				'dismissed' => array(
+					array(
+						'term'         => 'the hunting wives',
+						'scope'        => 'shows',
+						'dismissed_at' => '2026-12-07 00:00:00',
+					),
+				),
+			)
+		);
+		$this->assertSame( array(), $out['items'] );
+	}
+
+	public function test_the_latest_of_two_dismissals_of_one_key_counts(): void {
+		// Failed on 2026-12-06; the old dismissal's hold ended before that,
+		// the new one's hasn't. Order in the table must not matter.
+		$old  = array(
+			'term'         => 'the hunting wives',
+			'scope'        => 'shows',
+			'dismissed_at' => '2026-10-01 00:00:00',
+		);
+		$new  = array(
+			'term'         => 'hunting wives',
+			'scope'        => 'shows',
+			'dismissed_at' => '2026-12-01 00:00:00',
+		);
+		$rows = array( $this->row( 'The Hunting Wives', 'shows', 4 ) );
+
+		$this->assertSame( array(), Search_Log_Worklist::build( $rows, array( 'dismissed' => array( $new, $old ) ) )['items'] );
+		$this->assertSame( array(), Search_Log_Worklist::build( $rows, array( 'dismissed' => array( $old, $new ) ) )['items'] );
+	}
+
+	public function test_items_carry_a_google_search(): void {
+		$out = Search_Log_Worklist::build(
+			array(
+				$this->row( 'The Hunting Wives', 'shows', 4 ),
+				$this->row( 'The Hunting Wives', 'all', 1 ),
+			)
+		);
+
+		$this->assertSame(
+			'https://www.google.com/search?q=%22The%20Hunting%20Wives%22%20tv%20show',
+			$out['items'][0]['google_url']
+		);
 	}
 
 	public function test_merges_scopes_of_one_term(): void {

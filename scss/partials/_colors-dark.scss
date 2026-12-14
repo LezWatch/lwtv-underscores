@@ -68,6 +68,25 @@
 		}
 	}
 
+	// Card titles sit on the dark grey-medium card (#6a5d5d), where the
+	// pink-light link color is 4.37:1 and the purple-light hover lower
+	// still. White is 6.29:1 in every state; hover and focus underline
+	// instead of changing color.
+	.card-title a {
+		color: colors.$white;
+
+		&:visited {
+			color: colors.$white;
+		}
+
+		&:hover,
+		&:focus,
+		&:active {
+			color: colors.$white;
+			text-decoration: underline;
+		}
+	}
+
 	.card-meta svg * {
 		fill: colors.$white !important;
 	}
@@ -234,13 +253,6 @@
 		background-color: $lwtv-grey-medium;
 	}
 
-	.searchwp-modal-form-lwtv {
-
-		svg * {
-			fill: colors.$lwtv-grey-light;
-		}
-	}
-
 	.lwtv-search-scope__option {
 
 		span {
@@ -250,20 +262,9 @@
 		}
 	}
 
-	form.search-form input[type="text"],
-	.searchwp-modal-form-lwtv .searchwp-modal-form__content,
-	.searchwp-live-search-results,
-	.searchwp-live-search-results-showing {
+	form.search-form input[type="text"] {
 		background-color: $lwtv-grey-medium!important;
 		color: colors.$lwtv-grey-light;
-	}
-
-	.searchwp-live-search-result .searchwp-live-search-result--title a {
-		color: colors.$lwtv-grey-light;
-	}
-
-	.searchwp-live-search-result-lwtv .searchwp-live-search-result--aka {
-		color: colors.$lwtv-grey;
 	}
 
 	#comments,
@@ -604,6 +605,21 @@
 		.lwtv-meili-icon svg {
 			fill: colors.$lwtv-grey-light;
 		}
+
+		// Station results (#847): pink-light 9.6:1, grey 9.1:1 on #333.
+		.lwtv-meili-station {
+			border-color: colors.$lwtv-grey-muted;
+			border-left-color: colors.$lwtv-pink-light;
+		}
+
+		.lwtv-meili-station-link,
+		.lwtv-meili-station-detail a {
+			color: colors.$lwtv-pink-light;
+		}
+
+		.lwtv-meili-station-detail {
+			color: colors.$lwtv-grey;
+		}
 	}
 
 	// Meilisearch sidebar as-you-type results (addons/_meili-search-page.scss).
@@ -646,6 +662,21 @@
 		.lwtv-meili-icon svg {
 			fill: colors.$lwtv-grey-light;
 		}
+
+		// Station results (#847): white 6.4:1, grey 4.7:1 on #6a5d5d.
+		.lwtv-meili-station {
+			border-color: colors.$lwtv-grey-muted;
+			border-left-color: colors.$white;
+		}
+
+		.lwtv-meili-station-link,
+		.lwtv-meili-station-detail a {
+			color: colors.$white;
+		}
+
+		.lwtv-meili-station-detail {
+			color: colors.$lwtv-grey;
+		}
 	}
 
 	// Meilisearch search results page (addons/_meili-search-page.scss).
@@ -687,6 +718,21 @@
 
 		.lwtv-meili-page-thumb {
 			background-color: colors.$lwtv-grey-muted;
+		}
+
+		// Station results (#847), as in the modal.
+		.lwtv-meili-station {
+			border-color: colors.$lwtv-grey-muted;
+			border-left-color: colors.$lwtv-pink-light;
+		}
+
+		.lwtv-meili-station-link,
+		.lwtv-meili-station-detail a {
+			color: colors.$lwtv-pink-light;
+		}
+
+		.lwtv-meili-station-detail {
+			color: colors.$lwtv-grey;
 		}
 
 		.lwtv-meili-icon svg {

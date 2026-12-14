@@ -69,16 +69,6 @@ abstract class Index {
 	}
 
 	/**
-	 * SearchWP engine Search Compare runs for this index: the one named
-	 * like the index, unless an index overrides it.
-	 *
-	 * @return string
-	 */
-	public function searchwp_engine(): string {
-		return $this->type();
-	}
-
-	/**
 	 * Human label.
 	 *
 	 * @return string

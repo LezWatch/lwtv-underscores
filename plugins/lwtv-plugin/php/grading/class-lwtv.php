@@ -29,6 +29,7 @@ class LWTV {
 			'score' => $score,
 			'color' => ( new Grading_Component() )->color( $score ),
 			'bg'    => '#d1548e',
+			'fg'    => 'dark',
 			'url'   => site_url( '/about/scoring-queer-shows/' ),
 		);
 	}

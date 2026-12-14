@@ -29,6 +29,7 @@ class TMDB {
 			'score' => $this->get_score( $show_id ),
 			'color' => ( new Grading_Component() )->color( $this->get_score( $show_id ) ),
 			'bg'    => '#0d253f',
+			'fg'    => 'light',
 			'url'   => $this->get_url( $show_id ),
 		);
 	}

@@ -26,7 +26,6 @@ class ModalConfigTest extends TestCase {
 			'noResults'   => 'No results for %s',
 			'showing'     => 'Showing %s.',
 			'unavailable' => 'Search is unavailable right now.',
-			'fallback'    => 'Switched to the standard search.',
 			'aka'         => 'Also known as: %s',
 		);
 		foreach ( $types as $t ) {

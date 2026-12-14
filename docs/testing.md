@@ -12,7 +12,7 @@ vendor/bin/phpunit --filter Trends   # one test class or method
 
 - Config: `phpunit.xml.dist`. It defines one suite, `unit`, over `tests/unit/`, and bootstraps `tests/bootstrap.php`.
 - The PHPUnit version is pinned in `composer.json` (`require-dev`).
-- Tests are grouped by area under `tests/unit/`: `Admin_Menu/`, `Calendar/`, `Components/`, `CPTs/`, `Debugger/`, `Helpers/`, `Plugins/` (including `Plugins/Gravity_Forms/`), `Postiz/`, `Relationships/`, `Rest_API/`, `Schedulers/`, `Statistics/`, `Theme/`, `This_Year/`, `Wikidata/`. The full list of what each folder covers is in [theme-structure.txt](theme-structure.txt) under Tests.
+- Tests are grouped by area under `tests/unit/`: `Admin_Menu/`, `Calendar/`, `Components/`, `CPTs/`, `Debugger/`, `Docs/`, `Helpers/`, `Meilisearch/`, `Plugins/` (including `Plugins/Gravity_Forms/`), `Postiz/`, `Relationships/`, `Rest_API/`, `Schedulers/`, `Statistics/`, `Theme/`, `This_Year/`, `Wikidata/`. The full list of what each folder covers is in [theme-structure.txt](theme-structure.txt) under Tests.
 - Recorded third-party responses used as test input live in `tests/fixtures/` (for example `tests/fixtures/tmdb/watch-providers-1399.json`). Read them with a path relative to the test file. Never fetch live data in a test.
 
 ## What gets unit-tested
@@ -46,3 +46,9 @@ The bootstrap shims a few WordPress functions that are themselves pure: `wp_pars
 In other words, a shim must never let untestable code pass as testable. Anything that reads state belongs behind a seam.
 
 Where a WordPress function fails this test, make the behaviour injectable instead. `remove_accents()` depends on `get_locale()`, so `Name_Key` takes the accent-folding function as a parameter and the tests pass in their own deterministic fold.
+
+## Removing tests
+
+A test goes when the code it covers is dead: remove the code and its test in the same PR, and say why in the PR description. A method only the tests call is dead code, even when it is pure and correct. When a test also guards something live (a registry's structure, a constant's value), rewrite it against the live code instead of deleting it.
+
+The bootstrap requires only what the suite needs. To check, take one `require_once` or shim out at a time and run the suite: if every test still passes, nothing uses it. The 8.1.7 review (#844) found every require and shim still in use.

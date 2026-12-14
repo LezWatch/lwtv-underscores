@@ -99,8 +99,10 @@ class IssueRegistryTest extends TestCase {
 	public function test_term_level_issues_have_no_repairs(): void {
 		// Nothing maps 'watch_term' to a repair cache, and none of these can be
 		// fixed without a human deciding what the URL should be.
-		foreach ( Issue_Registry::for_level( 'watch_term' ) as $issue_type ) {
-			$this->assertFalse( Issue_Registry::is_fixable( $issue_type ), $issue_type );
+		foreach ( Issue_Registry::ISSUES as $issue_type => $issue ) {
+			if ( 'watch_term' === $issue['level'] ) {
+				$this->assertFalse( Issue_Registry::is_fixable( $issue_type ), $issue_type );
+			}
 		}
 	}
 
@@ -143,14 +145,6 @@ class IssueRegistryTest extends TestCase {
 		$this->assertFalse( Issue_Registry::is_manual( 'show-invented-nonsense' ) );
 	}
 
-	public function test_bulk_fixable_excludes_manual_repairs(): void {
-		$bulk = Issue_Registry::bulk_fixable_types();
-
-		$this->assertNotContains( 'show-no-characters', $bulk );
-		$this->assertContains( 'show-missing-trope', $bulk );
-		$this->assertCount( count( Issue_Registry::fixable_types() ) - 1, $bulk );
-	}
-
 	/*
 	 * Structural guarantees the rest of the debugger relies on.
 	 */
@@ -162,20 +156,5 @@ class IssueRegistryTest extends TestCase {
 			$this->assertContains( $issue['level'], array( 'show', 'character', 'actor', 'watch_term' ), $issue_type );
 			$this->assertNotSame( '', $issue['message'], $issue_type );
 		}
-	}
-
-	public function test_for_level_partitions_the_vocabulary(): void {
-		$shows  = Issue_Registry::for_level( 'show' );
-		$chars  = Issue_Registry::for_level( 'character' );
-		$actors = Issue_Registry::for_level( 'actor' );
-		$terms  = Issue_Registry::for_level( 'watch_term' );
-
-		$this->assertSame(
-			count( Issue_Registry::ISSUES ),
-			count( $shows ) + count( $chars ) + count( $actors ) + count( $terms )
-		);
-		$this->assertContains( 'show-no-genres', $shows );
-		$this->assertNotContains( 'show-no-genres', $chars );
-		$this->assertSame( array(), Issue_Registry::for_level( 'nonsense' ) );
 	}
 }

@@ -1,18 +1,14 @@
 <?php
 /**
  * Name: Compare Page
- * Description: Admin tool showing Meilisearch, WordPress and (while it's active) SearchWP results side by side.
+ * Description: Admin tool showing Meilisearch and WordPress results side by side.
  *
  * Meilisearch is queried from the browser with the public search key, as the
  * site's own search does. WordPress runs its own search (WP_Query with `s`)
  * on the index's post types through a read-only REST route, which is what the
- * site falls back to when Meilisearch is off. SearchWP, while its plugin is
- * active, runs its engine of the same name (`characters`, `shows`, `actors`;
- * content has no engine of its own, so it runs `default` and keeps the posts
- * and pages) through a second route. Its column and route come out when
- * SearchWP is deleted: see docs/runbooks/retiring-searchwp.md.
+ * site falls back to when Meilisearch is off.
  *
- * Both server-side columns go through one helper that runs the search, builds
+ * The server-side column goes through one helper that runs the search, builds
  * the index's documents and cuts them with Build\Compare_Search::cut(), so an
  * actor's other names and a post's body never reach the browser. The
  * indexing key never leaves PHP.
@@ -41,7 +37,7 @@ class Compare_Page {
 
 	/**
 	 * @param Config  $config  Connection settings.
-	 * @param Indexes $indexes Every index, used to describe WordPress and SearchWP hits.
+	 * @param Indexes $indexes Every index, used to describe WordPress hits.
 	 */
 	public function __construct( Config $config, Indexes $indexes ) {
 		$this->config  = $config;
@@ -70,15 +66,6 @@ class Compare_Page {
 	}
 
 	/**
-	 * Whether SearchWP is active, so its column is drawn.
-	 *
-	 * @return bool
-	 */
-	private function searchwp_active(): bool {
-		return class_exists( '\SearchWP\Query' );
-	}
-
-	/**
 	 * The columns to draw, with their headings and (for the server-side
 	 * ones) their REST routes.
 	 *
@@ -88,11 +75,10 @@ class Compare_Page {
 		$labels = array(
 			'meilisearch' => __( 'Meilisearch', 'lwtv-underscores' ),
 			'wordpress'   => __( 'WordPress', 'lwtv-underscores' ),
-			'searchwp'    => __( 'SearchWP', 'lwtv-underscores' ),
 		);
 
 		$columns = array();
-		foreach ( Compare_Search::columns( $this->searchwp_active() ) as $column ) {
+		foreach ( Compare_Search::columns() as $column ) {
 			$columns[ $column ] = array(
 				'label' => $labels[ $column ],
 				'route' => 'meilisearch' === $column ? '' : '/' . Meilisearch::API_VERSION . '/meili-compare/' . $column,
@@ -176,13 +162,7 @@ class Compare_Page {
 		<div class="wrap lwtv-compare">
 			<h1><?php esc_html_e( 'Search Compare', 'lwtv-underscores' ); ?></h1>
 			<p>
-				<?php
-				if ( $this->searchwp_active() ) {
-					esc_html_e( 'Runs one search through Meilisearch, WordPress\'s own search and SearchWP, and shows each one\'s top results, count and time side by side.', 'lwtv-underscores' );
-				} else {
-					esc_html_e( 'Runs one search through Meilisearch and WordPress\'s own search (what the site falls back to when Meilisearch is off), and shows each one\'s top results, count and time side by side.', 'lwtv-underscores' );
-				}
-				?>
+				<?php esc_html_e( 'Runs one search through Meilisearch and WordPress\'s own search (what the site falls back to when Meilisearch is off), and shows each one\'s top results, count and time side by side.', 'lwtv-underscores' ); ?>
 			</p>
 			<p class="description">
 				<?php
@@ -238,7 +218,7 @@ class Compare_Page {
 	}
 
 	/**
-	 * Register the WordPress and SearchWP routes. Both read only.
+	 * Register the WordPress route. Read only.
 	 *
 	 * @return void
 	 */
@@ -273,23 +253,13 @@ class Compare_Page {
 				'schema' => array( Admin_Schema::class, 'compare' ),
 			)
 		);
-
-		// SearchWP: delete with the plugin (docs/runbooks/retiring-searchwp.md).
-		register_rest_route(
-			Meilisearch::API_VERSION,
-			'/meili-compare/searchwp',
-			array(
-				array_merge( $route, array( 'callback' => array( $this, 'searchwp_results' ) ) ),
-				'schema' => array( Admin_Schema::class, 'compare' ),
-			)
-		);
 	}
 
 	/**
 	 * Run WordPress's own search on the index's post types for a term.
 	 *
-	 * A secondary WP_Query, so the search page's and SearchWP's main-query
-	 * hooks leave it alone: this is the search the site falls back to.
+	 * A secondary WP_Query, so the search page's main-query hooks leave it
+	 * alone: this is the search the site falls back to.
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 * @return \WP_REST_Response
@@ -302,51 +272,6 @@ class Compare_Page {
 			$index,
 			function () use ( $args ) {
 				return empty( $args ) ? array() : ( new \WP_Query( $args ) )->posts;
-			}
-		);
-	}
-
-	/**
-	 * Run the SearchWP engine named like the index type for a term.
-	 *
-	 * SearchWP: delete with the plugin (docs/runbooks/retiring-searchwp.md).
-	 *
-	 * @param \WP_REST_Request $request Request.
-	 * @return \WP_REST_Response
-	 */
-	public function searchwp_results( \WP_REST_Request $request ): \WP_REST_Response {
-		if ( ! $this->searchwp_active() ) {
-			return new \WP_REST_Response(
-				array(
-					'hits' => array(),
-					'ms'   => 0,
-					'note' => __( 'SearchWP is not active.', 'lwtv-underscores' ),
-				)
-			);
-		}
-
-		$index = $this->index( $request );
-		$term  = (string) $request->get_param( 'q' );
-
-		return $this->results(
-			$index,
-			function () use ( $index, $term ) {
-				// Repeated here so PHPStan, which can't see the plugin, narrows on it.
-				if ( ! class_exists( '\SearchWP\Query' ) ) {
-					return array();
-				}
-
-				$query = new \SearchWP\Query(
-					$term,
-					array(
-						'engine'   => $index->searchwp_engine(),
-						'fields'   => 'ids',
-						'per_page' => self::LIMIT,
-						'page'     => 1,
-					)
-				);
-
-				return $query->get_results();
 			}
 		);
 	}

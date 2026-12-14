@@ -23,7 +23,7 @@
     "require-dev": {
         "wp-coding-standards/wpcs": "^3.0",
         "phpcompatibility/phpcompatibility-wp": "*",
-        "php-stubs/wp-cli-stubs": "^2.9",
+        "php-stubs/wp-cli-stubs": "^3.0",
         "phpunit/phpunit": "^13",
         "phpstan/phpstan": "^2.2",
         "phpstan/extension-installer": "^1.4",
