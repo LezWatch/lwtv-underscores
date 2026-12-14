@@ -4,6 +4,30 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.7] - 2026-12-14
+
+### Added
+
+- Searching for a network or streaming service by name ("BBC", "Netflix", "BBC One") shows a "Shows on …" result first, with the show count and links to the station's archive and statistics page, followed by the normal results. It appears in the header search, on the search page and in the sidebar search. Station terms have a new **Other Names** field for aliases such as BBC1, and station names are now searchable in the shows index at the lowest rank. Search Analytics counts a station match as a hit. (#847)
+- Search Analytics' "To review" list merges spellings that differ only by a leading "the", "a" or "an", and each row has a **Search Google** button. (#846)
+
+### Changed
+
+- **PWA Mgmt.** opens on Settings, with Streaming Services second. (#843)
+- Bootstrap 6's primary colour tokens are LWTV pink on `:root`, so links, focus rings, checkboxes, radios, nav pills, progress bars and the datepicker no longer fall back to Bootstrap blue. Redundant per-component pink overrides are removed. (#845)
+- PHP dev dependencies: `php-stubs/wp-cli-stubs` 3.0.0 and `szepeviktor/phpstan-wordpress` 2.0.5, with the PHPStan fixes they needed and a regenerated baseline. (#842)
+
+### Removed
+
+- The SearchWP integration code: the modal and live-search templates, styles, the plugin class, and the SearchWP column on Search → Compare. Meilisearch has been the live search since 8.0.0. (#749)
+- Unit tests and methods that only the tests used. (#844)
+
+### Fixed
+
+- Share buttons encode the post title and URL, so a title containing `&`, `#` or `?` is no longer cut short. Bluesky and Mastodon send the title and link as one message. (#851)
+- wp-cli no longer fatals with `Class "ActionScheduler_Logger" not found` when Action Scheduler isn't loaded. (#852)
+- Three WCAG AA contrast failures: show-card titles in dark mode, the breadcrumb link in light mode, and the TMDB score button. (#855)
+
 ## [8.1.6] - 2026-12-10
 
 ### Added
