@@ -24,7 +24,7 @@ class IndexDefaultsTest extends TestCase {
 			'shows'      => array(
 				'shows',
 				array(
-					'searchableAttributes' => array( 'name', 'qualifier', 'alt_names', 'characters', 'actors', 'years', 'nations' ),
+					'searchableAttributes' => array( 'name', 'qualifier', 'alt_names', 'characters', 'actors', 'years', 'nations', 'stations' ),
 					'rankingRules'         => array( 'words', 'typo', 'proximity', 'attributeRank', 'sort', 'wordPosition', 'exactness', 'worth_it_rank:desc', 'score:desc' ),
 					'filterableAttributes' => array( 'id', 'worth_it', 'stations', 'nations' ),
 					'stopWords'            => array( 'from', 'on', 'with' ),

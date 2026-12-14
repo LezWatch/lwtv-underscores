@@ -161,6 +161,44 @@ export function sumTotals( results ) {
 }
 
 /**
+ * The compact key a search term is looked up by in the station lookup.
+ *
+ * Port of LWTV\Meilisearch\Build\Station_Match::key(): accents folded as
+ * remove_accents() does, lowercase, '&' read as "and", and everything that
+ * isn't a letter or digit dropped. "BBC One", "bbc-one" and "BBCOne" are
+ * all "bbcone".
+ *
+ * @param {string} q Search term.
+ * @return {string} Key.
+ */
+export function stationKey( q ) {
+	return fold( String( q ?? '' ).replace( /&/g, ' and ' ) ).replace(
+		/[^\p{L}\p{N}]+/gu,
+		''
+	);
+}
+
+/**
+ * The stations a term names, best first, from the lookup the
+ * search-stations route returns (Station_Match::lookup()). The matching
+ * rules live in PHP; this only reads the term's key.
+ *
+ * @param {Object|null} lookup Lookup: stations[], keys{ key: index[] }.
+ * @param {string}      q      Search term.
+ * @return {Array<{name: string, count: number, url: string, stats: string}>} Stations.
+ */
+export function stationsFor( lookup, q ) {
+	const key = stationKey( q );
+	const list = key && lookup?.keys ? lookup.keys[ key ] : null;
+	if ( ! Array.isArray( list ) || ! Array.isArray( lookup.stations ) ) {
+		return [];
+	}
+	return list
+		.map( ( i ) => lookup.stations[ i ] )
+		.filter( ( s ) => s && 'object' === typeof s && s.name );
+}
+
+/**
  * A time in milliseconds as the log endpoint takes it: a whole number
  * from 0 to 60000.
  *
@@ -413,6 +451,115 @@ function start( cfg ) {
 	// Search log endpoint; '' for editors, so nothing is sent.
 	const logUrl = 'string' === typeof cfg.log ? cfg.log : '';
 	const logger = createLogger( logUrl, PAGE_TOKEN );
+
+	// Station results (#847): the lookup is fetched once, the first time a
+	// search box is used, and never blocks a search. Without it (or when the
+	// fetch fails) there are just no station results.
+	const stationBox = document.getElementById( 'lwtv-meili-stations' );
+	let stationLookup = null;
+	let stationLoad = null;
+
+	/**
+	 * Start fetching the station lookup, once.
+	 *
+	 * @return {Promise<Object|null>} The lookup, or null.
+	 */
+	function loadStations() {
+		if ( ! stationLoad ) {
+			const url = 'string' === typeof cfg.stations ? cfg.stations : '';
+			stationLoad = ! url
+				? Promise.resolve( null )
+				: fetch( url )
+						.then( ( res ) => ( res.ok ? res.json() : null ) )
+						.then( ( data ) => {
+							stationLookup =
+								data && 'object' === typeof data ? data : null;
+							return stationLookup;
+						} )
+						.catch( () => null );
+		}
+		return stationLoad;
+	}
+
+	/**
+	 * Station rows: "Shows on BBC One", the show count and a statistics
+	 * link. Same markup as template-parts/search/meili-stations.php.
+	 *
+	 * @param {Array} list Stations, from stationsFor().
+	 * @return {Element} List.
+	 */
+	function stationList( list ) {
+		const ul = document.createElement( 'ul' );
+		const shows = tabs.get( 'shows' ) || {};
+		list.forEach( ( s ) => {
+			const li = document.createElement( 'li' );
+			li.className = 'lwtv-meili-station';
+
+			const a = document.createElement( 'a' );
+			a.className = 'lwtv-meili-station-link';
+			a.setAttribute( 'href', safeHref( s.url ) );
+			const template = document.getElementById(
+				'lwtv-meili-icon-station'
+			);
+			if ( template ) {
+				const wrap = document.createElement( 'span' );
+				wrap.className = 'lwtv-meili-icon';
+				wrap.setAttribute( 'aria-hidden', 'true' );
+				wrap.append( template.content.cloneNode( true ) );
+				a.append( wrap );
+			}
+			a.append(
+				document.createTextNode( fmt( strings.stationShows, s.name ) )
+			);
+
+			const info = document.createElement( 'span' );
+			info.className = 'lwtv-meili-station-detail';
+			info.append(
+				document.createTextNode(
+					plural(
+						Number( s.count ) || 0,
+						shows.one || '%d',
+						shows.many || '%d'
+					)
+				)
+			);
+			if ( s.stats ) {
+				const sep = document.createElement( 'span' );
+				sep.setAttribute( 'aria-hidden', 'true' );
+				sep.textContent = SEP;
+				const stats = document.createElement( 'a' );
+				stats.setAttribute( 'href', safeHref( s.stats ) );
+				stats.setAttribute(
+					'aria-label',
+					fmt( strings.stationStatsFor, s.name )
+				);
+				stats.textContent = strings.stationStats;
+				info.append( sep, stats );
+			}
+
+			li.append( a, info );
+			ul.append( li );
+		} );
+		return ul;
+	}
+
+	/**
+	 * Show the modal's station results for a term, or hide them.
+	 *
+	 * @param {Array} list Stations, from stationsFor().
+	 */
+	function drawStations( list ) {
+		if ( ! stationBox ) {
+			return;
+		}
+		if ( ! list.length ) {
+			stationBox.hidden = true;
+			stationBox.replaceChildren();
+			return;
+		}
+		stationBox.replaceChildren( stationList( list ) );
+		stationBox.hidden = false;
+	}
 
 	/**
 	 * Where "See all results" goes: the results page, on the given tab.
@@ -783,6 +930,7 @@ function start( cfg ) {
 		// eslint-disable-next-line no-console
 		console.warn( 'LWTV search: Meilisearch unavailable', reason );
 		fellBack = true;
+		drawStations( [] );
 		logger.hold( {
 			q,
 			scope: 'all',
@@ -809,9 +957,11 @@ function start( cfg ) {
 			// An emptied box: the term before it was never finished.
 			logger.drop();
 			clear();
+			drawStations( [] );
 			return;
 		}
 
+		loadStations();
 		const ctrl = new AbortController();
 		controller = ctrl;
 		let timedOut = false;
@@ -857,13 +1007,27 @@ function start( cfg ) {
 				Array.isArray( data.results ) ? data.results : [],
 				q
 			);
-			logger.hold( {
-				q,
-				scope: 'all',
-				hits: sumTotals( results ),
-				ms: logMs( performance.now() - began ),
-				fallback: false,
-			} );
+			const ms = logMs( performance.now() - began );
+			// A station result is a hit too (#847): log it with the station
+			// count, once the lookup is in. It never holds up the results.
+			const finish = ( lookup ) => {
+				if ( mine !== seq ) {
+					return;
+				}
+				const stations = stationsFor( lookup, q );
+				drawStations( stations );
+				logger.hold( {
+					q,
+					scope: 'all',
+					hits: sumTotals( results ) + stations.length,
+					ms,
+					fallback: false,
+				} );
+			};
+			finish( stationLookup );
+			if ( ! stationLookup ) {
+				loadStations().then( ( lookup ) => lookup && finish( lookup ) );
+			}
 		} catch ( err ) {
 			// A newer search (or closing the modal) aborted this one.
 			if ( mine !== seq ) {
@@ -1081,15 +1245,26 @@ function start( cfg ) {
 		/**
 		 * Draw one index's hits under the box.
 		 *
-		 * @param {Object} r Result: type, hits, total.
-		 * @param {string} q Search term.
+		 * @param {Object} r          Result: type, hits, total.
+		 * @param {string} q          Search term.
+		 * @param {Array}  [stations] Stations the term names, from stationsFor().
 		 */
-		function show( r, q ) {
+		function show( r, q, stations = [] ) {
+			// Stations the term names go first (#847), even with no hits.
+			const first = [];
+			if ( stations.length ) {
+				const section = document.createElement( 'section' );
+				section.className = 'lwtv-meili-stations';
+				section.setAttribute( 'aria-label', strings.stations );
+				section.append( stationList( stations ) );
+				first.push( section );
+			}
+
 			if ( ! r || ! r.total ) {
 				const p = document.createElement( 'p' );
 				p.className = 'lwtv-meili-message';
 				p.textContent = fmt( strings.noResults, q );
-				box.replaceChildren( p );
+				box.replaceChildren( ...first, p );
 				box.hidden = false;
 				return;
 			}
@@ -1107,7 +1282,7 @@ function start( cfg ) {
 			link.textContent = strings.seeAll;
 			more.append( link );
 
-			box.replaceChildren( ul, more );
+			box.replaceChildren( ...first, ul, more );
 			box.hidden = false;
 		}
 
@@ -1128,6 +1303,7 @@ function start( cfg ) {
 			}
 
 			const want = picked();
+			loadStations();
 			const list = [ ...tabs.values() ].filter(
 				( t ) => ! want || t.type === want
 			);
@@ -1195,22 +1371,42 @@ function start( cfg ) {
 					) ||
 					list[ 0 ].type;
 
-				show(
-					results.find( ( r ) => r.type === type ),
-					q
-				);
+				const ms = logMs( performance.now() - began );
+				const hits = want
+					? results.find( ( r ) => r.type === want )?.total || 0
+					: sumTotals( results );
+				// Stations on All and Shows only; a station is a hit (#847).
+				const finish = ( lookup ) => {
+					if ( mine !== own ) {
+						return;
+					}
+					const stations =
+						! want || 'shows' === want
+							? stationsFor( lookup, q )
+							: [];
+					show(
+						results.find( ( r ) => r.type === type ),
+						q,
+						stations
+					);
+					log.hold( {
+						q,
+						scope: want || 'all',
+						hits: hits + stations.length,
+						ms,
+						fallback: false,
+					} );
+				};
+				finish( stationLookup );
 				if ( say ) {
 					say.textContent = statusText( results, type, strings, q );
 				}
-				log.hold( {
-					q,
-					scope: want || 'all',
-					hits: want
-						? results.find( ( r ) => r.type === want )?.total || 0
-						: sumTotals( results ),
-					ms: logMs( performance.now() - began ),
-					fallback: false,
-				} );
+				if ( ! stationLookup ) {
+					loadStations().then(
+						( lookup ) =>
+							lookup && box.hidden === false && finish( lookup )
+					);
+				}
 			} catch ( err ) {
 				if ( mine !== own ) {
 					return;

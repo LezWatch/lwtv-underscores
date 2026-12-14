@@ -605,6 +605,21 @@
 		.lwtv-meili-icon svg {
 			fill: colors.$lwtv-grey-light;
 		}
+
+		// Station results (#847): pink-light 9.6:1, grey 9.1:1 on #333.
+		.lwtv-meili-station {
+			border-color: colors.$lwtv-grey-muted;
+			border-left-color: colors.$lwtv-pink-light;
+		}
+
+		.lwtv-meili-station-link,
+		.lwtv-meili-station-detail a {
+			color: colors.$lwtv-pink-light;
+		}
+
+		.lwtv-meili-station-detail {
+			color: colors.$lwtv-grey;
+		}
 	}
 
 	// Meilisearch sidebar as-you-type results (addons/_meili-search-page.scss).
@@ -647,6 +662,21 @@
 		.lwtv-meili-icon svg {
 			fill: colors.$lwtv-grey-light;
 		}
+
+		// Station results (#847): white 6.4:1, grey 4.7:1 on #6a5d5d.
+		.lwtv-meili-station {
+			border-color: colors.$lwtv-grey-muted;
+			border-left-color: colors.$white;
+		}
+
+		.lwtv-meili-station-link,
+		.lwtv-meili-station-detail a {
+			color: colors.$white;
+		}
+
+		.lwtv-meili-station-detail {
+			color: colors.$lwtv-grey;
+		}
 	}
 
 	// Meilisearch search results page (addons/_meili-search-page.scss).
@@ -688,6 +718,21 @@
 
 		.lwtv-meili-page-thumb {
 			background-color: colors.$lwtv-grey-muted;
+		}
+
+		// Station results (#847), as in the modal.
+		.lwtv-meili-station {
+			border-color: colors.$lwtv-grey-muted;
+			border-left-color: colors.$lwtv-pink-light;
+		}
+
+		.lwtv-meili-station-link,
+		.lwtv-meili-station-detail a {
+			color: colors.$lwtv-pink-light;
+		}
+
+		.lwtv-meili-station-detail {
+			color: colors.$lwtv-grey;
 		}
 
 		.lwtv-meili-icon svg {

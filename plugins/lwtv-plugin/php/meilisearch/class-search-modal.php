@@ -108,6 +108,9 @@ class Search_Modal {
 		// searches are never sent (the endpoint drops them too).
 		$config['log'] = current_user_can( 'edit_posts' ) ? '' : Search_Log_Endpoint::url();
 
+		// The station lookup, fetched once when the modal first searches (#847).
+		$config['stations'] = Station_Lookup::url();
+
 		/**
 		 * Filters the search modal's browser config.
 		 *
@@ -152,30 +155,36 @@ class Search_Modal {
 		$results = _n_noop( '%d result', '%d results', 'lwtv-underscores' );
 
 		$strings = array(
-			'labels'      => array(
+			'labels'          => array(
 				'shows'      => __( 'Shows', 'lwtv-underscores' ),
 				'characters' => __( 'Characters', 'lwtv-underscores' ),
 				'actors'     => __( 'Actors', 'lwtv-underscores' ),
 				'content'    => __( 'Content', 'lwtv-underscores' ),
 			),
-			'one'         => array(),
-			'many'        => array(),
-			'resultOne'   => translate_nooped_plural( $results, 1, 'lwtv-underscores' ),
-			'resultMany'  => translate_nooped_plural( $results, 2, 'lwtv-underscores' ),
-			'dialogLabel' => __( 'Search the site', 'lwtv-underscores' ),
-			'inputLabel'  => __( 'Search for', 'lwtv-underscores' ),
-			'close'       => __( 'Close search', 'lwtv-underscores' ),
-			'seeAll'      => __( 'See all results', 'lwtv-underscores' ),
+			'one'             => array(),
+			'many'            => array(),
+			'resultOne'       => translate_nooped_plural( $results, 1, 'lwtv-underscores' ),
+			'resultMany'      => translate_nooped_plural( $results, 2, 'lwtv-underscores' ),
+			'dialogLabel'     => __( 'Search the site', 'lwtv-underscores' ),
+			'inputLabel'      => __( 'Search for', 'lwtv-underscores' ),
+			'close'           => __( 'Close search', 'lwtv-underscores' ),
+			'seeAll'          => __( 'See all results', 'lwtv-underscores' ),
 			/* translators: %s: the search term. */
-			'noResults'   => __( 'No results for %s', 'lwtv-underscores' ),
+			'noResults'       => __( 'No results for %s', 'lwtv-underscores' ),
 			/* translators: %s: the name of the selected tab, e.g. "Characters". */
-			'showing'     => __( 'Showing %s.', 'lwtv-underscores' ),
-			'unavailable' => __( 'Search is unavailable right now.', 'lwtv-underscores' ),
-			'searchPage'  => __( 'Try the search page', 'lwtv-underscores' ),
+			'showing'         => __( 'Showing %s.', 'lwtv-underscores' ),
+			'unavailable'     => __( 'Search is unavailable right now.', 'lwtv-underscores' ),
+			'searchPage'      => __( 'Try the search page', 'lwtv-underscores' ),
 			/* translators: %s: comma-separated list of alternate show names. */
-			'aka'         => __( 'Also known as: %s', 'lwtv-underscores' ),
-			'news'        => __( 'News', 'lwtv-underscores' ),
-			'page'        => __( 'Page', 'lwtv-underscores' ),
+			'aka'             => __( 'Also known as: %s', 'lwtv-underscores' ),
+			'news'            => __( 'News', 'lwtv-underscores' ),
+			'page'            => __( 'Page', 'lwtv-underscores' ),
+			'stations'        => __( 'Networks and streaming services', 'lwtv-underscores' ),
+			/* translators: %s: a network or streaming service, e.g. "BBC One". */
+			'stationShows'    => __( 'Shows on %s', 'lwtv-underscores' ),
+			'stationStats'    => __( 'Statistics', 'lwtv-underscores' ),
+			/* translators: %s: a network or streaming service, e.g. "BBC One". */
+			'stationStatsFor' => __( 'Statistics for %s', 'lwtv-underscores' ),
 		);
 
 		foreach ( $plurals as $type => $noop ) {

@@ -67,6 +67,7 @@ get_header(); ?>
 						<?php
 						if ( null !== $lwtv_meili_results ) {
 							echo '<div class="lwtv-meili-page">';
+							get_template_part( 'template-parts/search/meili-stations', null, array( 'stations' => $lwtv_meili_results['stations'] ?? array() ) );
 							get_template_part(
 								'template-parts/search/meili-tabs',
 								null,
