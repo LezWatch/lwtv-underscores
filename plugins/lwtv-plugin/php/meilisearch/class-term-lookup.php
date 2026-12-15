@@ -65,7 +65,8 @@ class Term_Lookup {
 	 *
 	 * Actor identity terms are public on the site (term archives and the
 	 * actor statistics), so the actor groups use nothing that isn't already
-	 * shown.
+	 * shown. The placeholder terms (Unknown, Undefined) are excluded: they
+	 * say what we don't know, not who someone is.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -77,15 +78,18 @@ class Term_Lookup {
 		/* translators: %s: a gender, sexuality or romantic orientation, e.g. "Non-Binary". */
 		$actors = __( '%s actors', 'lwtv-underscores' );
 
+		$exclude   = array( 'unknown', 'undefined' );
 		$character = array(
-			'tab'   => 'characters',
-			'icon'  => 'characters',
-			'label' => $characters,
+			'tab'     => 'characters',
+			'icon'    => 'characters',
+			'label'   => $characters,
+			'exclude' => $exclude,
 		);
 		$actor     = array(
-			'tab'   => 'actors',
-			'icon'  => 'actors',
-			'label' => $actors,
+			'tab'     => 'actors',
+			'icon'    => 'actors',
+			'label'   => $actors,
+			'exclude' => $exclude,
 		);
 
 		return array(

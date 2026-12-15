@@ -9,10 +9,11 @@
  * the same map (Term_Lookup's REST route), so the browser only normalises
  * the term and reads one key: the matching rules live here and nowhere else.
  *
- * A group is {taxonomy, tab, icon?, label, limit?, stopwords?, terms}:
+ * A group is {taxonomy, tab, icon?, label, limit?, stopwords?, exclude?, terms}:
  * `tab` is the results tab its rows belong to (shows, characters, actors),
  * `icon` the row icon (defaults to the tab), and `label` the row's text with
- * %s for the term's name ("Shows on %s", "%s characters"). Each term is
+ * %s for the term's name ("Shows on %s", "%s characters"), and `exclude`
+ * slugs that never match (placeholders such as "unknown"). Each term is
  * {name, slug, count, aliases?: string[], url?, stats?}.
  *
  * A key matches the whole search term, never a word inside a longer one
@@ -139,6 +140,7 @@ class Term_Match {
 			}
 
 			$stopwords = array_map( 'strval', (array) ( $group['stopwords'] ?? array() ) );
+			$exclude   = array_map( 'strval', (array) ( $group['exclude'] ?? array() ) );
 			$exact     = array();
 			$wide      = array();
 			$added     = 0;
@@ -150,7 +152,7 @@ class Term_Match {
 				$name  = trim( (string) ( $term['name'] ?? '' ) );
 				$slug  = trim( (string) ( $term['slug'] ?? '' ) );
 				$count = (int) ( $term['count'] ?? 0 );
-				if ( '' === $name || '' === $slug || $count < 1 ) {
+				if ( '' === $name || '' === $slug || $count < 1 || in_array( $slug, $exclude, true ) ) {
 					continue;
 				}
 

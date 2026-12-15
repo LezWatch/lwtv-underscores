@@ -197,6 +197,36 @@ class TermMatchTest extends TestCase {
 		$this->assertArrayNotHasKey( 'label', $lookup['terms'][0] );
 	}
 
+	public function test_excluded_slugs_are_left_out_of_their_group_only(): void {
+		$groups = array(
+			array(
+				'taxonomy' => 'lez_actor_sexuality',
+				'tab'      => 'actors',
+				'label'    => '%s actors',
+				'exclude'  => array( 'unknown', 'undefined' ),
+				'terms'    => array(
+					self::term( 'Unknown', 'unknown', 2123 ),
+					self::term( 'Undefined', 'undefined', 20 ),
+					self::term( 'Unknown Origin', 'unknown-origin', 4 ),
+				),
+			),
+			array(
+				'taxonomy' => 'lez_stations',
+				'tab'      => 'shows',
+				'label'    => 'Shows on %s',
+				'terms'    => array( self::term( 'Unknown', 'unknown', 1 ) ),
+			),
+		);
+		$lookup = Term_Match::lookup( $groups );
+		// The excluded term goes, its family keys too; a name that only starts with the word stays.
+		$this->assertSame(
+			array( 'lez_actor_sexuality:unknown-origin', 'lez_stations:unknown' ),
+			array_map( static fn( $r ) => $r['taxonomy'] . ':' . $r['slug'], Term_Match::find( 'unknown', $lookup ) )
+		);
+		$this->assertSame( array(), Term_Match::find( 'undefined', $lookup ) );
+		$this->assertNotContains( 'undefined', array_column( $lookup['terms'], 'slug' ) );
+	}
+
 	public function test_per_group_limit_and_stopwords(): void {
 		$groups = array(
 			array(
