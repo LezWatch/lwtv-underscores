@@ -80,7 +80,7 @@ class Search_Page {
 	 * @return array|null Null when this request isn't served from Meilisearch;
 	 *                    otherwise q, type, counts, page, pages, rows
 	 *                    (post, type, document) in Meilisearch's order, and
-	 *                    stations (name, slug, count, url, stats) the term names.
+	 *                    terms (Term_Match::find() rows) the search names.
 	 */
 	public function results(): ?array {
 		return $this->results;
@@ -160,24 +160,25 @@ class Search_Page {
 		$rows  = $this->rows( $parsed['type'], $this->posts( $ids ) );
 		$posts = array_column( $rows, 'post' );
 
-		// Networks and streaming services the term names, above the tabs on
-		// page 1 of All or Shows (#847). Added to the results, never instead.
-		$stations = ( 1 === $parsed['page'] && ( null === $type || 'shows' === $type ) ) ? Station_Lookup::find( $q ) : array();
+		// Terms the search names (stations #847, identities #862), above the
+		// tabs on page 1: the tab's own rows, or the other tabs' when it has
+		// none. Added to the results, never instead.
+		$terms = 1 === $parsed['page'] ? Term_Lookup::find( $q, $type ) : array();
 
 		$this->results = array(
-			'q'        => $q,
-			'type'     => $parsed['type'],
-			'counts'   => $parsed['counts'],
-			'page'     => $parsed['page'],
-			'pages'    => $parsed['pages'],
-			'rows'     => $rows,
-			'stations' => $stations,
+			'q'      => $q,
+			'type'   => $parsed['type'],
+			'counts' => $parsed['counts'],
+			'page'   => $parsed['page'],
+			'pages'  => $parsed['pages'],
+			'rows'   => $rows,
+			'terms'  => $terms,
 		);
 
 		// The ?type= asked for, or all of them (the count summed), as the modal
-		// logs it. A station result is a hit too, so it isn't "Nothing in Shows".
+		// logs it. A term result is a hit too, so it isn't "Nothing in Shows".
 		$hits = null === $type ? array_sum( $parsed['counts'] ) : (int) ( $parsed['counts'][ $type ] ?? 0 );
-		$this->log( $q, $type, $paged, $hits + count( $stations ), false );
+		$this->log( $q, $type, $paged, $hits + count( $terms ), false );
 
 		// Paging follows the clamped page, so a past-the-end URL isn't a 404.
 		// A later page that loaded no posts (every hit stale, or an
