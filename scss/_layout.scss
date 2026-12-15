@@ -1896,6 +1896,11 @@ section#characters {
 	text-align: center;
 }
 
+// The unclassed heading got 1rem below it; a classed one gets less.
+.lwtv-scores-title {
+	margin-bottom: 1rem;
+}
+
 .lwtv-score-btn {
 	display: inline-block;
 	min-width: 100px;
