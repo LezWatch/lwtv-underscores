@@ -1,7 +1,7 @@
 <?php
 /**
  * Name: Term Lookup
- * Description: The taxonomy term match lookup for search: stations and identities (issues #847, #862).
+ * Description: The taxonomy term match lookup for search: stations, tropes and identities (issues #847, #862, #863).
  *
  * WordPress glue: verified against the running site, not unit-tested.
  *
@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Term_Lookup {
 
 	/**
-	 * The term's aliases field (acf-json group_lwtv_term_stations, group_lwtv_term_identity).
+	 * The term's aliases field (acf-json group_lwtv_term_stations, group_lwtv_term_identity, group_lwtv_term_tropes).
 	 */
 	const FIELD = 'lez_termsmeta_other_names';
 
@@ -58,8 +58,9 @@ class Term_Lookup {
 	const POST_TYPES = array( 'post_type_shows', 'post_type_characters', 'post_type_actors' );
 
 	/**
-	 * The taxonomies matched, in the order their rows show: stations, then
-	 * character identities, then actor identities. Each is a Term_Match group
+	 * The taxonomies matched, in the order their rows show: stations and
+	 * tropes (the Shows tab), then character identities, then actor
+	 * identities, matching the results tabs. Each is a Term_Match group
 	 * without its terms, plus `stats` (the statistics view, '' for none) and
 	 * `stats_arg` (a query arg the term's slug goes in, if the view takes one).
 	 *
@@ -67,6 +68,11 @@ class Term_Lookup {
 	 * actor statistics), so the actor groups use nothing that isn't already
 	 * shown. The placeholder terms (Unknown, Undefined) are excluded: they
 	 * say what we don't know, not who someone is.
+	 *
+	 * Tropes match on their whole name, slug or an alias only (no families):
+	 * their names are phrases of everyday words, so "queer", "happy" or
+	 * "bisexual" alone would otherwise find Queer for Ratings, Happy Ending
+	 * or Bisexual Love Triangle. "None!" is the no-tropes placeholder.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -77,6 +83,8 @@ class Term_Lookup {
 		$characters = __( '%s characters', 'lwtv-underscores' );
 		/* translators: %s: a gender, sexuality or romantic orientation, e.g. "Non-Binary". */
 		$actors = __( '%s actors', 'lwtv-underscores' );
+		/* translators: %s: a trope, e.g. "Bury Your Queers". Reads like the trope archive's title ("Bury Your Queers TV Shows"). */
+		$tropes = __( '%s shows', 'lwtv-underscores' );
 
 		$exclude   = array( 'unknown', 'undefined' );
 		$character = array(
@@ -99,6 +107,14 @@ class Term_Lookup {
 					'stats'     => '/statistics/stations/',
 					'stats_arg' => 'station',
 				)
+			),
+			'lez_tropes'            => array(
+				'tab'     => 'shows',
+				'icon'    => 'trope',
+				'label'   => $tropes,
+				'family'  => false,
+				'exclude' => array( 'none' ),
+				'stats'   => '/statistics/shows/tropes/',
 			),
 			'lez_gender'            => $character + array( 'stats' => '/statistics/characters/gender/' ),
 			'lez_sexuality'         => $character + array( 'stats' => '/statistics/characters/sexuality/' ),

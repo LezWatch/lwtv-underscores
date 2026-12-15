@@ -1,8 +1,8 @@
 <?php
 /**
- * Search results page (Meilisearch): terms the search names (issues #847, #862).
+ * Search results page (Meilisearch): terms the search names (issues #847, #862, #863).
  *
- * "Shows on BBC One" or "Non-Binary characters", with the count and a
+ * "Shows on BBC One", "Bury Your Queers shows" or "Non-Binary characters", with the count and a
  * statistics link, above the tabs. The modal and the sidebar draw the same
  * markup in inc/js/meili-search.js. Added to the results, never instead of
  * them.
@@ -20,6 +20,7 @@ if ( array() === $lwtv_meili_terms ) {
 // Row icons, as the modal's (template-parts/header/searchbox-meili.php).
 $lwtv_meili_term_icons = array(
 	'station'    => array( 'satellite-signal.svg', 'svg-satellite-signal' ),
+	'trope'      => array( 'octopus.svg', 'svg-octopus' ),
 	'shows'      => array( 'tv.svg', 'svg-tv' ),
 	'characters' => array( 'rubber-stamp.svg', 'svg-user' ),
 	'actors'     => array( 'award-academy.svg', 'svg-user-tie' ),
