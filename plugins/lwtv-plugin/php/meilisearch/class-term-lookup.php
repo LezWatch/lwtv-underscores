@@ -1,15 +1,20 @@
 <?php
 /**
- * Name: Station Lookup
- * Description: The lez_stations match lookup for search (issue #847).
+ * Name: Term Lookup
+ * Description: The taxonomy term match lookup for search: stations and identities (issues #847, #862).
  *
  * WordPress glue: verified against the running site, not unit-tested.
  *
- * Reads every station with shows (name, slug, show count, Other Names) and
- * hands them to Build\Station_Match::lookup(). The result is cached for a
- * day and dropped whenever a station term changes or a show's stations do.
- * The search results page reads it in PHP; the header modal fetches it once
- * per page from GET lwtv/v1/search-stations, so both match the same way.
+ * Reads every term with posts (name, slug, count, Other Names) from each
+ * taxonomy in groups() and hands them to Build\Term_Match::lookup(). The
+ * result is cached for a day and dropped whenever one of those terms
+ * changes, a post's terms in them do, or a show, character or actor is
+ * published or unpublished. The search results page reads it in PHP; the
+ * header modal and the sidebar fetch it once per page from
+ * GET lwtv/v1/search-terms, so all three match the same way.
+ *
+ * Adding a taxonomy is a row in groups() (its tab, label and statistics
+ * link) plus the Other Names field on it in acf-json.
  *
  * @package LWTV
  */
@@ -18,38 +23,87 @@ namespace LWTV\Meilisearch;
 
 use LWTV\_Components\Meilisearch;
 use LWTV\Meilisearch\Build\Station_Match;
+use LWTV\Meilisearch\Build\Term_Match;
 use LWTV\Rest_API\Schemas\Admin_Schema;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class Station_Lookup {
+class Term_Lookup {
 
 	/**
-	 * The station taxonomy.
-	 */
-	const TAXONOMY = 'lez_stations';
-
-	/**
-	 * The term's aliases field (acf-json group_lwtv_term_stations).
+	 * The term's aliases field (acf-json group_lwtv_term_stations, group_lwtv_term_identity).
 	 */
 	const FIELD = 'lez_termsmeta_other_names';
 
 	/**
 	 * Cache key.
 	 */
-	const TRANSIENT = 'lwtv_meili_station_lookup';
+	const TRANSIENT = 'lwtv_meili_term_lookup';
 
 	/**
 	 * REST route, under lwtv/v1.
 	 */
-	const ROUTE = 'search-stations';
+	const ROUTE = 'search-terms';
 
 	/**
 	 * Browser cache for the REST answer, in seconds.
 	 */
 	const MAX_AGE = HOUR_IN_SECONDS;
+
+	/**
+	 * Post types whose publishing changes the counts.
+	 */
+	const POST_TYPES = array( 'post_type_shows', 'post_type_characters', 'post_type_actors' );
+
+	/**
+	 * The taxonomies matched, in the order their rows show: stations, then
+	 * character identities, then actor identities. Each is a Term_Match group
+	 * without its terms, plus `stats` (the statistics view, '' for none) and
+	 * `stats_arg` (a query arg the term's slug goes in, if the view takes one).
+	 *
+	 * Actor identity terms are public on the site (term archives and the
+	 * actor statistics), so the actor groups use nothing that isn't already
+	 * shown.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function groups(): array {
+		/* translators: %s: a network or streaming service, e.g. "BBC One". */
+		$stations = Station_Match::group( array(), __( 'Shows on %s', 'lwtv-underscores' ) );
+		/* translators: %s: a gender, sexuality or romantic orientation, e.g. "Non-Binary". */
+		$characters = __( '%s characters', 'lwtv-underscores' );
+		/* translators: %s: a gender, sexuality or romantic orientation, e.g. "Non-Binary". */
+		$actors = __( '%s actors', 'lwtv-underscores' );
+
+		$character = array(
+			'tab'   => 'characters',
+			'icon'  => 'characters',
+			'label' => $characters,
+		);
+		$actor     = array(
+			'tab'   => 'actors',
+			'icon'  => 'actors',
+			'label' => $actors,
+		);
+
+		return array(
+			Station_Match::TAXONOMY => array_merge(
+				$stations,
+				array(
+					'stats'     => '/statistics/stations/',
+					'stats_arg' => 'station',
+				)
+			),
+			'lez_gender'            => $character + array( 'stats' => '/statistics/characters/gender/' ),
+			'lez_sexuality'         => $character + array( 'stats' => '/statistics/characters/sexuality/' ),
+			'lez_romantic'          => $character + array( 'stats' => '' ),
+			'lez_actor_gender'      => $actor + array( 'stats' => '/statistics/actors/gender/' ),
+			'lez_actor_sexuality'   => $actor + array( 'stats' => '/statistics/actors/sexuality/' ),
+			'lez_actor_romantic'    => $actor + array( 'stats' => '' ),
+		);
+	}
 
 	/**
 	 * Register the route and the cache-busting hooks.
@@ -59,16 +113,18 @@ class Station_Lookup {
 	public static function register(): void {
 		add_action( 'rest_api_init', array( self::class, 'routes' ) );
 
-		foreach ( array( 'created_', 'edited_', 'delete_' ) as $hook ) {
-			add_action( $hook . self::TAXONOMY, array( self::class, 'flush' ) );
+		foreach ( array_keys( self::groups() ) as $taxonomy ) {
+			foreach ( array( 'created_', 'edited_', 'delete_' ) as $hook ) {
+				add_action( $hook . $taxonomy, array( self::class, 'flush' ) );
+			}
 		}
 		add_action( 'set_object_terms', array( self::class, 'on_set_terms' ), 10, 4 );
-		// Counts change when a show is published, unpublished or trashed.
+		// Counts change when a show, character or actor is published, unpublished or trashed.
 		add_action( 'transition_post_status', array( self::class, 'on_transition' ), 10, 3 );
 	}
 
 	/**
-	 * The REST URL for the modal.
+	 * The REST URL for the modal and the sidebar.
 	 *
 	 * @return string
 	 */
@@ -93,7 +149,7 @@ class Station_Lookup {
 					'show_in_index'       => false,
 					'args'                => array(),
 				),
-				'schema' => array( Admin_Schema::class, 'stations' ),
+				'schema' => array( Admin_Schema::class, 'search_terms' ),
 			)
 		);
 	}
@@ -113,28 +169,37 @@ class Station_Lookup {
 	/**
 	 * The lookup, from the cache or built now.
 	 *
-	 * @return array{stations: array, keys: array}
+	 * @return array{terms: array, keys: array, groups: array, limit: int}
 	 */
 	public static function get(): array {
 		$cached = lwtv_plugin()->get_transient( self::TRANSIENT );
-		if ( is_array( $cached ) && isset( $cached['stations'], $cached['keys'] ) ) {
+		if ( is_array( $cached ) && isset( $cached['terms'], $cached['keys'], $cached['groups'], $cached['limit'] ) ) {
 			return $cached;
 		}
 
-		$lookup = Station_Match::lookup( self::stations(), 'remove_accents' );
+		$groups = array();
+		foreach ( self::groups() as $taxonomy => $group ) {
+			$group['taxonomy'] = $taxonomy;
+			$group['terms']    = self::terms( $taxonomy, (string) ( $group['stats'] ?? '' ), (string) ( $group['stats_arg'] ?? '' ) );
+			unset( $group['stats'], $group['stats_arg'] );
+			$groups[] = $group;
+		}
+
+		$lookup = Term_Match::lookup( $groups, 'remove_accents' );
 		lwtv_plugin()->set_transient( self::TRANSIENT, $lookup, DAY_IN_SECONDS );
 
 		return $lookup;
 	}
 
 	/**
-	 * The stations a search term finds, best first.
+	 * The terms a search term finds, best first.
 	 *
-	 * @param string $q Search term.
-	 * @return array<int, array{name: string, slug: string, count: int, url: string, stats: string}>
+	 * @param string      $q   Search term.
+	 * @param string|null $tab Only rows for this results tab (shows, characters, actors), or null for all.
+	 * @return array<int, array{taxonomy: string, tab: string, icon: string, label: string, name: string, slug: string, count: int, url: string, stats: string}>
 	 */
-	public static function find( string $q ): array {
-		return Station_Match::find( $q, self::get(), 'remove_accents' );
+	public static function find( string $q, ?string $tab = null ): array {
+		return Term_Match::find( $q, self::get(), 'remove_accents', $tab );
 	}
 
 	/**
@@ -147,7 +212,7 @@ class Station_Lookup {
 	}
 
 	/**
-	 * A post's stations changed.
+	 * A post's terms changed.
 	 *
 	 * @param int    $object_id Object ID.
 	 * @param array  $terms     Terms.
@@ -156,13 +221,13 @@ class Station_Lookup {
 	 * @return void
 	 */
 	public static function on_set_terms( $object_id, $terms, $tt_ids, $taxonomy ): void {
-		if ( self::TAXONOMY === $taxonomy ) {
+		if ( array_key_exists( (string) $taxonomy, self::groups() ) ) {
 			self::flush();
 		}
 	}
 
 	/**
-	 * A show was published or unpublished.
+	 * A show, character or actor was published or unpublished.
 	 *
 	 * @param string   $new_status New status.
 	 * @param string   $old_status Old status.
@@ -170,20 +235,26 @@ class Station_Lookup {
 	 * @return void
 	 */
 	public static function on_transition( $new_status, $old_status, $post ): void {
-		if ( $new_status !== $old_status && ( 'publish' === $new_status || 'publish' === $old_status ) && $post instanceof \WP_Post && 'post_type_shows' === $post->post_type ) {
+		if ( $new_status !== $old_status && ( 'publish' === $new_status || 'publish' === $old_status ) && $post instanceof \WP_Post && in_array( $post->post_type, self::POST_TYPES, true ) ) {
 			self::flush();
 		}
 	}
 
 	/**
-	 * Every station with shows, as Station_Match::lookup() takes them.
+	 * Every term with posts in a taxonomy, as Term_Match::lookup() takes them.
 	 *
+	 * @param string $taxonomy  Taxonomy.
+	 * @param string $stats     Statistics view path, or '' for none.
+	 * @param string $stats_arg Query arg for the term's slug on that view, or ''.
 	 * @return array<int, array<string, mixed>>
 	 */
-	private static function stations(): array {
+	private static function terms( string $taxonomy, string $stats, string $stats_arg ): array {
+		if ( ! taxonomy_exists( $taxonomy ) ) {
+			return array();
+		}
 		$terms = get_terms(
 			array(
-				'taxonomy'   => self::TAXONOMY,
+				'taxonomy'   => $taxonomy,
 				'hide_empty' => true,
 			)
 		);
@@ -191,8 +262,8 @@ class Station_Lookup {
 			return array();
 		}
 
-		$stats = home_url( '/statistics/stations/' );
-		$rows  = array();
+		$view = '' === $stats ? '' : home_url( $stats );
+		$rows = array();
 		foreach ( $terms as $term ) {
 			if ( ! $term instanceof \WP_Term ) {
 				continue;
@@ -202,9 +273,9 @@ class Station_Lookup {
 				'name'    => html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ),
 				'slug'    => $term->slug,
 				'count'   => (int) $term->count,
-				'aliases' => Station_Match::aliases( (string) get_term_meta( $term->term_id, self::FIELD, true ) ),
+				'aliases' => Term_Match::aliases( (string) get_term_meta( $term->term_id, self::FIELD, true ) ),
 				'url'     => is_string( $link ) ? $link : '',
-				'stats'   => add_query_arg( 'station', $term->slug, $stats ),
+				'stats'   => ( '' === $view || '' === $stats_arg ) ? $view : add_query_arg( $stats_arg, $term->slug, $view ),
 			);
 		}
 

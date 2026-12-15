@@ -56,8 +56,8 @@ $lwtv_meili_icons = array(
 			</div>
 		</form>
 
-		<?php // Stations the term names (#847); meili-search.js fills it, the same markup as template-parts/search/meili-stations.php. ?>
-		<section id="lwtv-meili-stations" class="lwtv-meili-stations" aria-label="<?php echo esc_attr( $lwtv_meili_strings['stations'] ); ?>" hidden></section>
+		<?php // Terms the search names: stations, identities (#847, #862); meili-search.js fills it, the same markup as template-parts/search/meili-terms.php. ?>
+		<section id="lwtv-meili-terms" class="lwtv-meili-terms" aria-label="<?php echo esc_attr( $lwtv_meili_strings['terms'] ); ?>" hidden></section>
 
 		<div role="tablist" id="lwtv-meili-tablist" class="lwtv-meili-tabs" aria-label="<?php esc_attr_e( 'Results by type', 'lwtv-underscores' ); ?>">
 			<?php foreach ( $lwtv_meili_config['tabs'] as $lwtv_meili_tab ) : ?>
