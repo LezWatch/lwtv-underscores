@@ -31,8 +31,9 @@
  * Exact matches come first, then the family; each by count, most first; at
  * most the group's limit. Groups keep the order they were given in, so one
  * taxonomy's matches never hide another's. find() then keeps the rows for a
- * tab (if asked) and stops at the lookup's total limit. Terms with no posts
- * are left out.
+ * tab (if asked; if that tab has none, every tab's rows, so "non binary"
+ * searched in Shows still gets "Non-Binary characters") and stops at the
+ * lookup's total limit. Terms with no posts are left out.
  *
  * @package LWTV
  */
@@ -214,13 +215,13 @@ class Term_Match {
 	}
 
 	/**
-	 * The rows a search term finds, best first: on one tab if asked, at most
-	 * the lookup's limit.
+	 * The rows a search term finds, best first: on one tab if asked (or every
+	 * tab, when that one has none), at most the lookup's limit.
 	 *
 	 * @param string        $q      Search term.
 	 * @param array         $lookup From lookup().
 	 * @param callable|null $fold   Accent fold, or null for none.
-	 * @param string|null   $tab    Only rows for this results tab, or null for all.
+	 * @param string|null   $tab    Rows for this results tab first, or null for all.
 	 * @return array<int, array{taxonomy: string, tab: string, icon: string, label: string, name: string, slug: string, count: int, url: string, stats: string}>
 	 */
 	public static function find( string $q, array $lookup, ?callable $fold = null, ?string $tab = null ): array {
@@ -255,6 +256,11 @@ class Term_Match {
 			if ( count( $out ) >= $limit ) {
 				break;
 			}
+		}
+
+		// Nothing on the tab asked for: the other tabs' rows rather than none.
+		if ( null !== $tab && array() === $out ) {
+			return self::find( $q, $lookup, $fold );
 		}
 
 		return $out;

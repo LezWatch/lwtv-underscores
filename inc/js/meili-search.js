@@ -182,12 +182,12 @@ export function termKey( q ) {
  * The terms a search names (stations, identities), best first, from the
  * lookup the search-terms route returns (Term_Match::lookup()). Port of
  * Term_Match::find(): the matching rules live in PHP; this only reads the
- * term's key, keeps one tab's rows if asked, and stops at the lookup's
- * limit.
+ * term's key, keeps one tab's rows if asked (every tab's when that one has
+ * none), and stops at the lookup's limit.
  *
  * @param {Object|null} lookup Lookup: terms[], keys{ key: index[] }, groups{ taxonomy: { tab, icon, label } }, limit.
  * @param {string}      q      Search term.
- * @param {string}      [tab]  Only rows for this results tab; '' for all.
+ * @param {string}      [tab]  Rows for this results tab first; '' for all.
  * @return {Array<Object>} Rows: taxonomy, tab, icon, label, name, slug, count, url, stats.
  */
 export function termsFor( lookup, q, tab = '' ) {
@@ -220,7 +220,8 @@ export function termsFor( lookup, q, tab = '' ) {
 			break;
 		}
 	}
-	return out;
+	// Nothing on the tab asked for: the other tabs' rows rather than none.
+	return tab && ! out.length ? termsFor( lookup, q ) : out;
 }
 
 /**
@@ -1400,7 +1401,7 @@ function start( cfg ) {
 				const hits = want
 					? results.find( ( r ) => r.type === want )?.total || 0
 					: sumTotals( results );
-				// Terms on All and on their own tab; a term is a hit (#847, #862).
+				// Terms: the scope's own, else the other tabs'; a term is a hit (#847, #862).
 				const finish = ( lookup ) => {
 					if ( mine !== own ) {
 						return;

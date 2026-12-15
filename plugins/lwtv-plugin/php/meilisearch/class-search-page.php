@@ -161,8 +161,8 @@ class Search_Page {
 		$posts = array_column( $rows, 'post' );
 
 		// Terms the search names (stations #847, identities #862), above the
-		// tabs on page 1 of All or of the tab they belong to. Added to the
-		// results, never instead.
+		// tabs on page 1: the tab's own rows, or the other tabs' when it has
+		// none. Added to the results, never instead.
 		$terms = 1 === $parsed['page'] ? Term_Lookup::find( $q, $type ) : array();
 
 		$this->results = array(

@@ -155,8 +155,23 @@ class TermMatchTest extends TestCase {
 	public function test_the_tab_filter_runs_before_the_cap(): void {
 		// With a cap of 3 the actor rows would be cut on All; on Actors they show.
 		$this->assertSame( array( 'lez_actor_gender:trans-woman', 'lez_actor_gender:trans-man' ), self::find( 'trans', 'actors', 3 ) );
-		$this->assertSame( array(), self::find( 'trans', 'shows' ) );
 		$this->assertSame( array( 'lez_stations:bbc-one' ), self::find( 'BBC One', 'shows' ) );
+		// Characters has rows of its own, so the actor rows stay out.
+		$this->assertSame( array( 'lez_sexuality:bisexual' ), self::find( 'bi', 'characters' ) );
+	}
+
+	public function test_a_tab_with_no_rows_shows_the_other_tabs_rows(): void {
+		// "non binary" searched in Shows: no show rows, so the identity rows show instead.
+		$this->assertSame(
+			array( 'lez_gender:non-binary', 'lez_gender:non-binary-transgender', 'lez_actor_gender:non-binary' ),
+			self::find( 'non binary', 'shows' )
+		);
+		// Still capped.
+		$this->assertSame( array( 'lez_gender:transgender', 'lez_gender:trans-woman' ), self::find( 'trans', 'shows', 2 ) );
+		// A station searched in Characters.
+		$this->assertSame( array( 'lez_stations:bbc-one' ), self::find( 'BBC1', 'characters' ) );
+		// Nothing anywhere is still nothing.
+		$this->assertSame( array(), self::find( 'kara danvers', 'shows' ) );
 	}
 
 	public function test_the_same_name_in_two_taxonomies_stays_two_rows(): void {

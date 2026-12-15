@@ -199,7 +199,7 @@ class Term_Lookup {
 	 * The terms a search term finds, best first.
 	 *
 	 * @param string      $q   Search term.
-	 * @param string|null $tab Only rows for this results tab (shows, characters, actors), or null for all.
+	 * @param string|null $tab Rows for this results tab first (shows, characters, actors; the others when it has none), or null for all.
 	 * @return array<int, array{taxonomy: string, tab: string, icon: string, label: string, name: string, slug: string, count: int, url: string, stats: string}>
 	 */
 	public static function find( string $q, ?string $tab = null ): array {
