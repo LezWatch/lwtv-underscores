@@ -1,11 +1,13 @@
 <?php
 /**
- * Unit tests for the term matcher (issues #847, #862).
+ * Unit tests for the term matcher (issues #847, #862, #863).
  *
  * Term_Match is the station matcher generalised to any number of
  * taxonomies. StationMatchTest still guards the station behaviour through
  * the Station_Match facade; these cover what's new: several groups, their
- * order, per-group and total caps, the tab filter and the label.
+ * order, per-group and total caps, the tab filter and the label. The trope
+ * tests (#863) use their own fixture, so the station and identity ones
+ * above them run unchanged.
  *
  * @package lwtv-underscores
  */
@@ -287,5 +289,145 @@ class TermMatchTest extends TestCase {
 				)
 			)
 		);
+	}
+
+	/**
+	 * Tropes as Term_Lookup has them (#863): exact names, slugs and aliases
+	 * only, no leading-word families, "None!" left out.
+	 *
+	 * @param array $terms Trope terms.
+	 * @return array<string, mixed>
+	 */
+	private static function tropes( array $terms ): array {
+		return array(
+			'taxonomy' => 'lez_tropes',
+			'tab'      => 'shows',
+			'icon'     => 'trope',
+			'label'    => '%s shows',
+			'family'   => false,
+			'exclude'  => array( 'none' ),
+			'terms'    => $terms,
+		);
+	}
+
+	/**
+	 * Stations, tropes, character identities, actor identities: the order
+	 * Term_Lookup uses once tropes are in.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function with_tropes(): array {
+		$sample = self::sample();
+		$trope  = self::tropes(
+			array(
+				self::term( 'Bury Your Queers', 'dead-queers', 412, array( 'Bury Your Gays', 'Dead Lesbians', 'BYQ', 'Q' ) ),
+				self::term( 'Coming Out', 'coming-out', 300 ),
+				self::term( 'Queerbaiting', 'queerbaiting', 90 ),
+				self::term( 'Queer for Ratings', 'queer-for-ratings', 80 ),
+				self::term( 'Queer for Laughs', 'queer-laughs', 70 ),
+				self::term( 'Bisexual Love Triangle', 'bisexual-love-triangle', 60, array( 'love triangle' ) ),
+				self::term( 'The Big Bad Queers', 'big-bad-queers', 30 ),
+				self::term( 'None!', 'none', 900 ),
+			)
+		);
+
+		return array_merge( array( $sample[0], $trope ), array_slice( $sample, 1 ) );
+	}
+
+	private static function find_with_tropes( string $q, ?string $tab = null, int $limit = Term_Match::LIMIT ): array {
+		$lookup = Term_Match::lookup( self::with_tropes(), null, $limit );
+		return array_map(
+			static fn( $row ) => $row['taxonomy'] . ':' . $row['slug'],
+			Term_Match::find( $q, $lookup, null, $tab )
+		);
+	}
+
+	public function test_a_multi_word_trope_matches_by_name_and_slug(): void {
+		foreach ( array( 'Bury Your Queers', 'bury your queers', 'BURY-YOUR-QUEERS', 'buryyourqueers', 'dead queers', 'dead-queers' ) as $q ) {
+			$this->assertSame( array( 'lez_tropes:dead-queers' ), self::find_with_tropes( $q ), $q );
+		}
+		$this->assertSame( array( 'lez_tropes:coming-out' ), self::find_with_tropes( 'coming out' ) );
+		$this->assertSame( array( 'lez_tropes:queerbaiting' ), self::find_with_tropes( 'queer baiting' ) );
+		$this->assertSame( array( 'lez_tropes:big-bad-queers' ), self::find_with_tropes( 'the big bad queers' ) );
+	}
+
+	public function test_a_trope_matches_by_its_other_names(): void {
+		$this->assertSame( array( 'lez_tropes:dead-queers' ), self::find_with_tropes( 'bury your gays' ) );
+		$this->assertSame( array( 'lez_tropes:dead-queers' ), self::find_with_tropes( 'dead lesbians' ) );
+		$this->assertSame( array( 'lez_tropes:dead-queers' ), self::find_with_tropes( 'BYQ' ) );
+		$this->assertSame( array( 'lez_tropes:bisexual-love-triangle' ), self::find_with_tropes( 'love triangle' ) );
+	}
+
+	public function test_tropes_match_whole_names_only(): void {
+		// Never a word inside a name, never a leading word ("bury", "coming",
+		// "queer", "big"), never part of a word ("queerbait").
+		foreach ( array( 'bury', 'bury your', 'coming', 'out', 'queer for', 'big', 'the big', 'dead', 'triangle', 'queerbait', 'love' ) as $q ) {
+			$this->assertSame( array(), self::find_with_tropes( $q ), $q );
+		}
+	}
+
+	public function test_trope_aliases_have_a_minimum_length(): void {
+		// A one-letter Other Name is ignored; three letters work.
+		$this->assertSame( array(), self::find_with_tropes( 'Q' ) );
+		$this->assertSame( array( 'lez_tropes:dead-queers' ), self::find_with_tropes( 'byq' ) );
+	}
+
+	public function test_the_none_trope_is_left_out(): void {
+		$this->assertSame( array(), self::find_with_tropes( 'none' ) );
+		$this->assertSame( array(), self::find_with_tropes( 'None!' ) );
+	}
+
+	public function test_trope_rows_carry_their_label_and_icon(): void {
+		$lookup = Term_Match::lookup( self::with_tropes() );
+		$row    = Term_Match::find( 'bury your gays', $lookup )[0];
+		$this->assertSame( 'Bury Your Queers shows', $row['label'] );
+		$this->assertSame( 'shows', $row['tab'] );
+		$this->assertSame( 'trope', $row['icon'] );
+		$this->assertSame( 'Bury Your Queers', $row['name'] );
+		$this->assertSame( 412, $row['count'] );
+	}
+
+	public function test_station_and_identity_matches_are_the_same_with_tropes_in(): void {
+		foreach ( array( 'BBC', 'BBC One', 'BBC1', 'non-binary', 'non', 'enby', 'NB', 'bi', 'trans', 'bisexual', 'asexual', 'kara danvers' ) as $q ) {
+			$this->assertSame( self::find( $q ), self::find_with_tropes( $q ), $q );
+			$this->assertSame( self::find( $q, 'characters' ), self::find_with_tropes( $q, 'characters' ), $q );
+		}
+	}
+
+	public function test_a_leading_word_still_finds_stations_and_identities_but_not_tropes(): void {
+		// "bisexual" leads "Bisexual Love Triangle", but tropes have no families.
+		$this->assertNotContains( 'lez_tropes:bisexual-love-triangle', self::find_with_tropes( 'bisexual' ) );
+		$this->assertSame( array( 'lez_stations:bbc-one', 'lez_stations:bbc-two', 'lez_stations:bbc-three' ), self::find_with_tropes( 'bbc' ) );
+	}
+
+	public function test_tropes_sit_between_stations_and_identities_under_one_cap(): void {
+		$sample = self::sample();
+		$groups = array(
+			array_merge( $sample[0], array( 'terms' => array( self::term( 'Pride TV', 'pride-tv', 9 ), self::term( 'Pride Plus', 'pride-plus', 8 ), self::term( 'Pride Network', 'pride-network', 7 ) ) ) ),
+			self::tropes( array( self::term( 'Big Queer Wedding', 'big-queer-wedding', 50, array( 'pride' ) ), self::term( 'Happy Ending', 'happy-ending', 40, array( 'pride' ) ) ) ),
+			array_merge( $sample[2], array( 'terms' => array( self::term( 'Queer', 'queer', 500, array( 'pride' ) ) ) ) ),
+			array_merge( $sample[4], array( 'terms' => array( self::term( 'Queer', 'queer', 200, array( 'pride' ) ) ) ) ),
+		);
+		$lookup = Term_Match::lookup( $groups );
+		$rows   = static fn( ?string $tab = null ) => array_map( static fn( $r ) => $r['taxonomy'] . ':' . $r['slug'], Term_Match::find( 'pride', $lookup, null, $tab ) );
+
+		// Seven rows match; stations, then tropes, then characters, and the cap of 6 cuts the actor row.
+		$this->assertSame(
+			array( 'lez_stations:pride-tv', 'lez_stations:pride-plus', 'lez_stations:pride-network', 'lez_tropes:big-queer-wedding', 'lez_tropes:happy-ending', 'lez_sexuality:queer' ),
+			$rows()
+		);
+		// On Actors the tab filter runs first, so the actor row shows.
+		$this->assertSame( array( 'lez_actor_sexuality:queer' ), $rows( 'actors' ) );
+		// On Shows, stations and tropes together.
+		$this->assertCount( 5, $rows( 'shows' ) );
+	}
+
+	public function test_a_trope_searched_in_characters_falls_back_to_the_trope_row(): void {
+		$this->assertSame( array( 'lez_tropes:dead-queers' ), self::find_with_tropes( 'bury your gays', 'characters' ) );
+	}
+
+	public function test_family_off_keeps_exact_keys_in_a_group(): void {
+		$lookup = Term_Match::lookup( array( self::tropes( array( self::term( 'Slow Burn', 'slow-burn', 5 ) ) ) ) );
+		$this->assertSame( array( 'slowburn' ), array_keys( $lookup['keys'] ) );
 	}
 }

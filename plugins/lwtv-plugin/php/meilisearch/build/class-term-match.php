@@ -1,7 +1,7 @@
 <?php
 /**
  * Name: Term Match
- * Description: Matches a search term to taxonomy terms: stations, identities and more (issues #847, #862).
+ * Description: Matches a search term to taxonomy terms: stations, identities, tropes and more (issues #847, #862, #863).
  *
  * Pure. lookup() turns groups of terms, one group per taxonomy, into a map
  * of compact search keys to the terms each one finds, best first; find()
@@ -9,11 +9,14 @@
  * the same map (Term_Lookup's REST route), so the browser only normalises
  * the term and reads one key: the matching rules live here and nowhere else.
  *
- * A group is {taxonomy, tab, icon?, label, limit?, stopwords?, exclude?, terms}:
+ * A group is {taxonomy, tab, icon?, label, limit?, stopwords?, exclude?, family?, terms}:
  * `tab` is the results tab its rows belong to (shows, characters, actors),
  * `icon` the row icon (defaults to the tab), and `label` the row's text with
- * %s for the term's name ("Shows on %s", "%s characters"), and `exclude`
- * slugs that never match (placeholders such as "unknown"). Each term is
+ * %s for the term's name ("Shows on %s", "%s characters"), `exclude`
+ * slugs that never match (placeholders such as "unknown"), and `family`
+ * false for a taxonomy whose names are phrases of everyday words (tropes:
+ * "Happy Ending", "Queer for Ratings"), where a leading word ("happy",
+ * "queer") says nothing about the term, so only exact keys match. Each term is
  * {name, slug, count, aliases?: string[], url?, stats?}.
  *
  * A key matches the whole search term, never a word inside a longer one
@@ -26,7 +29,8 @@
  * 2. Family: the leading words of a name or alias, so "BBC" finds BBC One,
  *    BBC Two and BBC Three, and "trans" finds Trans Woman and Trans Man.
  *    Whole words only ("bbc" never finds CBBC), at least MIN_FAMILY
- *    characters, and never a lone stopword ("the").
+ *    characters, and never a lone stopword ("the"). None at all in a group
+ *    with `family` false.
  *
  * Exact matches come first, then the family; each by count, most first; at
  * most the group's limit. Groups keep the order they were given in, so one
@@ -141,6 +145,7 @@ class Term_Match {
 			}
 
 			$stopwords = array_map( 'strval', (array) ( $group['stopwords'] ?? array() ) );
+			$family    = false !== ( $group['family'] ?? true );
 			$exclude   = array_map( 'strval', (array) ( $group['exclude'] ?? array() ) );
 			$exact     = array();
 			$wide      = array();
@@ -176,7 +181,7 @@ class Term_Match {
 					}
 				}
 
-				foreach ( $names as $text ) {
+				foreach ( $family ? $names : array() as $text ) {
 					foreach ( self::leading_keys( self::normalize( $text, $fold ), $stopwords ) as $key ) {
 						$wide[ $key ][ $i ] = $count;
 					}
