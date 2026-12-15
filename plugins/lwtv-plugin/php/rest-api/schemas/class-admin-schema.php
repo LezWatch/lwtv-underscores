@@ -444,18 +444,20 @@ class Admin_Schema {
 	}
 
 	/**
-	 * /search-stations response.
+	 * /search-terms response.
 	 *
 	 * @return array
 	 */
-	public static function stations(): array {
+	public static function search_terms(): array {
 		return Schema::route(
-			__( 'Search station lookup', 'lwtv-underscores' ),
-			__( 'The station matches for the search modal: stations (name, slug, count, url, stats) and keys, each a compact search term mapped to station positions, best first. Public and cacheable; built by LWTV\\Meilisearch\\Build\\Station_Match::lookup().', 'lwtv-underscores' ),
+			__( 'Search term lookup', 'lwtv-underscores' ),
+			__( 'The taxonomy term matches for the search modal and sidebar (networks and streaming services, genders, sexualities and romantic orientations): terms (taxonomy, name, slug, count, url, stats), keys (each a compact search term mapped to term positions, best first), groups (each taxonomy\'s results tab, icon and label, with a placeholder for the term name) and limit (rows per search). Public and cacheable; built by LWTV\\Meilisearch\\Build\\Term_Match::lookup().', 'lwtv-underscores' ),
 			Schema::obj(
 				array(
-					'stations' => Schema::list_of( Schema::scalar( 'object' ) ),
-					'keys'     => Schema::scalar( 'object', __( 'Compact term => station positions.', 'lwtv-underscores' ) ),
+					'terms'  => Schema::list_of( Schema::scalar( 'object' ) ),
+					'keys'   => Schema::scalar( 'object', __( 'Compact term => term positions.', 'lwtv-underscores' ) ),
+					'groups' => Schema::scalar( 'object', __( 'Taxonomy => tab, icon and label.', 'lwtv-underscores' ) ),
+					'limit'  => Schema::scalar( 'integer', __( 'Rows per search, across every taxonomy.', 'lwtv-underscores' ) ),
 				)
 			)
 		);

@@ -3,26 +3,15 @@
  * Name: Station Match
  * Description: Matches a search term to networks and streaming services (issue #847).
  *
- * Pure. lookup() turns the lez_stations terms into a map of compact search
- * keys to the stations each one finds, best first; find() reads a term's
- * stations from it. The header modal gets the same map (Station_Lookup's
- * REST route), so the browser only normalises the term and reads one key:
- * the matching rules live here and nowhere else.
+ * Pure. Term_Match with one group, lez_stations, in the shape #847 shipped:
+ * lookup() gives {stations, keys} and find() rows of {name, slug, count,
+ * url, stats}. Search itself uses Term_Match through Term_Lookup, which puts
+ * the stations group first; this keeps the station rules (and
+ * StationMatchTest, their guard) in one place.
  *
- * A key matches the whole term, never a word inside a longer one (that's
- * the shows index's job, with `stations` searchable at the lowest rank).
- * For each key:
- *
- * 1. Exact: the station's name, slug or an alias (Other Names on the term),
- *    ignoring case, accents, spacing and punctuation. "BBC One" = "bbc-one"
- *    = "BBCOne".
- * 2. Family: the leading words of a name or alias, so "BBC" finds BBC One,
- *    BBC Two and BBC Three. Whole words only ("bbc" never finds CBBC), at
- *    least MIN_FAMILY characters, and never a lone stopword ("the").
- *
- * Exact matches come first, then the family; each group by show count,
- * most first. At most LIMIT stations per key. Stations with no shows are
- * left out.
+ * Exact matches (name, slug, Other Names) come first, then the family (the
+ * leading words: "BBC" finds BBC One, BBC Two and BBC Three, never CBBC),
+ * each by show count; at most LIMIT stations. See Term_Match for the rules.
  *
  * @package LWTV
  */
@@ -36,6 +25,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Station_Match {
 
 	/**
+	 * The station taxonomy.
+	 */
+	const TAXONOMY = 'lez_stations';
+
+	/**
 	 * Stations per match.
 	 */
 	const LIMIT = 3;
@@ -43,12 +37,12 @@ class Station_Match {
 	/**
 	 * Shortest exact key, in compact characters.
 	 */
-	const MIN_EXACT = 2;
+	const MIN_EXACT = Term_Match::MIN_EXACT;
 
 	/**
 	 * Shortest family key, in compact characters.
 	 */
-	const MIN_FAMILY = 3;
+	const MIN_FAMILY = Term_Match::MIN_FAMILY;
 
 	/**
 	 * Leading words that are never a family on their own.
@@ -56,58 +50,59 @@ class Station_Match {
 	const STOPWORDS = array( 'the', 'and', 'tv', 'channel', 'network' );
 
 	/**
-	 * Fields a match carries, besides the ones used to build keys.
+	 * Fields a match carries.
 	 */
 	const FIELDS = array( 'name', 'slug', 'count', 'url', 'stats' );
 
 	/**
-	 * Lowercase words: accents folded, '&' read as "and", anything that isn't
-	 * a letter or digit turned into one space.
+	 * The stations group for Term_Match::lookup().
+	 *
+	 * @param array  $stations Rows of {name, slug, count, aliases?: string[], url?, stats?}.
+	 * @param string $label    Row text, %s for the station's name.
+	 * @return array<string, mixed>
+	 */
+	public static function group( array $stations, string $label = '%s' ): array {
+		return array(
+			'taxonomy'  => self::TAXONOMY,
+			'tab'       => 'shows',
+			'icon'      => 'station',
+			'label'     => $label,
+			'limit'     => self::LIMIT,
+			'stopwords' => self::STOPWORDS,
+			'terms'     => $stations,
+		);
+	}
+
+	/**
+	 * Lowercase words. See Term_Match::normalize().
 	 *
 	 * @param string        $text Text.
 	 * @param callable|null $fold Accent fold (remove_accents() in WordPress), or null for none.
 	 * @return string
 	 */
 	public static function normalize( string $text, ?callable $fold = null ): string {
-		$text = null === $fold ? $text : (string) $fold( $text );
-		$text = mb_strtolower( str_replace( '&', ' and ', $text ), 'UTF-8' );
-		$text = (string) preg_replace( '/[^\p{L}\p{N}]+/u', ' ', $text );
-
-		return trim( $text );
+		return Term_Match::normalize( $text, $fold );
 	}
 
 	/**
-	 * The compact key for a term: normalize() without the spaces.
+	 * The compact key for a term. See Term_Match::key().
 	 *
 	 * @param string        $text Text.
 	 * @param callable|null $fold Accent fold, or null for none.
 	 * @return string
 	 */
 	public static function key( string $text, ?callable $fold = null ): string {
-		return str_replace( ' ', '', self::normalize( $text, $fold ) );
+		return Term_Match::key( $text, $fold );
 	}
 
 	/**
-	 * Aliases from the term's Other Names field: one per line or comma, trimmed,
-	 * blanks dropped, each listed once (case ignored), first spelling kept.
+	 * Aliases from the Other Names field. See Term_Match::aliases().
 	 *
 	 * @param string $raw Field value.
 	 * @return string[]
 	 */
 	public static function aliases( string $raw ): array {
-		$out  = array();
-		$seen = array();
-		foreach ( (array) preg_split( '/[\r\n,]+/', $raw ) as $alias ) {
-			$alias = trim( (string) $alias );
-			$lower = mb_strtolower( $alias, 'UTF-8' );
-			if ( '' === $alias || isset( $seen[ $lower ] ) ) {
-				continue;
-			}
-			$seen[ $lower ] = true;
-			$out[]          = $alias;
-		}
-
-		return $out;
+		return Term_Match::aliases( $raw );
 	}
 
 	/**
@@ -118,69 +113,11 @@ class Station_Match {
 	 * @return array{stations: array<int, array<string, mixed>>, keys: array<string, int[]>}
 	 */
 	public static function lookup( array $stations, ?callable $fold = null ): array {
-		$rows  = array();
-		$exact = array();
-		$wide  = array();
-
-		foreach ( $stations as $station ) {
-			if ( ! is_array( $station ) ) {
-				continue;
-			}
-			$name  = trim( (string) ( $station['name'] ?? '' ) );
-			$slug  = trim( (string) ( $station['slug'] ?? '' ) );
-			$count = (int) ( $station['count'] ?? 0 );
-			if ( '' === $name || '' === $slug || $count < 1 ) {
-				continue;
-			}
-
-			$i      = count( $rows );
-			$rows[] = array(
-				'name'  => $name,
-				'slug'  => $slug,
-				'count' => $count,
-				'url'   => (string) ( $station['url'] ?? '' ),
-				'stats' => (string) ( $station['stats'] ?? '' ),
-			);
-
-			$names = array_merge( array( $name ), array_map( 'strval', (array) ( $station['aliases'] ?? array() ) ) );
-			foreach ( array_merge( $names, array( $slug ) ) as $text ) {
-				$key = self::key( $text, $fold );
-				if ( strlen( $key ) >= self::MIN_EXACT ) {
-					$exact[ $key ][ $i ] = $count;
-				}
-			}
-
-			foreach ( $names as $text ) {
-				$words = explode( ' ', self::normalize( $text, $fold ) );
-				$total = count( $words );
-				for ( $n = 1; $n < $total; $n++ ) {
-					$lead = array_slice( $words, 0, $n );
-					$key  = implode( '', $lead );
-					if ( 1 === $n && in_array( $lead[0], self::STOPWORDS, true ) ) {
-						continue;
-					}
-					if ( strlen( $key ) >= self::MIN_FAMILY ) {
-						$wide[ $key ][ $i ] = $count;
-					}
-				}
-			}
-		}
-
-		$keys = array();
-		foreach ( array_unique( array_merge( array_keys( $exact ), array_keys( $wide ) ) ) as $key ) {
-			$key  = (string) $key;
-			$best = self::ranked( $exact[ $key ] ?? array() );
-			foreach ( self::ranked( $wide[ $key ] ?? array() ) as $i ) {
-				if ( ! in_array( $i, $best, true ) ) {
-					$best[] = $i;
-				}
-			}
-			$keys[ $key ] = array_slice( $best, 0, self::LIMIT );
-		}
+		$lookup = Term_Match::lookup( array( self::group( $stations ) ), $fold, self::LIMIT );
 
 		return array(
-			'stations' => $rows,
-			'keys'     => $keys,
+			'stations' => array_map( array( self::class, 'fields' ), $lookup['terms'] ),
+			'keys'     => $lookup['keys'],
 		);
 	}
 
@@ -193,35 +130,37 @@ class Station_Match {
 	 * @return array<int, array{name: string, slug: string, count: int, url: string, stats: string}>
 	 */
 	public static function find( string $q, array $lookup, ?callable $fold = null ): array {
-		$key = self::key( $q, $fold );
-		if ( '' === $key || ! is_array( $lookup['keys'][ $key ] ?? null ) ) {
-			return array();
+		$terms = array();
+		foreach ( (array) ( $lookup['stations'] ?? array() ) as $i => $row ) {
+			$terms[ $i ] = array( 'taxonomy' => self::TAXONOMY ) + (array) $row;
 		}
+		$found = Term_Match::find(
+			$q,
+			array(
+				'terms'  => $terms,
+				'keys'   => $lookup['keys'] ?? array(),
+				'groups' => array( self::TAXONOMY => self::group( array() ) ),
+				'limit'  => self::LIMIT,
+			),
+			$fold
+		);
 
-		$out = array();
-		foreach ( $lookup['keys'][ $key ] as $i ) {
-			$row = $lookup['stations'][ $i ] ?? null;
-			if ( is_array( $row ) ) {
-				$out[] = array_intersect_key( $row, array_flip( self::FIELDS ) );
-			}
-		}
-
-		return $out;
+		return array_map( array( self::class, 'fields' ), $found );
 	}
 
 	/**
-	 * Station indexes by show count, most first; ties keep their order.
+	 * A row with only the station fields, in FIELDS order.
 	 *
-	 * @param array<int, int> $counts Index => show count.
-	 * @return int[]
+	 * @param array $row Row.
+	 * @return array{name: string, slug: string, count: int, url: string, stats: string}
 	 */
-	private static function ranked( array $counts ): array {
-		$order = array_keys( $counts );
-		usort(
-			$order,
-			static fn( $a, $b ) => ( $counts[ $b ] <=> $counts[ $a ] ) ?: ( $a <=> $b )
+	private static function fields( array $row ): array {
+		return array(
+			'name'  => (string) ( $row['name'] ?? '' ),
+			'slug'  => (string) ( $row['slug'] ?? '' ),
+			'count' => (int) ( $row['count'] ?? 0 ),
+			'url'   => (string) ( $row['url'] ?? '' ),
+			'stats' => (string) ( $row['stats'] ?? '' ),
 		);
-
-		return $order;
 	}
 }
