@@ -87,6 +87,27 @@
 		}
 	}
 
+	// Card meta links (actor, show, cliché, gender and sexuality) sit on the
+	// same grey-medium card. Pink-light is 4.37:1 there and purple-light
+	// 4.44:1, both below AA. Plum-light is the same pink at 4.52:1; hover
+	// and focus go white (6.29:1) and underline, as the card titles do.
+	// Single character and actor pages keep the page link color: their
+	// meta sits on the dark page card, where pink-light passes.
+	.card-text .card-meta-item a {
+		color: colors.$lwtv-plum-light;
+
+		&:visited {
+			color: colors.$lwtv-plum-light;
+		}
+
+		&:hover,
+		&:focus,
+		&:active {
+			color: colors.$white;
+			text-decoration: underline;
+		}
+	}
+
 	.card-meta svg * {
 		fill: colors.$white !important;
 	}
