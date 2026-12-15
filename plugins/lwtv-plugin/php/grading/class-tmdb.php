@@ -25,7 +25,7 @@ class TMDB {
 	public function get_all_data( int $show_id ): array {
 		return array(
 			'image' => LWTV_PLUGIN_URL . '/assets/images/scores/tmdb.png',
-			'name'  => 'The Movie Database',
+			'name'  => 'TMDB',
 			'score' => $this->get_score( $show_id ),
 			'color' => ( new Grading_Component() )->color( $this->get_score( $show_id ) ),
 			'bg'    => '#0d253f',

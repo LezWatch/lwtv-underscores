@@ -24,7 +24,7 @@ class Display {
 			return;
 		}
 
-		echo '<center>';
+		echo '<div class="lwtv-scores">';
 		foreach ( $scores as $score ) {
 			if ( 0 === (int) $score['score'] && 'LezWatchTV' !== $score['name'] ) {
 				continue;
@@ -34,24 +34,32 @@ class Display {
 				// Each source picks the foreground that passes AA on its own
 				// background: 'light' (white) or 'dark' (black, the default).
 				$fg = ( isset( $score['fg'] ) && 'light' === $score['fg'] ) ? 'light' : 'dark';
+
+				// What the disc shows; the hidden text below says the same.
+				$shown = isset( $score['alt_s'] ) ? $score['alt_s'] : $score['score'];
+
+				// One link per score. Its accessible name comes from its content:
+				// the logo's alt (the source name, as the logo reads) and the
+				// hidden text, so it starts with what is on screen (WCAG 2.5.3).
 				?>
-				<a href="<?php echo esc_url( $score['url'] ); ?>" target="new">
-				<button
-					aria-label="The <?php echo esc_html( $score['name'] ); ?> score is <?php echo esc_html( $score['score'] ); ?> out of 100"
-					type="button"
-					class="btn d-inline-block lwtv-score-btn lwtv-score-btn--<?php echo esc_attr( $fg ); ?>" style="background-color: <?php echo esc_html( $score['bg'] ); ?>; min-width: 100px;margin-bottom:3px;">
-					<center>
-						<img
-							alt="Powered By <?php echo esc_html( $score['name'] ); ?>"
-							src="<?php echo esc_url( $score['image'] ); ?>"
-							height="36px"
-							width="36px"
-							style="padding-bottom: 4px;"
-						/>
-					</center>
+				<a
+					href="<?php echo esc_url( $score['url'] ); ?>"
+					class="btn lwtv-score-btn lwtv-score-btn--<?php echo esc_attr( $fg ); ?>"
+					style="background-color: <?php echo esc_attr( $score['bg'] ); ?>;"
+					target="_blank"
+					rel="noopener"
+				>
+					<img
+						class="lwtv-score-btn__logo"
+						alt="<?php echo esc_attr( $score['name'] ); ?>"
+						src="<?php echo esc_url( $score['image'] ); ?>"
+						height="36"
+						width="36"
+					/>
 					<svg
 						viewBox="0 0 36 36"
 						aria-hidden="true"
+						focusable="false"
 					>
 						<path
 							d="M18 2.0845
@@ -77,16 +85,22 @@ class Display {
 						}
 						?>
 						<text x="<?php echo (int) $x_size; ?>" y="23" class="percentage">
-							<?php
-							echo esc_html( isset( $score['alt_s'] ) ? $score['alt_s'] : $score['score'] );
-							?>
+							<?php echo esc_html( $shown ); ?>
 						</text>
 					</svg>
-				</button>
+					<span class="screen-reader-text">
+						<?php
+						printf(
+							/* translators: %s: the score, out of 100. */
+							esc_html__( 'score: %s out of 100, opens in a new tab', 'lwtv-underscores' ),
+							esc_html( $shown )
+						);
+						?>
+					</span>
 				</a>
 				<?php
 			}
 		}
-		echo '</center>';
+		echo '</div>';
 	}
 }

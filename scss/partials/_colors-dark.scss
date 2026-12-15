@@ -253,12 +253,34 @@
 		background-color: $lwtv-grey-medium;
 	}
 
+	// Sidebar search scope pills (#864), in the results-page pagination's
+	// palette. Every state is set here: the light hover, checked and focus
+	// rules otherwise show through, and a `border` shorthand with only a color
+	// drops the outline. On the card's #6a5d5d the pill needs its own fill:
+	// pink-light on grey-deep is 8.77:1, white on grey-deep 12.63:1, and the
+	// pink-light border and focus ring are 4.37:1 against the card.
 	.lwtv-search-scope__option {
 
 		span {
-			background-color: $lwtv-grey-medium;
-			color: colors.$lwtv-grey-light;
-			border: colors.$white;
+			border-color: colors.$lwtv-pink-light;
+			background-color: colors.$lwtv-grey-deep;
+			color: colors.$lwtv-pink-light;
+		}
+
+		&:hover span {
+			border-color: colors.$white;
+			background-color: colors.$lwtv-grey-deep;
+			color: colors.$white;
+		}
+
+		input[type="radio"]:checked + span {
+			border-color: colors.$lwtv-pink-light;
+			background-color: colors.$lwtv-pink-light;
+			color: colors.$lwtv-grey-deep;
+		}
+
+		input[type="radio"]:focus-visible + span {
+			outline-color: colors.$lwtv-pink-light;
 		}
 	}
 
