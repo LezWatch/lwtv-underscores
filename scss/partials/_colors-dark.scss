@@ -402,24 +402,30 @@
 				background-color: $lwtv-grey-medium;
 			}
 
+			// On the grey-medium card pink-light is 4.37:1, so the resting
+			// button is plum-light (4.52:1). Hover, focus and active darken
+			// the button to grey-deep, where pink-light is 8.77:1 (the old
+			// pink-deep hover was 1.79:1).
 			button.overlay-trigger {
-				color: colors.$lwtv-pink-light;
+				color: colors.$lwtv-plum-light;
 
 				&:focus-visible {
 					outline-color: colors.$lwtv-pink-light;
 				}
 
-				&:hover {
-					color: colors.$lwtv-pink-deep;
+				&:hover,
+				&:focus,
+				&:active {
+					color: colors.$lwtv-pink-light;
 					background-color: colors.$lwtv-grey-deep;
 
 					svg * {
-						fill: colors.$lwtv-pink-deep;
+						fill: colors.$lwtv-pink-light;
 					}
 				}
 
 				svg * {
-					fill: colors.$lwtv-pink-light;
+					fill: colors.$lwtv-plum-light;
 				}
 
 			}
