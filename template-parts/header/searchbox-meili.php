@@ -44,6 +44,7 @@ $lwtv_meili_icons = array(
 	'content'    => array( 'newspaper.svg', 'svg-newspaper', __( 'News Article', 'lwtv-underscores' ) ),
 	'page'       => array( 'chalkboard.svg', 'svg-chalkboard', __( 'Page', 'lwtv-underscores' ) ),
 	'station'    => array( 'satellite-signal.svg', 'svg-satellite-signal', __( 'Network or streaming service', 'lwtv-underscores' ) ),
+	'trope'      => array( 'octopus.svg', 'svg-octopus', __( 'Trope', 'lwtv-underscores' ) ),
 );
 ?>
 <dialog id="lwtv-meili-dialog" class="lwtv-meili-dialog" aria-label="<?php echo esc_attr( $lwtv_meili_strings['dialogLabel'] ); ?>" aria-modal="true">

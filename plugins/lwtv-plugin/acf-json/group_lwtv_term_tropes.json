@@ -1,0 +1,49 @@
+{
+    "key": "group_lwtv_term_tropes",
+    "title": "Terms - Trope Search",
+    "fields": [
+        {
+            "key": "field_lwtv_tropes_other_names",
+            "label": "Other Names",
+            "name": "lez_termsmeta_other_names",
+            "aria-label": "",
+            "type": "textarea",
+            "instructions": "Other words people search for this trope by, one per line or comma-separated (for example Bury Your Gays or Dead Lesbians for Bury Your Queers). A search for the whole phrase shows this trope first. Never shown on the site.",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "maxlength": "",
+            "allow_in_bindings": 0,
+            "rows": 3,
+            "placeholder": "",
+            "new_lines": ""
+        }
+    ],
+    "location": [
+        [
+            {
+                "param": "taxonomy",
+                "operator": "==",
+                "value": "lez_tropes"
+            }
+        ]
+    ],
+    "menu_order": 0,
+    "position": "normal",
+    "style": "default",
+    "label_placement": "top",
+    "instruction_placement": "label",
+    "hide_on_screen": "",
+    "active": true,
+    "description": "Search aliases for tropes (issue #863)",
+    "show_in_rest": 0,
+    "display_title": "Trope Search",
+    "allow_ai_access": false,
+    "ai_description": "",
+    "modified": 1797379200
+}
