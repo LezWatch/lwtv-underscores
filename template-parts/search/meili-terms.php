@@ -19,14 +19,15 @@ if ( array() === $lwtv_meili_terms ) {
 
 // Row icons, as the modal's (template-parts/header/searchbox-meili.php).
 $lwtv_meili_term_icons = array(
-	'station'    => array( 'satellite-signal.svg', 'svg-satellite-signal' ),
-	'trope'      => array( 'octopus.svg', 'svg-octopus' ),
-	'genre'      => array( 'blocks.svg', 'svg-blocks' ),
-	'format'     => array( 'film-strip.svg', 'svg-film-strip' ),
-	'cliche'     => array( 'bell.svg', 'svg-bell' ),
-	'shows'      => array( 'tv.svg', 'svg-tv' ),
-	'characters' => array( 'rubber-stamp.svg', 'svg-user' ),
-	'actors'     => array( 'award-academy.svg', 'svg-user-tie' ),
+	'station'      => array( 'satellite-signal.svg', 'svg-satellite-signal' ),
+	'trope'        => array( 'octopus.svg', 'svg-octopus' ),
+	'genre'        => array( 'blocks.svg', 'svg-blocks' ),
+	'format'       => array( 'film-strip.svg', 'svg-film-strip' ),
+	'cliche'       => array( 'bell.svg', 'svg-bell' ),
+	'intersection' => array( 'flag-wave.svg', 'svg-flag-wave' ),
+	'shows'        => array( 'tv.svg', 'svg-tv' ),
+	'characters'   => array( 'rubber-stamp.svg', 'svg-user' ),
+	'actors'       => array( 'award-academy.svg', 'svg-user-tie' ),
 );
 ?>
 <section class="lwtv-meili-terms" aria-label="<?php esc_attr_e( 'Matching topics', 'lwtv-underscores' ); ?>">

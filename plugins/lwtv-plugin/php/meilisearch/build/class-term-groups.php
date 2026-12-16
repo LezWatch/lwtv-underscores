@@ -26,13 +26,15 @@ class Term_Groups {
 
 	/**
 	 * The taxonomies matched, in the order their rows show, which is the
-	 * order of the results tabs: Shows (stations, tropes, genres, formats),
+	 * order of the results tabs: Shows (stations, tropes, genres, formats,
+	 * intersections),
 	 * Characters (identities, then clichés), Actors (identities).
 	 *
 	 * Labels use the term's own name and read like its archive title:
 	 * "Anime TV Shows" → "Anime shows", "Legal Eagle Characters" →
 	 * "Legal Eagle characters", and a format's archive is its name alone
-	 * ("Web Series").
+	 * ("Web Series"). Intersections say what the tag means: "Shows with
+	 * positive representation of Disabilities" (Mika, 2026-12-16).
 	 *
 	 * - Actor identity terms are public on the site (term archives and the
 	 *   actor statistics), so the actor groups use nothing that isn't
@@ -60,6 +62,8 @@ class Term_Groups {
 		$actors = __( '%s actors', 'lwtv-underscores' );
 		/* translators: %s: a trope or genre, e.g. "Bury Your Queers" or "Anime". Reads like the archive's title ("Anime TV Shows"). */
 		$shows = __( '%s shows', 'lwtv-underscores' );
+		/* translators: %s: an intersection, e.g. "Disabilities" or "Religion". */
+		$intersections = __( 'Shows with positive representation of %s', 'lwtv-underscores' );
 
 		$exclude   = array( 'unknown', 'undefined' );
 		$character = array(
@@ -102,6 +106,12 @@ class Term_Groups {
 				'icon'  => 'format',
 				'label' => '%s',
 				'stats' => '/statistics/shows/formats/',
+			),
+			'lez_intersections'     => array(
+				'tab'   => 'shows',
+				'icon'  => 'intersection',
+				'label' => $intersections,
+				'stats' => '/statistics/shows/intersectionality/',
 			),
 			'lez_gender'            => $character + array( 'stats' => '/statistics/characters/gender/' ),
 			'lez_sexuality'         => $character + array( 'stats' => '/statistics/characters/sexuality/' ),
