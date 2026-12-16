@@ -1,7 +1,7 @@
 <?php
 /**
  * Name: Term Lookup
- * Description: The taxonomy term match lookup for search: stations, tropes and identities (issues #847, #862, #863).
+ * Description: The taxonomy term match lookup for search: stations, tropes, genres, formats, identities and clichés (issues #847, #862, #863).
  *
  * WordPress glue: verified against the running site, not unit-tested.
  *
@@ -13,8 +13,8 @@
  * header modal and the sidebar fetch it once per page from
  * GET lwtv/v1/search-terms, so all three match the same way.
  *
- * Adding a taxonomy is a row in groups() (its tab, label and statistics
- * link) plus the Other Names field on it in acf-json.
+ * Adding a taxonomy is a row in Build\Term_Groups::all() (its tab, label
+ * and statistics link) plus the Other Names field on it in acf-json.
  *
  * @package LWTV
  */
@@ -22,7 +22,7 @@
 namespace LWTV\Meilisearch;
 
 use LWTV\_Components\Meilisearch;
-use LWTV\Meilisearch\Build\Station_Match;
+use LWTV\Meilisearch\Build\Term_Groups;
 use LWTV\Meilisearch\Build\Term_Match;
 use LWTV\Rest_API\Schemas\Admin_Schema;
 
@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Term_Lookup {
 
 	/**
-	 * The term's aliases field (acf-json group_lwtv_term_stations, group_lwtv_term_identity, group_lwtv_term_tropes).
+	 * The term's aliases field (acf-json group_lwtv_term_stations, group_lwtv_term_identity, group_lwtv_term_tropes, group_lwtv_term_search).
 	 */
 	const FIELD = 'lez_termsmeta_other_names';
 
@@ -58,71 +58,13 @@ class Term_Lookup {
 	const POST_TYPES = array( 'post_type_shows', 'post_type_characters', 'post_type_actors' );
 
 	/**
-	 * The taxonomies matched, in the order their rows show: stations and
-	 * tropes (the Shows tab), then character identities, then actor
-	 * identities, matching the results tabs. Each is a Term_Match group
-	 * without its terms, plus `stats` (the statistics view, '' for none) and
-	 * `stats_arg` (a query arg the term's slug goes in, if the view takes one).
-	 *
-	 * Actor identity terms are public on the site (term archives and the
-	 * actor statistics), so the actor groups use nothing that isn't already
-	 * shown. The placeholder terms (Unknown, Undefined) are excluded: they
-	 * say what we don't know, not who someone is.
-	 *
-	 * Tropes match on their whole name, slug or an alias only (no families):
-	 * their names are phrases of everyday words, so "queer", "happy" or
-	 * "bisexual" alone would otherwise find Queer for Ratings, Happy Ending
-	 * or Bisexual Love Triangle. "None!" is the no-tropes placeholder.
+	 * The taxonomies matched, in order, with their settings: see
+	 * Build\Term_Groups::all().
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function groups(): array {
-		/* translators: %s: a network or streaming service, e.g. "BBC One". */
-		$stations = Station_Match::group( array(), __( 'Shows on %s', 'lwtv-underscores' ) );
-		/* translators: %s: a gender, sexuality or romantic orientation, e.g. "Non-Binary". */
-		$characters = __( '%s characters', 'lwtv-underscores' );
-		/* translators: %s: a gender, sexuality or romantic orientation, e.g. "Non-Binary". */
-		$actors = __( '%s actors', 'lwtv-underscores' );
-		/* translators: %s: a trope, e.g. "Bury Your Queers". Reads like the trope archive's title ("Bury Your Queers TV Shows"). */
-		$tropes = __( '%s shows', 'lwtv-underscores' );
-
-		$exclude   = array( 'unknown', 'undefined' );
-		$character = array(
-			'tab'     => 'characters',
-			'icon'    => 'characters',
-			'label'   => $characters,
-			'exclude' => $exclude,
-		);
-		$actor     = array(
-			'tab'     => 'actors',
-			'icon'    => 'actors',
-			'label'   => $actors,
-			'exclude' => $exclude,
-		);
-
-		return array(
-			Station_Match::TAXONOMY => array_merge(
-				$stations,
-				array(
-					'stats'     => '/statistics/stations/',
-					'stats_arg' => 'station',
-				)
-			),
-			'lez_tropes'            => array(
-				'tab'     => 'shows',
-				'icon'    => 'trope',
-				'label'   => $tropes,
-				'family'  => false,
-				'exclude' => array( 'none' ),
-				'stats'   => '/statistics/shows/tropes/',
-			),
-			'lez_gender'            => $character + array( 'stats' => '/statistics/characters/gender/' ),
-			'lez_sexuality'         => $character + array( 'stats' => '/statistics/characters/sexuality/' ),
-			'lez_romantic'          => $character + array( 'stats' => '' ),
-			'lez_actor_gender'      => $actor + array( 'stats' => '/statistics/actors/gender/' ),
-			'lez_actor_sexuality'   => $actor + array( 'stats' => '/statistics/actors/sexuality/' ),
-			'lez_actor_romantic'    => $actor + array( 'stats' => '' ),
-		);
+		return Term_Groups::all();
 	}
 
 	/**

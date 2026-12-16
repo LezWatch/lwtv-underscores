@@ -21,6 +21,9 @@ if ( array() === $lwtv_meili_terms ) {
 $lwtv_meili_term_icons = array(
 	'station'    => array( 'satellite-signal.svg', 'svg-satellite-signal' ),
 	'trope'      => array( 'octopus.svg', 'svg-octopus' ),
+	'genre'      => array( 'blocks.svg', 'svg-blocks' ),
+	'format'     => array( 'film-strip.svg', 'svg-film-strip' ),
+	'cliche'     => array( 'bell.svg', 'svg-bell' ),
 	'shows'      => array( 'tv.svg', 'svg-tv' ),
 	'characters' => array( 'rubber-stamp.svg', 'svg-user' ),
 	'actors'     => array( 'award-academy.svg', 'svg-user-tie' ),
