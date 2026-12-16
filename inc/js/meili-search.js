@@ -538,15 +538,18 @@ function start( cfg ) {
 			}
 			a.append( document.createTextNode( s.label ) );
 
+			// A fixed link (#863) has no count and no statistics link: no detail.
+			const count = Number( s.count ) || 0;
+			if ( ! count && ! s.stats ) {
+				li.append( a );
+				ul.append( li );
+				return;
+			}
 			const info = document.createElement( 'span' );
 			info.className = 'lwtv-meili-term-detail';
 			info.append(
 				document.createTextNode(
-					plural(
-						Number( s.count ) || 0,
-						counts.one || '%d',
-						counts.many || '%d'
-					)
+					plural( count, counts.one || '%d', counts.many || '%d' )
 				)
 			);
 			if ( s.stats ) {

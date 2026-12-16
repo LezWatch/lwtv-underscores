@@ -64,7 +64,7 @@ class Term_Lookup {
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function groups(): array {
-		return Term_Groups::all();
+		return array_merge( Term_Groups::links(), Term_Groups::all() );
 	}
 
 	/**
@@ -142,8 +142,8 @@ class Term_Lookup {
 		$groups = array();
 		foreach ( self::groups() as $taxonomy => $group ) {
 			$group['taxonomy'] = $taxonomy;
-			$group['terms']    = self::terms( $taxonomy, (string) ( $group['stats'] ?? '' ), (string) ( $group['stats_arg'] ?? '' ) );
-			unset( $group['stats'], $group['stats_arg'] );
+			$group['terms']    = isset( $group['links'] ) ? self::links( (array) $group['links'] ) : self::terms( $taxonomy, (string) ( $group['stats'] ?? '' ), (string) ( $group['stats_arg'] ?? '' ) );
+			unset( $group['stats'], $group['stats_arg'], $group['links'] );
 			$groups[] = $group;
 		}
 
@@ -200,6 +200,24 @@ class Term_Lookup {
 		if ( $new_status !== $old_status && ( 'publish' === $new_status || 'publish' === $old_status ) && $post instanceof \WP_Post && in_array( $post->post_type, self::POST_TYPES, true ) ) {
 			self::flush();
 		}
+	}
+
+	/**
+	 * A fixed-link group's rows, with their paths made site URLs.
+	 *
+	 * @param array $links Term_Groups::links() rows.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function links( array $links ): array {
+		$rows = array();
+		foreach ( $links as $link ) {
+			if ( is_array( $link ) ) {
+				$link['url'] = home_url( (string) ( $link['url'] ?? '/' ) );
+				$rows[]      = $link;
+			}
+		}
+
+		return $rows;
 	}
 
 	/**

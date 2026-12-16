@@ -9,14 +9,16 @@
  * the same map (Term_Lookup's REST route), so the browser only normalises
  * the term and reads one key: the matching rules live here and nowhere else.
  *
- * A group is {taxonomy, tab, icon?, label, limit?, stopwords?, exclude?, family?, terms}:
+ * A group is {taxonomy, tab, icon?, label, limit?, stopwords?, exclude?, family?, counted?, terms}:
  * `tab` is the results tab its rows belong to (shows, characters, actors),
  * `icon` the row icon (defaults to the tab), and `label` the row's text with
  * %s for the term's name ("Shows on %s", "%s characters"), `exclude`
  * slugs that never match (placeholders such as "unknown"), and `family`
  * false for a taxonomy whose names are phrases of everyday words (tropes:
  * "Happy Ending", "Queer for Ratings"), where a leading word ("happy",
- * "queer") says nothing about the term, so only exact keys match. Each term is
+ * "queer") says nothing about the term, so only exact keys match, and
+ * `counted` false for rows that aren't terms with posts (fixed links: a
+ * phrase that leads to a set page, #863), which keep a count of 0. Each term is
  * {name, slug, count, aliases?: string[], url?, stats?}.
  *
  * A key matches the whole search term, never a word inside a longer one
@@ -37,7 +39,7 @@
  * taxonomy's matches never hide another's. find() then keeps the rows for a
  * tab (if asked; if that tab has none, every tab's rows, so "non binary"
  * searched in Shows still gets "Non-Binary characters") and stops at the
- * lookup's total limit. Terms with no posts are left out.
+ * lookup's total limit. Terms with no posts are left out, unless the group isn't counted.
  *
  * @package LWTV
  */
@@ -146,6 +148,7 @@ class Term_Match {
 
 			$stopwords = array_map( 'strval', (array) ( $group['stopwords'] ?? array() ) );
 			$family    = false !== ( $group['family'] ?? true );
+			$counted   = false !== ( $group['counted'] ?? true );
 			$exclude   = array_map( 'strval', (array) ( $group['exclude'] ?? array() ) );
 			$exact     = array();
 			$wide      = array();
@@ -158,7 +161,7 @@ class Term_Match {
 				$name  = trim( (string) ( $term['name'] ?? '' ) );
 				$slug  = trim( (string) ( $term['slug'] ?? '' ) );
 				$count = (int) ( $term['count'] ?? 0 );
-				if ( '' === $name || '' === $slug || $count < 1 || in_array( $slug, $exclude, true ) ) {
+				if ( '' === $name || '' === $slug || ( $counted && $count < 1 ) || in_array( $slug, $exclude, true ) ) {
 					continue;
 				}
 
