@@ -640,4 +640,32 @@ class TermMatchTest extends TestCase {
 		// Exact phrases only.
 		$this->assertSame( array(), Term_Match::find( 'killed', $lookup ) );
 	}
+
+	public function test_phrases_replace_bare_names_as_keys(): void {
+		// Trigger levels (#863): "High" alone is never a key, only "high trigger warning" and the like.
+		$groups = array(
+			array(
+				'taxonomy' => 'lez_triggers',
+				'tab'      => 'shows',
+				'label'    => 'Shows with %s trigger warnings',
+				'family'   => false,
+				'phrases'  => array( '%s trigger warning', '%s triggers' ),
+				'terms'    => array(
+					self::term( 'High', 'high', 49 ),
+					self::term( 'Medium', 'medium', 52, array( 'Med' ) ),
+				),
+			),
+		);
+		$lookup = Term_Match::lookup( $groups );
+		$found  = static fn( string $q ) => array_map( static fn( $r ) => $r['taxonomy'] . ':' . $r['slug'], Term_Match::find( $q, $lookup ) );
+
+		$this->assertSame( array( 'lez_triggers:high' ), $found( 'high trigger warning' ) );
+		$this->assertSame( array( 'lez_triggers:high' ), $found( 'High Triggers' ) );
+		$this->assertSame( array( 'lez_triggers:medium' ), $found( 'med trigger warning' ) );
+		$this->assertSame( array( 'lez_triggers:medium' ), $found( 'medium triggers' ) );
+		foreach ( array( 'high', 'High', 'medium', 'med', 'trigger warning', 'high trigger' ) as $q ) {
+			$this->assertSame( array(), $found( $q ), $q );
+		}
+		$this->assertSame( 'Shows with High trigger warnings', Term_Match::find( 'high triggers', $lookup )[0]['label'] );
+	}
 }

@@ -50,6 +50,7 @@ $lwtv_meili_icons = array(
 	'format'       => array( 'film-strip.svg', 'svg-film-strip', __( 'Format', 'lwtv-underscores' ) ),
 	'cliche'       => array( 'bell.svg', 'svg-bell', __( 'Cliché', 'lwtv-underscores' ) ),
 	'intersection' => array( 'flag-wave.svg', 'svg-flag-wave', __( 'Intersection', 'lwtv-underscores' ) ),
+	'trigger'      => array( 'warning.svg', 'svg-warning', __( 'Trigger warning', 'lwtv-underscores' ) ),
 );
 ?>
 <dialog id="lwtv-meili-dialog" class="lwtv-meili-dialog" aria-label="<?php echo esc_attr( $lwtv_meili_strings['dialogLabel'] ); ?>" aria-modal="true">

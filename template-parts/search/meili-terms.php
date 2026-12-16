@@ -26,6 +26,7 @@ $lwtv_meili_term_icons = array(
 	'format'       => array( 'film-strip.svg', 'svg-film-strip' ),
 	'cliche'       => array( 'bell.svg', 'svg-bell' ),
 	'intersection' => array( 'flag-wave.svg', 'svg-flag-wave' ),
+	'trigger'      => array( 'warning.svg', 'svg-warning' ),
 	'shows'        => array( 'tv.svg', 'svg-tv' ),
 	'characters'   => array( 'rubber-stamp.svg', 'svg-user' ),
 	'actors'       => array( 'award-academy.svg', 'svg-user-tie' ),
