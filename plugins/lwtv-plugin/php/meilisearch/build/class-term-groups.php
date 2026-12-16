@@ -25,6 +25,70 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Term_Groups {
 
 	/**
+	 * Fixed links (#863): phrases that lead to a set page rather than a
+	 * term archive, one group per results tab. Term_Lookup puts them ahead
+	 * of the term groups. Each is a Term_Match group that isn't counted (a
+	 * row has no count) and matches whole phrases only; `links` holds its
+	 * rows as {name (the row's text), slug, url (a site path), aliases (the
+	 * phrases)}. Never add a phrase that is also a term's name, slug or
+	 * alias: the link would sit above the term.
+	 *
+	 * Decided 2026-12-16 (Mika): "best shows" and "shows we love" go to We
+	 * Love It, "queer actors" and "trans actors" to the actor statistics,
+	 * and a bare "dead" stays with the cliché Dead Queers. Roles (#874) and
+	 * trigger warnings (#875) get links once their pages exist.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function links(): array {
+		$group = static fn( string $tab, array $links ) => array(
+			'tab'     => $tab,
+			'icon'    => 'stats',
+			'label'   => '%s',
+			'family'  => false,
+			'counted' => false,
+			'stats'   => '',
+			'links'   => $links,
+		);
+
+		return array(
+			'links_shows'      => $group(
+				'shows',
+				array(
+					array(
+						'name'    => __( 'Shows We Love', 'lwtv-underscores' ),
+						'slug'    => 'shows-we-love',
+						'url'     => '/statistics/shows/we-love-it/',
+						'aliases' => array( 'shows we love', 'we love it', 'best shows', 'best lesbian shows', 'best queer shows', 'best lgbtq shows' ),
+					),
+				)
+			),
+			'links_characters' => $group(
+				'characters',
+				array(
+					array(
+						'name'    => __( 'Death statistics', 'lwtv-underscores' ),
+						'slug'    => 'death-statistics',
+						'url'     => '/statistics/death/',
+						'aliases' => array( 'dead characters', 'dead queer characters', 'killed off', 'killed off characters', 'character deaths' ),
+					),
+				)
+			),
+			'links_actors'     => $group(
+				'actors',
+				array(
+					array(
+						'name'    => __( 'Actor statistics', 'lwtv-underscores' ),
+						'slug'    => 'actor-statistics',
+						'url'     => '/statistics/actors/',
+						'aliases' => array( 'queer actors', 'trans actors', 'lgbtq actors', 'lgbt actors' ),
+					),
+				)
+			),
+		);
+	}
+
+	/**
 	 * The taxonomies matched, in the order their rows show, which is the
 	 * order of the results tabs: Shows (stations, tropes, genres, formats),
 	 * Characters (identities, then clichés), Actors (identities).

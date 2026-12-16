@@ -20,6 +20,7 @@ if ( array() === $lwtv_meili_terms ) {
 // Row icons, as the modal's (template-parts/header/searchbox-meili.php).
 $lwtv_meili_term_icons = array(
 	'station'    => array( 'satellite-signal.svg', 'svg-satellite-signal' ),
+	'stats'      => array( 'chart-bar.svg', 'svg-chart-bar' ),
 	'trope'      => array( 'octopus.svg', 'svg-octopus' ),
 	'genre'      => array( 'blocks.svg', 'svg-blocks' ),
 	'format'     => array( 'film-strip.svg', 'svg-film-strip' ),
@@ -54,14 +55,19 @@ $lwtv_meili_term_icons = array(
 					<span class="lwtv-meili-icon" aria-hidden="true"><?php echo lwtv_plugin()->get_symbolicon( svg: $lwtv_meili_term_icon[0], icon: $lwtv_meili_term_icon[1], max_size: '20px' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<?php echo esc_html( $lwtv_meili_term['label'] ); ?>
 				</a>
+				<?php // A fixed link (#863) has no count and no statistics link, so no detail. ?>
+				<?php if ( $lwtv_meili_term_count > 0 || ! empty( $lwtv_meili_term['stats'] ) ) : ?>
 				<span class="lwtv-meili-term-detail">
-					<?php echo esc_html( sprintf( $lwtv_meili_term_detail, number_format_i18n( $lwtv_meili_term_count ) ) ); ?>
+					<?php if ( $lwtv_meili_term_count > 0 ) : ?>
+						<?php echo esc_html( sprintf( $lwtv_meili_term_detail, number_format_i18n( $lwtv_meili_term_count ) ) ); ?>
+					<?php endif; ?>
 					<?php if ( ! empty( $lwtv_meili_term['stats'] ) ) : ?>
 						<span aria-hidden="true"> · </span>
 						<?php /* translators: %s: a search result for a topic, e.g. "Shows on BBC One" or "Non-Binary characters". */ ?>
 						<a href="<?php echo esc_url( $lwtv_meili_term['stats'] ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Statistics for %s', 'lwtv-underscores' ), $lwtv_meili_term['label'] ) ); ?>"><?php esc_html_e( 'Statistics', 'lwtv-underscores' ); ?></a>
 					<?php endif; ?>
 				</span>
+				<?php endif; ?>
 			</li>
 		<?php endforeach; ?>
 	</ul>

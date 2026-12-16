@@ -601,4 +601,43 @@ class TermMatchTest extends TestCase {
 			$this->assertSame( self::find_with_tropes( $q, 'actors' ), self::find_all( $q, 'actors' ), $q );
 		}
 	}
+
+	public function test_an_uncounted_group_keeps_rows_without_a_count(): void {
+		// Fixed links (#863): a phrase that leads to a set page has no count.
+		$groups = array(
+			array(
+				'taxonomy' => 'links_characters',
+				'tab'      => 'characters',
+				'icon'     => 'stats',
+				'label'    => '%s',
+				'family'   => false,
+				'counted'  => false,
+				'terms'    => array(
+					array(
+						'name'    => 'Death statistics',
+						'slug'    => 'death',
+						'aliases' => array( 'dead characters', 'killed off' ),
+						'url'     => '/statistics/death/',
+					),
+				),
+			),
+			array(
+				'taxonomy' => 'lez_cliches',
+				'tab'      => 'characters',
+				'label'    => '%s characters',
+				'terms'    => array( self::term( 'Never Used', 'never-used', 0, array( 'killed off' ) ) ),
+			),
+		);
+		$lookup = Term_Match::lookup( $groups );
+		$rows   = Term_Match::find( 'killed off', $lookup );
+
+		// The link's row stays; a counted group still drops a term with no posts.
+		$this->assertSame( array( 'links_characters:death' ), array_map( static fn( $r ) => $r['taxonomy'] . ':' . $r['slug'], $rows ) );
+		$this->assertSame( 0, $rows[0]['count'] );
+		$this->assertSame( 'Death statistics', $rows[0]['label'] );
+		$this->assertSame( '/statistics/death/', $rows[0]['url'] );
+		$this->assertSame( array( 'links_characters:death' ), array_map( static fn( $r ) => $r['taxonomy'] . ':' . $r['slug'], Term_Match::find( 'Dead Characters', $lookup ) ) );
+		// Exact phrases only.
+		$this->assertSame( array(), Term_Match::find( 'killed', $lookup ) );
+	}
 }

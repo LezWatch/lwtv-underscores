@@ -451,7 +451,7 @@ class Admin_Schema {
 	public static function search_terms(): array {
 		return Schema::route(
 			__( 'Search term lookup', 'lwtv-underscores' ),
-			__( 'The taxonomy term matches for the search modal and sidebar (networks and streaming services, tropes, genres, formats, genders, sexualities, romantic orientations and clichés): terms (taxonomy, name, slug, count, url, stats), keys (each a compact search term mapped to term positions, best first), groups (each taxonomy\'s results tab, icon and label, with a placeholder for the term name) and limit (rows per search). Public and cacheable; built by LWTV\\Meilisearch\\Build\\Term_Match::lookup().', 'lwtv-underscores' ),
+			__( 'The taxonomy term matches for the search modal and sidebar (networks and streaming services, tropes, genres, formats, genders, sexualities, romantic orientations and clichés, plus fixed links to set pages such as the Death statistics): terms (taxonomy, name, slug, count (0 for a fixed link), url, stats), keys (each a compact search term mapped to term positions, best first), groups (each taxonomy\'s results tab, icon and label, with a placeholder for the term name) and limit (rows per search). Public and cacheable; built by LWTV\\Meilisearch\\Build\\Term_Match::lookup().', 'lwtv-underscores' ),
 			Schema::obj(
 				array(
 					'terms'  => Schema::list_of( Schema::scalar( 'object' ) ),
