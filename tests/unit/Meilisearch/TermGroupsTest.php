@@ -28,6 +28,7 @@ class TermGroupsTest extends TestCase {
 			'lez_stations'        => array( array( 'BBC One', 'bbc-one' ), array( 'BBC Two', 'bbc-two' ), array( 'Netflix', 'netflix' ) ),
 			'lez_tropes'          => array( array( 'Bury Your Queers', 'dead-queers', array( 'Bury Your Gays' ) ), array( 'Queer for Ratings', 'queer-for-ratings' ), array( 'Happy Ending', 'happy-ending' ), array( 'None!', 'none' ) ),
 			'lez_genres'          => array( array( 'Sci-Fi', 'sci-fi' ), array( 'Soap Opera', 'soap-opera' ), array( 'Crime', 'crime' ), array( 'Legal', 'legal' ), array( 'Utopian/Dystopian', 'utopia-dystopia' ), array( "Children's", 'children' ) ),
+			'lez_intersections'   => array( array( 'Disabilities', 'disabilities', array( 'disabled' ) ), array( 'Diverse Cast', 'diverse-cast' ), array( 'Gender Presentation', 'gender' ), array( 'Interracial Relationships', 'interracial' ), array( 'Neurodivergence / Neuroatypical', 'neurodivergence' ), array( 'PoC-Centric', 'poc-centric' ), array( 'Religion', 'religion' ), array( 'Senior Representation', 'senior-representation' ), array( 'Immigrants', 'immigrants' ) ),
 			'lez_formats'         => array( array( 'TV Show', 'tv-show' ), array( 'Web Series', 'web-series' ), array( 'Mini-Series', 'mini-series' ), array( 'TV Movie', 'movie' ) ),
 			'lez_gender'          => array( array( 'Non-Binary', 'non-binary' ), array( 'Trans Woman', 'trans-woman' ) ),
 			'lez_sexuality'       => array( array( 'Queer', 'queer' ), array( 'Bisexual', 'bisexual' ), array( 'Unknown', 'unknown' ) ),
@@ -67,11 +68,11 @@ class TermGroupsTest extends TestCase {
 
 	public function test_groups_follow_the_results_tabs(): void {
 		$this->assertSame(
-			array( 'lez_stations', 'lez_tropes', 'lez_genres', 'lez_formats', 'lez_gender', 'lez_sexuality', 'lez_romantic', 'lez_cliches', 'lez_actor_gender', 'lez_actor_sexuality', 'lez_actor_romantic' ),
+			array( 'lez_stations', 'lez_tropes', 'lez_genres', 'lez_formats', 'lez_intersections', 'lez_gender', 'lez_sexuality', 'lez_romantic', 'lez_cliches', 'lez_actor_gender', 'lez_actor_sexuality', 'lez_actor_romantic' ),
 			array_keys( Term_Groups::all() )
 		);
 		$tabs = array_column( Term_Groups::all(), 'tab' );
-		$this->assertSame( array( 'shows', 'shows', 'shows', 'shows', 'characters', 'characters', 'characters', 'characters', 'actors', 'actors', 'actors' ), $tabs );
+		$this->assertSame( array( 'shows', 'shows', 'shows', 'shows', 'shows', 'characters', 'characters', 'characters', 'characters', 'actors', 'actors', 'actors' ), $tabs );
 	}
 
 	public function test_every_group_has_an_icon_label_and_statistics_path(): void {
@@ -90,6 +91,8 @@ class TermGroupsTest extends TestCase {
 		$this->assertSame( "Children's shows", $label( 'childrens' ) );
 		$this->assertSame( 'Web Series', $label( 'web series' ) );
 		$this->assertSame( 'Legal Eagle characters', $label( 'lawyer' ) );
+		$this->assertSame( 'Shows with positive representation of Disabilities', $label( 'disabilities' ) );
+		$this->assertSame( 'Shows with positive representation of Religion', $label( 'religion' ) );
 	}
 
 	public function test_statistics_paths(): void {
@@ -97,6 +100,7 @@ class TermGroupsTest extends TestCase {
 		$this->assertSame( '/statistics/shows/genres/', $all['lez_genres']['stats'] );
 		$this->assertSame( '/statistics/shows/formats/', $all['lez_formats']['stats'] );
 		$this->assertSame( '/statistics/characters/cliches/', $all['lez_cliches']['stats'] );
+		$this->assertSame( '/statistics/shows/intersectionality/', $all['lez_intersections']['stats'] );
 	}
 
 	public function test_genres_and_formats_match_name_slug_and_leading_word(): void {
@@ -119,7 +123,7 @@ class TermGroupsTest extends TestCase {
 	public function test_cliche_stopwords_keep_identity_and_generic_words_clear(): void {
 		$this->assertSame( array( 'lez_sexuality:queer', 'lez_actor_sexuality:queer' ), self::find( 'queer' ) );
 		$this->assertSame( array(), self::find( 'just' ) );
-		$this->assertSame( array(), self::find( 'gender' ) );
+		$this->assertSame( array( 'lez_intersections:gender' ), self::find( 'gender' ) );
 		$this->assertNotContains( 'lez_cliches:non-human', self::find( 'non' ) );
 		$this->assertSame( array( 'lez_cliches:queer-irl' ), self::find( 'queer irl' ) );
 	}
@@ -143,5 +147,30 @@ class TermGroupsTest extends TestCase {
 	public function test_the_total_cap_is_unchanged(): void {
 		$this->assertSame( Term_Match::LIMIT, self::lookup()['limit'] );
 		$this->assertSame( 6, Term_Match::LIMIT );
+	}
+
+	public function test_intersections_match_name_slug_alias_and_leading_word(): void {
+		$this->assertSame( array( 'lez_intersections:disabilities' ), self::find( 'Disabilities' ) );
+		$this->assertSame( array( 'lez_intersections:poc-centric' ), self::find( 'PoC-Centric' ) );
+		$this->assertSame( array( 'lez_intersections:poc-centric' ), self::find( 'poc' ) );
+		$this->assertSame( array( 'lez_intersections:interracial' ), self::find( 'interracial' ) );
+		$this->assertSame( array( 'lez_intersections:neurodivergence' ), self::find( 'neurodivergence' ) );
+		$this->assertSame( array( 'lez_intersections:senior-representation' ), self::find( 'senior' ) );
+		$this->assertSame( array( 'lez_intersections:diverse-cast' ), self::find( 'diverse cast' ) );
+		$this->assertSame( array( 'lez_intersections:disabilities' ), self::find( 'disabled' ) );
+	}
+
+	public function test_intersections_match_whole_words_only(): void {
+		foreach ( array( 'cast', 'centric', 'representation', 'relationships', 'neuroatypical', 'religio' ) as $q ) {
+			$this->assertSame( array(), self::find( $q ), $q );
+		}
+	}
+
+	public function test_intersections_sit_after_formats_on_the_shows_tab(): void {
+		$keys = array_keys( Term_Groups::all() );
+		$this->assertSame( array_search( 'lez_formats', $keys, true ) + 1, array_search( 'lez_intersections', $keys, true ) );
+		$all = Term_Groups::all();
+		$this->assertSame( 'shows', $all['lez_intersections']['tab'] );
+		$this->assertSame( 'intersection', $all['lez_intersections']['icon'] );
 	}
 }

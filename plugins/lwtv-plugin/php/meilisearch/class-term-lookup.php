@@ -1,7 +1,7 @@
 <?php
 /**
  * Name: Term Lookup
- * Description: The taxonomy term match lookup for search: stations, tropes, genres, formats, identities and clichés (issues #847, #862, #863).
+ * Description: The taxonomy term match lookup for search: stations, tropes, genres, formats, intersections, identities and clichés (issues #847, #862, #863).
  *
  * WordPress glue: verified against the running site, not unit-tested.
  *
