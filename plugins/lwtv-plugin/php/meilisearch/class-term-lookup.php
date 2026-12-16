@@ -59,12 +59,13 @@ class Term_Lookup {
 
 	/**
 	 * The taxonomies matched, in order, with their settings: see
-	 * Build\Term_Groups::all().
+	 * Build\Term_Groups::all(). Fixed links first, then This Year (up to
+	 * next year, which This Year already takes), then the taxonomies.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function groups(): array {
-		return array_merge( Term_Groups::links(), Term_Groups::all() );
+		return array_merge( Term_Groups::links(), Term_Groups::this_year( (int) gmdate( 'Y' ) + 1 ), Term_Groups::all() );
 	}
 
 	/**
@@ -144,6 +145,9 @@ class Term_Lookup {
 			$group['taxonomy'] = $taxonomy;
 			$group['terms']    = isset( $group['links'] ) ? self::links( (array) $group['links'] ) : self::terms( $taxonomy, (string) ( $group['stats'] ?? '' ), (string) ( $group['stats_arg'] ?? '' ) );
 			unset( $group['stats'], $group['stats_arg'], $group['links'] );
+			if ( isset( $group['years']['url'] ) ) {
+				$group['years']['url'] = home_url( (string) $group['years']['url'] );
+			}
 			$groups[] = $group;
 		}
 

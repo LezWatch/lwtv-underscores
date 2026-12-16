@@ -45,6 +45,7 @@ $lwtv_meili_icons = array(
 	'page'         => array( 'chalkboard.svg', 'svg-chalkboard', __( 'Page', 'lwtv-underscores' ) ),
 	'station'      => array( 'satellite-signal.svg', 'svg-satellite-signal', __( 'Network or streaming service', 'lwtv-underscores' ) ),
 	'stats'        => array( 'chart-bar.svg', 'svg-chart-bar', __( 'Statistics', 'lwtv-underscores' ) ),
+	'year'         => array( 'calendar-15.svg', 'svg-calendar-alt', __( 'This Year', 'lwtv-underscores' ) ),
 	'trope'        => array( 'octopus.svg', 'svg-octopus', __( 'Trope', 'lwtv-underscores' ) ),
 	'genre'        => array( 'blocks.svg', 'svg-blocks', __( 'Genre', 'lwtv-underscores' ) ),
 	'format'       => array( 'film-strip.svg', 'svg-film-strip', __( 'Format', 'lwtv-underscores' ) ),

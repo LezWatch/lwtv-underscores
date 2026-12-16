@@ -179,11 +179,30 @@ export function termKey( q ) {
 }
 
 /**
+ * A compact key with four digits at the start or end: [ year, rest ] ('' for
+ * a year alone), or null. Port of Term_Match::year_split().
+ *
+ * @param {string} key Compact key.
+ * @return {Array|null} [ year, rest ].
+ */
+function yearSplit( key ) {
+	let m = key.match( /^(\d{4})(\D.*)?$/ );
+	if ( m ) {
+		return [ Number( m[ 1 ] ), m[ 2 ] || '' ];
+	}
+	m = key.match( /^(.*\D)(\d{4})$/ );
+	return m ? [ Number( m[ 2 ] ), m[ 1 ] ] : null;
+}
+
+/**
  * The terms a search names (stations, identities), best first, from the
  * lookup the search-terms route returns (Term_Match::lookup()). Port of
  * Term_Match::find(): the matching rules live in PHP; this only reads the
  * term's key, keeps one tab's rows if asked (every tab's when that one has
- * none), and stops at the lookup's limit.
+ * none), and stops at the lookup's limit. A search with no rows of its own
+ * may name a year ("new shows 2025", "2025"): only rows whose group has
+ * `years` take it, inside its range, with their year_name and that year's
+ * page (#863).
  *
  * @param {Object|null} lookup Lookup: terms[], keys{ key: index[] }, groups{ taxonomy: { tab, icon, label } }, limit.
  * @param {string}      q      Search term.
@@ -192,14 +211,35 @@ export function termKey( q ) {
  */
 export function termsFor( lookup, q, tab = '' ) {
 	const key = termKey( q );
-	const list = key && lookup?.keys ? lookup.keys[ key ] : null;
 	if (
-		! Array.isArray( list ) ||
+		! key ||
+		! lookup?.keys ||
 		! Array.isArray( lookup.terms ) ||
 		! lookup.groups ||
 		'object' !== typeof lookup.groups
 	) {
 		return [];
+	}
+	let year = null;
+	let list = lookup.keys[ key ];
+	if ( ! Array.isArray( list ) ) {
+		const split = yearSplit( key );
+		if ( ! split ) {
+			return [];
+		}
+		year = split[ 0 ];
+		list =
+			'' === split[ 1 ]
+				? lookup.terms.flatMap( ( t, i ) =>
+						'overview' === t?.slug &&
+						lookup.groups[ t.taxonomy ]?.years
+							? [ i ]
+							: []
+					)
+				: lookup.keys[ split[ 1 ] ];
+		if ( ! Array.isArray( list ) ) {
+			return [];
+		}
 	}
 	const limit = Math.max( 1, Number( lookup.limit ) || 1 );
 	const out = [];
@@ -210,12 +250,30 @@ export function termsFor( lookup, q, tab = '' ) {
 		if ( ! group || ! t.name || ( tab && tab !== group.tab ) ) {
 			continue;
 		}
-		out.push( {
+		const row = {
 			...t,
 			tab: group.tab,
 			icon: group.icon || group.tab,
 			label: fmt( group.label || '%s', t.name ),
-		} );
+		};
+		if ( null !== year ) {
+			const years = group.years;
+			if (
+				! years ||
+				year < Number( years.min ) ||
+				year > Number( years.max )
+			) {
+				continue;
+			}
+			row.label = String( t.year_name || '' ).replace(
+				'%d',
+				String( year )
+			);
+			row.url =
+				String( years.url ).replace( '%d', String( year ) ) +
+				( 'overview' === t.slug ? '' : t.slug + '/' );
+		}
+		out.push( row );
 		if ( out.length >= limit ) {
 			break;
 		}

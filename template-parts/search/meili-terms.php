@@ -21,6 +21,7 @@ if ( array() === $lwtv_meili_terms ) {
 $lwtv_meili_term_icons = array(
 	'station'      => array( 'satellite-signal.svg', 'svg-satellite-signal' ),
 	'stats'        => array( 'chart-bar.svg', 'svg-chart-bar' ),
+	'year'         => array( 'calendar-15.svg', 'svg-calendar-alt' ),
 	'trope'        => array( 'octopus.svg', 'svg-octopus' ),
 	'genre'        => array( 'blocks.svg', 'svg-blocks' ),
 	'format'       => array( 'film-strip.svg', 'svg-film-strip' ),

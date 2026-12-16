@@ -97,6 +97,70 @@ class Term_Groups {
 	}
 
 	/**
+	 * This Year links (#863): "new shows", "canceled shows" and "shows on
+	 * air" lead to the This Year pages; with a year at either end ("new
+	 * shows 2025") to that year's, and a year alone ("2025") to its
+	 * overview. Term_Match::find() reads the year; years run from the
+	 * site's first year to $max. Shows only (Mika, 2026-12-16).
+	 *
+	 * @param int $max Latest year with a page (next year: This Year takes it).
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function this_year( int $max ): array {
+		$min = defined( 'LWTV_FIRST_YEAR' ) ? (int) LWTV_FIRST_YEAR : 1961;
+
+		return array(
+			'links_this_year' => array(
+				'tab'     => 'shows',
+				'icon'    => 'year',
+				'label'   => '%s',
+				'family'  => false,
+				'counted' => false,
+				'stats'   => '',
+				'years'   => array(
+					'min' => $min,
+					'max' => $max,
+					'url' => '/this-year/%d/',
+				),
+				'links'   => array(
+					array(
+						'name'      => __( 'This year on LezWatch.TV', 'lwtv-underscores' ),
+						/* translators: %d: a year, e.g. 2025. */
+						'year_name' => __( '%d on LezWatch.TV', 'lwtv-underscores' ),
+						'slug'      => 'overview',
+						'url'       => '/this-year/',
+						'aliases'   => array( 'this year' ),
+					),
+					array(
+						'name'      => __( 'Shows on air this year', 'lwtv-underscores' ),
+						/* translators: %d: a year, e.g. 2025. */
+						'year_name' => __( 'Shows on air in %d', 'lwtv-underscores' ),
+						'slug'      => 'shows-on-air',
+						'url'       => '/this-year/shows-on-air/',
+						'aliases'   => array( 'shows on air', 'on air', 'on air shows', 'currently airing', 'airing now', 'airing shows' ),
+					),
+					array(
+						'name'      => __( 'New shows this year', 'lwtv-underscores' ),
+						/* translators: %d: a year, e.g. 2025. */
+						'year_name' => __( 'New shows in %d', 'lwtv-underscores' ),
+						'slug'      => 'new-shows',
+						'url'       => '/this-year/new-shows/',
+						'aliases'   => array( 'new shows', 'new series', 'new tv shows', 'new queer shows', 'new lesbian shows' ),
+					),
+					array(
+						'name'      => __( 'Canceled shows this year', 'lwtv-underscores' ),
+						/* translators: %d: a year, e.g. 2025. */
+						'year_name' => __( 'Canceled shows in %d', 'lwtv-underscores' ),
+						'slug'      => 'canceled-shows',
+						'url'       => '/this-year/canceled-shows/',
+						'aliases'   => array( 'canceled shows', 'cancelled shows', 'canceled', 'cancelled', 'canceled series', 'cancelled series' ),
+					),
+				),
+			),
+		);
+	}
+
+	/**
 	 * The taxonomies matched, in the order their rows show, which is the
 	 * order of the results tabs: Shows (stations, tropes, genres, formats,
 	 * intersections, trigger levels),
