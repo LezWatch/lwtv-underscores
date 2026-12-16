@@ -430,4 +430,175 @@ class TermMatchTest extends TestCase {
 		$lookup = Term_Match::lookup( array( self::tropes( array( self::term( 'Slow Burn', 'slow-burn', 5 ) ) ) ) );
 		$this->assertSame( array( 'slowburn' ), array_keys( $lookup['keys'] ) );
 	}
+
+	/**
+	 * Every group Term_Lookup has once genres, formats and clichés are in
+	 * (#863): stations, tropes, genres and formats (Shows), character
+	 * identities and clichés (Characters), actor identities (Actors).
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function with_shows_and_cliches(): array {
+		$sample  = self::sample();
+		$groups  = self::with_tropes();
+		$genres  = array(
+			'taxonomy' => 'lez_genres',
+			'tab'      => 'shows',
+			'icon'     => 'genre',
+			'label'    => '%s shows',
+			'terms'    => array(
+				self::term( 'Sci-Fi', 'sci-fi', 300, array( 'science fiction' ) ),
+				self::term( 'Soap Opera', 'soap-opera', 120, array( 'soaps' ) ),
+				self::term( 'Dark Comedy', 'dark-comedy', 60 ),
+				self::term( 'Comedy', 'comedy', 700 ),
+				self::term( 'Crime', 'crime', 400 ),
+				self::term( 'Legal', 'legal', 50 ),
+				self::term( 'Anime', 'anime', 90 ),
+			),
+		);
+		$formats = array(
+			'taxonomy' => 'lez_formats',
+			'tab'      => 'shows',
+			'icon'     => 'format',
+			'label'    => '%s',
+			'terms'    => array(
+				self::term( 'TV Show', 'tv-show', 1796 ),
+				self::term( 'Web Series', 'web-series', 257 ),
+				self::term( 'Mini-Series', 'mini-series', 177, array( 'limited series' ) ),
+				self::term( 'TV Movie', 'movie', 70, array( 'movie', 'movies', 'film' ) ),
+			),
+		);
+		$cliches = array(
+			'taxonomy'  => 'lez_cliches',
+			'tab'       => 'characters',
+			'icon'      => 'cliche',
+			'label'     => '%s characters',
+			'stopwords' => array( 'queer', 'gender', 'just', 'non' ),
+			'exclude'   => array( 'none' ),
+			'terms'     => array(
+				self::term( 'Crime Solver (LEO, Military, PI, Hero, etc)', 'leo', 900, array( 'cop', 'detective' ) ),
+				self::term( 'Legal Eagle', 'lawyer', 80 ),
+				self::term( 'Dead Queers', 'dead', 700 ),
+				self::term( 'Queer IRL', 'queer-irl', 300 ),
+				self::term( 'Gender Swapped', 'gender-swapped', 10 ),
+				self::term( 'Just A Phase', 'phase', 20 ),
+				self::term( 'Just One of the Guys', 'just-one-of-the-guys', 15 ),
+				self::term( 'Undead', 'undead', 40, array( 'vampire' ) ),
+				self::term( 'None', 'none', 5000 ),
+			),
+		);
+
+		// Shows groups, then character identities, then clichés, then actors.
+		return array_merge(
+			array( $groups[0], $groups[1], $genres, $formats ),
+			array_slice( $sample, 1, 2 ),
+			array( $cliches ),
+			array_slice( $sample, 3 )
+		);
+	}
+
+	private static function find_all( string $q, ?string $tab = null, int $limit = Term_Match::LIMIT ): array {
+		$lookup = Term_Match::lookup( self::with_shows_and_cliches(), null, $limit );
+		return array_map(
+			static fn( $row ) => $row['taxonomy'] . ':' . $row['slug'],
+			Term_Match::find( $q, $lookup, null, $tab )
+		);
+	}
+
+	public function test_a_genre_matches_by_name_slug_alias_and_leading_word(): void {
+		foreach ( array( 'Sci-Fi', 'sci fi', 'scifi', 'science fiction', 'sci' ) as $q ) {
+			$this->assertSame( array( 'lez_genres:sci-fi' ), self::find_all( $q ), $q );
+		}
+		$this->assertSame( array( 'lez_genres:soap-opera' ), self::find_all( 'soap' ) );
+		$this->assertSame( array( 'lez_genres:soap-opera' ), self::find_all( 'soaps' ) );
+		// "comedy" is a whole name, not the leading word of Dark Comedy.
+		$this->assertSame( array( 'lez_genres:comedy' ), self::find_all( 'comedy' ) );
+		$this->assertSame( array( 'lez_genres:dark-comedy' ), self::find_all( 'dark' ) );
+	}
+
+	public function test_genres_match_whole_words_only(): void {
+		foreach ( array( 'opera', 'fi', 'edy', 'anim' ) as $q ) {
+			$this->assertSame( array(), self::find_all( $q ), $q );
+		}
+	}
+
+	public function test_a_format_matches_by_name_slug_alias_and_leading_word(): void {
+		foreach ( array( 'web series', 'webseries', 'Web-Series', 'web' ) as $q ) {
+			$this->assertSame( array( 'lez_formats:web-series' ), self::find_all( $q ), $q );
+		}
+		$this->assertSame( array( 'lez_formats:mini-series' ), self::find_all( 'miniseries' ) );
+		$this->assertSame( array( 'lez_formats:mini-series' ), self::find_all( 'limited series' ) );
+		$this->assertSame( array( 'lez_formats:movie' ), self::find_all( 'movies' ) );
+		$this->assertSame( array( 'lez_formats:movie' ), self::find_all( 'TV Movie' ) );
+		// "TV" is two letters: never a family, so it finds neither TV Show nor TV Movie.
+		$this->assertSame( array(), self::find_all( 'tv' ) );
+	}
+
+	public function test_a_cliche_matches_by_slug_alias_and_leading_words(): void {
+		$this->assertSame( array( 'lez_cliches:lawyer' ), self::find_all( 'lawyer' ) );
+		$this->assertSame( array( 'lez_cliches:lawyer' ), self::find_all( 'legal eagle' ) );
+		$this->assertSame( array( 'lez_cliches:leo' ), self::find_all( 'cop' ) );
+		$this->assertSame( array( 'lez_cliches:leo' ), self::find_all( 'crime solver' ) );
+		$this->assertSame( array( 'lez_cliches:undead' ), self::find_all( 'vampire' ) );
+		$this->assertSame( array( 'lez_cliches:dead' ), self::find_all( 'dead' ) );
+	}
+
+	public function test_cliche_stopwords_and_none_are_left_out(): void {
+		// "queer" stays the identity's, never Queer IRL; "just", "gender" find nothing.
+		$this->assertNotContains( 'lez_cliches:queer-irl', self::find_all( 'queer' ) );
+		$this->assertSame( array(), self::find_all( 'just' ) );
+		$this->assertSame( array(), self::find_all( 'gender' ) );
+		$this->assertSame( array(), self::find_all( 'none' ) );
+		// The whole name still works.
+		$this->assertSame( array( 'lez_cliches:queer-irl' ), self::find_all( 'queer irl' ) );
+		$this->assertSame( array( 'lez_cliches:phase' ), self::find_all( 'just a phase' ) );
+	}
+
+	public function test_a_genre_and_a_cliche_sharing_a_word_keep_group_order(): void {
+		// Shows groups before Characters groups.
+		$this->assertSame( array( 'lez_genres:crime', 'lez_cliches:leo' ), self::find_all( 'crime' ) );
+		$this->assertSame( array( 'lez_genres:legal', 'lez_cliches:lawyer' ), self::find_all( 'legal' ) );
+		// Scoped: each tab keeps its own.
+		$this->assertSame( array( 'lez_cliches:leo' ), self::find_all( 'crime', 'characters' ) );
+		$this->assertSame( array( 'lez_genres:crime' ), self::find_all( 'crime', 'shows' ) );
+		// Capped at one: the genre.
+		$this->assertSame( array( 'lez_genres:crime' ), self::find_all( 'crime', null, 1 ) );
+	}
+
+	public function test_genre_format_and_cliche_rows_carry_their_labels_and_icons(): void {
+		$lookup = Term_Match::lookup( self::with_shows_and_cliches() );
+		$pick   = static fn( string $q ) => array_intersect_key( Term_Match::find( $q, $lookup )[0], array_flip( array( 'label', 'tab', 'icon' ) ) );
+		$this->assertSame(
+			array(
+				'tab'   => 'shows',
+				'icon'  => 'genre',
+				'label' => 'Anime shows',
+			),
+			$pick( 'anime' )
+		);
+		$this->assertSame(
+			array(
+				'tab'   => 'shows',
+				'icon'  => 'format',
+				'label' => 'Web Series',
+			),
+			$pick( 'web series' )
+		);
+		$this->assertSame(
+			array(
+				'tab'   => 'characters',
+				'icon'  => 'cliche',
+				'label' => 'Legal Eagle characters',
+			),
+			$pick( 'lawyer' )
+		);
+	}
+
+	public function test_earlier_matches_are_the_same_with_genres_formats_and_cliches_in(): void {
+		foreach ( array( 'BBC', 'BBC One', 'BBC1', 'non-binary', 'non', 'enby', 'NB', 'bi', 'trans', 'bisexual', 'asexual', 'kara danvers', 'bury your gays', 'coming out', 'queerbaiting' ) as $q ) {
+			$this->assertSame( self::find_with_tropes( $q ), self::find_all( $q ), $q );
+			$this->assertSame( self::find_with_tropes( $q, 'characters' ), self::find_all( $q, 'characters' ), $q );
+			$this->assertSame( self::find_with_tropes( $q, 'actors' ), self::find_all( $q, 'actors' ), $q );
+		}
+	}
 }

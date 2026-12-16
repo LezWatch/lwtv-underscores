@@ -226,6 +226,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-face
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-alt-names.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-term-match.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-station-match.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-term-groups.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-rules.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-defaults.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-overrides.php';
