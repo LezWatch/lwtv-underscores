@@ -91,8 +91,8 @@ class TermGroupsTest extends TestCase {
 		$this->assertSame( "Children's shows", $label( 'childrens' ) );
 		$this->assertSame( 'Web Series', $label( 'web series' ) );
 		$this->assertSame( 'Legal Eagle characters', $label( 'lawyer' ) );
-		$this->assertSame( 'Disabilities shows', $label( 'disabilities' ) );
-		$this->assertSame( 'PoC-Centric shows', $label( 'poc' ) );
+		$this->assertSame( 'Shows with positive representation of Disabilities', $label( 'disabilities' ) );
+		$this->assertSame( 'Shows with positive representation of Religion', $label( 'religion' ) );
 	}
 
 	public function test_statistics_paths(): void {
