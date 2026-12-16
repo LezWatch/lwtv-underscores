@@ -35,8 +35,10 @@ class Term_Groups {
 	 *
 	 * Decided 2026-12-16 (Mika): "best shows" and "shows we love" go to We
 	 * Love It, "queer actors" and "trans actors" to the actor statistics,
-	 * and a bare "dead" stays with the cliché Dead Queers. Roles (#874) and
-	 * trigger warnings (#875) get links once their pages exist.
+	 * and a bare "dead" stays with the cliché Dead Queers. The trigger
+	 * phrases, "safe shows" included, go to the triggers statistics until
+	 * the explanation page (#875) exists. Roles (#874) gets a link once its
+	 * page exists.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -60,6 +62,12 @@ class Term_Groups {
 						'slug'    => 'shows-we-love',
 						'url'     => '/statistics/shows/we-love-it/',
 						'aliases' => array( 'shows we love', 'we love it', 'best shows', 'best lesbian shows', 'best queer shows', 'best lgbtq shows' ),
+					),
+					array(
+						'name'    => __( 'Trigger warnings', 'lwtv-underscores' ),
+						'slug'    => 'trigger-warnings',
+						'url'     => '/statistics/shows/triggers/',
+						'aliases' => array( 'trigger warning', 'content warning', 'content warnings', 'triggers', 'safe shows' ),
 					),
 				)
 			),
@@ -91,7 +99,7 @@ class Term_Groups {
 	/**
 	 * The taxonomies matched, in the order their rows show, which is the
 	 * order of the results tabs: Shows (stations, tropes, genres, formats,
-	 * intersections),
+	 * intersections, trigger levels),
 	 * Characters (identities, then clichés), Actors (identities).
 	 *
 	 * Labels use the term's own name and read like its archive title:
@@ -114,6 +122,10 @@ class Term_Groups {
 	 *   a lone "queer", "gender", "just" or "non": those would find Queer
 	 *   IRL, Gender Swapped, Just A Phase or Non-Human instead of, or next
 	 *   to, the identity a search for them means.
+	 * - Trigger levels (High, Medium, Low) match only as phrases ("high
+	 *   trigger warning", "low content warnings"): "high" or "low" alone
+	 *   means High School or Low Winter Sun, not a warning level (Mika,
+	 *   2026-12-16).
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -128,6 +140,8 @@ class Term_Groups {
 		$shows = __( '%s shows', 'lwtv-underscores' );
 		/* translators: %s: an intersection, e.g. "Disabilities" or "Religion". */
 		$intersections = __( 'Shows with positive representation of %s', 'lwtv-underscores' );
+		/* translators: %s: a trigger warning level: High, Medium or Low. */
+		$triggers = __( 'Shows with %s trigger warnings', 'lwtv-underscores' );
 
 		$exclude   = array( 'unknown', 'undefined' );
 		$character = array(
@@ -176,6 +190,14 @@ class Term_Groups {
 				'icon'  => 'intersection',
 				'label' => $intersections,
 				'stats' => '/statistics/shows/intersectionality/',
+			),
+			'lez_triggers'          => array(
+				'tab'     => 'shows',
+				'icon'    => 'trigger',
+				'label'   => $triggers,
+				'family'  => false,
+				'phrases' => array( '%s trigger warning', '%s trigger warnings', '%s triggers', '%s content warning', '%s content warnings' ),
+				'stats'   => '/statistics/shows/triggers/',
 			),
 			'lez_gender'            => $character + array( 'stats' => '/statistics/characters/gender/' ),
 			'lez_sexuality'         => $character + array( 'stats' => '/statistics/characters/sexuality/' ),

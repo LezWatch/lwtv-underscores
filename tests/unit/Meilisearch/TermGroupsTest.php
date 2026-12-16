@@ -68,11 +68,11 @@ class TermGroupsTest extends TestCase {
 
 	public function test_groups_follow_the_results_tabs(): void {
 		$this->assertSame(
-			array( 'lez_stations', 'lez_tropes', 'lez_genres', 'lez_formats', 'lez_intersections', 'lez_gender', 'lez_sexuality', 'lez_romantic', 'lez_cliches', 'lez_actor_gender', 'lez_actor_sexuality', 'lez_actor_romantic' ),
+			array( 'lez_stations', 'lez_tropes', 'lez_genres', 'lez_formats', 'lez_intersections', 'lez_triggers', 'lez_gender', 'lez_sexuality', 'lez_romantic', 'lez_cliches', 'lez_actor_gender', 'lez_actor_sexuality', 'lez_actor_romantic' ),
 			array_keys( Term_Groups::all() )
 		);
 		$tabs = array_column( Term_Groups::all(), 'tab' );
-		$this->assertSame( array( 'shows', 'shows', 'shows', 'shows', 'shows', 'characters', 'characters', 'characters', 'characters', 'actors', 'actors', 'actors' ), $tabs );
+		$this->assertSame( array( 'shows', 'shows', 'shows', 'shows', 'shows', 'shows', 'characters', 'characters', 'characters', 'characters', 'actors', 'actors', 'actors' ), $tabs );
 	}
 
 	public function test_every_group_has_an_icon_label_and_statistics_path(): void {

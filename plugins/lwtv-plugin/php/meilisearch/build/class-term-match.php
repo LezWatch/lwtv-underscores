@@ -9,7 +9,7 @@
  * the same map (Term_Lookup's REST route), so the browser only normalises
  * the term and reads one key: the matching rules live here and nowhere else.
  *
- * A group is {taxonomy, tab, icon?, label, limit?, stopwords?, exclude?, family?, counted?, terms}:
+ * A group is {taxonomy, tab, icon?, label, limit?, stopwords?, exclude?, family?, counted?, phrases?, terms}:
  * `tab` is the results tab its rows belong to (shows, characters, actors),
  * `icon` the row icon (defaults to the tab), and `label` the row's text with
  * %s for the term's name ("Shows on %s", "%s characters"), `exclude`
@@ -18,7 +18,11 @@
  * "Happy Ending", "Queer for Ratings"), where a leading word ("happy",
  * "queer") says nothing about the term, so only exact keys match, and
  * `counted` false for rows that aren't terms with posts (fixed links: a
- * phrase that leads to a set page, #863), which keep a count of 0. Each term is
+ * phrase that leads to a set page, #863), which keep a count of 0, and
+ * `phrases` templates with %s ("%s trigger warning") for a taxonomy whose
+ * names mean nothing alone (trigger levels: "High", "Low"): each name, slug
+ * and alias goes into every template, and only those phrases are keys,
+ * never the bare name. Each term is
  * {name, slug, count, aliases?: string[], url?, stats?}.
  *
  * A key matches the whole search term, never a word inside a longer one
@@ -149,6 +153,7 @@ class Term_Match {
 			$stopwords = array_map( 'strval', (array) ( $group['stopwords'] ?? array() ) );
 			$family    = false !== ( $group['family'] ?? true );
 			$counted   = false !== ( $group['counted'] ?? true );
+			$phrases   = array_values( array_filter( array_map( 'strval', (array) ( $group['phrases'] ?? array() ) ) ) );
 			$exclude   = array_map( 'strval', (array) ( $group['exclude'] ?? array() ) );
 			$exact     = array();
 			$wide      = array();
@@ -177,14 +182,14 @@ class Term_Match {
 				++$added;
 
 				$names = array_merge( array( $name ), array_map( 'strval', (array) ( $term['aliases'] ?? array() ) ) );
-				foreach ( array_merge( $names, array( $slug ) ) as $text ) {
+				foreach ( self::phrased( array_merge( $names, array( $slug ) ), $phrases ) as $text ) {
 					$key = self::key( $text, $fold );
 					if ( strlen( $key ) >= self::MIN_EXACT ) {
 						$exact[ $key ][ $i ] = $count;
 					}
 				}
 
-				foreach ( $family ? $names : array() as $text ) {
+				foreach ( $family ? self::phrased( $names, $phrases ) : array() as $text ) {
 					foreach ( self::leading_keys( self::normalize( $text, $fold ), $stopwords ) as $key ) {
 						$wide[ $key ][ $i ] = $count;
 					}
@@ -294,6 +299,28 @@ class Term_Match {
 			$key = implode( '', $lead );
 			if ( strlen( $key ) >= self::MIN_FAMILY ) {
 				$out[] = $key;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Each text in every phrase template, or the texts as they are when there
+	 * are no templates.
+	 *
+	 * @param string[] $texts   Names, slugs or aliases.
+	 * @param string[] $phrases Templates with %s.
+	 * @return string[]
+	 */
+	private static function phrased( array $texts, array $phrases ): array {
+		if ( array() === $phrases ) {
+			return $texts;
+		}
+		$out = array();
+		foreach ( $phrases as $phrase ) {
+			foreach ( $texts as $text ) {
+				$out[] = str_replace( '%s', $text, $phrase );
 			}
 		}
 
