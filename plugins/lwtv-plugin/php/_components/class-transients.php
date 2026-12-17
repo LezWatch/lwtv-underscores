@@ -207,6 +207,7 @@ class Transients implements Component, Templater {
 					'character_death_leaders_*',
 					'character_longevity_leaders_*',
 					'character_roles_tally',
+					'actor_roles_totals',
 					'worth_it_*',
 					'we_love_*',
 					'shows_we_love_count',

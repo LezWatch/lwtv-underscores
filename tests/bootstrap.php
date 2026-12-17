@@ -19,8 +19,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  * class constants like Findings_Store::TTL are defined in terms of them, and a
  * test that reads one would otherwise fatal on an undefined constant.
  */
+if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+	define( 'MINUTE_IN_SECONDS', 60 );
+}
+if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
+	define( 'HOUR_IN_SECONDS', 60 * 60 );
+}
 if ( ! defined( 'DAY_IN_SECONDS' ) ) {
 	define( 'DAY_IN_SECONDS', 24 * 60 * 60 );
+}
+if ( ! defined( 'WEEK_IN_SECONDS' ) ) {
+	define( 'WEEK_IN_SECONDS', 7 * 24 * 60 * 60 );
 }
 
 require_once __DIR__ . '/../vendor/autoload.php';
