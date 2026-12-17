@@ -81,6 +81,22 @@ class TermLinksTest extends TestCase {
 		$this->assertSame( 0, $rows[0]['count'] );
 	}
 
+	public function test_role_words_go_to_the_character_roles_statistics(): void {
+		// #874: role is character meta, not a taxonomy, so these words have
+		// no term archive. Checked 2026-12-17: no searched term's name, slug
+		// or alias holds regular, recurring or guest.
+		foreach ( array( 'regular', 'regulars', 'Recurring', 'guest', 'guests', 'guest stars', 'regular characters', 'recurring characters', 'guest characters', 'main characters', 'character roles' ) as $q ) {
+			$this->assertSame( array( 'links_characters:character-roles' ), self::find( $q ), $q );
+		}
+		$rows = Term_Match::find( 'recurring characters', self::lookup() );
+		$this->assertSame( '/statistics/characters/roles/', $rows[0]['url'] );
+		$this->assertSame( 'Character roles', $rows[0]['label'] );
+		// Whole phrases only: neither half of a phrase finds the link.
+		foreach ( array( 'characters', 'main', 'roles', 'recurring guest' ) as $q ) {
+			$this->assertSame( array(), self::find( $q ), $q );
+		}
+	}
+
 	public function test_best_shows_and_shows_we_love_go_to_we_love_it(): void {
 		foreach ( array( 'shows we love', 'we love it', 'best shows', 'best lesbian shows', 'best queer shows' ) as $q ) {
 			$this->assertSame( array( 'links_shows:shows-we-love' ), self::find( $q ), $q );

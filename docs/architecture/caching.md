@@ -142,6 +142,8 @@ What each step in `Schedulers\Statistics_Cache_Warming` ([class-statistics-cache
 
 All five leaderboards are in the `derived` tier (`cliche_leaders_characters_*`, `character_show_leaders_*`, `character_actor_leaders_*`, `character_death_leaders_*`, `character_longevity_leaders_*`), so a show, character or actor save clears them.
 
+`character_roles_tally` (Characters → Roles and its overview card) is in the `derived` tier too, so editing a character's role on a show clears it.
+
 `warm_cache_tier()` also accepts `counts`, `derived` and `stable`, which run subsets of the steps above. The scheduled warm passes no arguments, so it always runs `all`.
 
 ## Page cache
