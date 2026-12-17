@@ -36,10 +36,12 @@ class Term_Groups {
 	 * Decided 2026-12-16 (Mika): "best shows" and "shows we love" go to We
 	 * Love It, "queer actors" and "trans actors" to the actor statistics,
 	 * and a bare "dead" stays with the cliché Dead Queers. The trigger
-	 * phrases, "safe shows" included, go to the triggers statistics until
-	 * the explanation page (#875) exists. Role words ("regular",
-	 * "recurring", "guest" and their plurals) go to Characters → Roles
-	 * (#874): role is character meta, so there's no term archive.
+	 * phrases, "safe shows" included (kept, 2026-12-17), go to the FAQ
+	 * entry that explains the warnings (#875), by the heading's set HTML
+	 * anchor `aioseo-triggers`. The trigger levels still go to the
+	 * triggers statistics. Role words ("regular", "recurring", "guest" and
+	 * their plurals) go to Characters → Roles (#874): role is character
+	 * meta, so there's no term archive.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -67,7 +69,7 @@ class Term_Groups {
 					array(
 						'name'    => __( 'Trigger warnings', 'lwtv-underscores' ),
 						'slug'    => 'trigger-warnings',
-						'url'     => '/statistics/shows/triggers/',
+						'url'     => '/about/faq/#aioseo-triggers',
 						'aliases' => array( 'trigger warning', 'content warning', 'content warnings', 'triggers', 'safe shows' ),
 					),
 				)
