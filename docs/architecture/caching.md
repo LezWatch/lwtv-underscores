@@ -144,6 +144,20 @@ All five leaderboards are in the `derived` tier (`cliche_leaders_characters_*`, 
 
 `character_roles_tally` (Characters → Roles and its overview card) and `actor_roles_totals` (the sitewide Regular/Recurring/Guest totals on Actors → Roles) are in the `derived` tier too, so editing a character's role on a show clears them. Both count character role meta only; an actor save clears them as well because tiers are per content type, which costs one cheap rebuild.
 
+Every actor statistics cache is in the `derived` tier as well, so any show, character or actor save clears it:
+
+| Key | Feeds |
+|---|---|
+| `actor_roles_totals`, `actor_prolific_by_role` | Actors → Roles |
+| `actor_prolific_by_orientation`, `actor_straight_queer_gap` | Actors → Sexuality |
+| `actor_prolific_by_gender`, `actor_cis_queer_gap` | Actors → Gender |
+| `actor_active_this_year_*` | Actors overview Headlines (one key per year; only the current year is ever read) |
+| `unknown_actor_report` | Actors → Unknown |
+| `lwtv_actor_roster_csv` | Actors `?download=csv` |
+| `character_queer_actor_firsts`, `character_trans_actor_oldest` | Characters → Queer IRL (built from actor data) |
+
+`actor_trans_status_<id>` (`Queeries\Is_Actor_Trans`) is deliberately not tracked: it is a per-actor lookup, not a statistic, has a one-hour TTL, and a pattern would put one index entry per actor, the same reason `post_meta_*` stays out.
+
 `warm_cache_tier()` also accepts `counts`, `derived` and `stable`, which run subsets of the steps above. The scheduled warm passes no arguments, so it always runs `all`.
 
 ## Page cache
