@@ -33,7 +33,7 @@ Each subpage keeps to one family. Actors pages use amber throughout (donut ramp,
 
 ### Headlines spines
 
-The Headlines rail (`$lwtv-hl-families`, with a dark counterpart `$lwtv-hl-families-dark`) gives each subnav section one hue, so the spines double as a legend. A key in `partials/headlines.php` must have an entry in both maps, or the item renders without a spine. The spine colours don't have to match the card-header families. For example, Tropes is purple in the rail.
+The Headlines rail (`$lwtv-hl-families`, with a dark counterpart `$lwtv-hl-families-dark`) gives each subnav section one hue, so the spines double as a legend. A key in `partials/headlines.php` must have an entry in both maps, or the item renders without a spine. The spine colours don't have to match the card-header families. For example, Tropes is purple in the rail, and Characters → Roles is plum there though its page is amber (gender already holds amber in the Characters rail).
 
 ## Ramps
 
@@ -43,7 +43,7 @@ Ramps are `color.mix()` steps between a family's `-light` and `-deep` tokens at 
 |---|---|---|
 | Raspberry | `dkpink` (pink-deep), `pink`, `mid` (55% mix), `mid2` (25%), `ltpink` (pink-light) | Default for ranked legends and share bars (`$ramp-1…5`, keyed by `:nth-child`), Formats, geo donuts |
 | Green (donut) | `green`, `medgreen`, `midgreen`, `ltgreen`, `palegreen`, dark to light | Characters → Gender (after grey cisgender) and Characters → Sexuality |
-| Amber (donut) | `amber`, `medamber`, `midamber`, `paleamber`, `ltamber` | Actors → Roles (three buckets: amber / medamber / ltamber), Actors → Sexuality and Gender (top 4 plus Other) |
+| Amber (donut) | `amber`, `medamber`, `midamber`, `paleamber`, `ltamber` | Actors → Roles and Characters → Roles (three buckets: amber / medamber / ltamber; same statistic, same colours), Actors → Sexuality and Gender (top 4 plus Other) |
 
 Donut ramps run darkest for the biggest segment. Donut centre numbers (`.lwtv-donut-center-num--*`) only exist for the darker stops. The palest stops fall back to the default dark grey rather than risk low contrast.
 
