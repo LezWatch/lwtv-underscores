@@ -122,6 +122,7 @@ class Search_Analytics_Page {
 					// The JS appends &s=<term>: every status, so a draft or a trashed show turns up too.
 					'showsUrl'   => admin_url( 'edit.php?post_type=post_type_shows&post_status=all' ),
 					'dismissals' => Meilisearch::API_VERSION . Search_Analytics_Rest::DISMISSALS_ROUTE,
+					'alias'      => Meilisearch::API_VERSION . Search_Analytics_Rest::ALIAS_ROUTE,
 					'ranges'     => Search_Log_Range::DAYS,
 				),
 				current_user_can( self::CAPABILITY )

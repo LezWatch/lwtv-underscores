@@ -415,6 +415,60 @@ class Admin_Schema {
 	}
 
 	/**
+	 * /meili-analytics/alias response (#880).
+	 *
+	 * @return array
+	 */
+	public static function alias(): array {
+		$conflict = Schema::obj(
+			array(
+				'taxonomy' => Schema::scalar( 'string' ),
+				'term_id'  => Schema::scalar( 'integer' ),
+				'name'     => Schema::scalar( 'string' ),
+				'kind'     => Schema::scalar( 'string', '', array( 'enum' => array( 'name', 'slug', 'alias' ) ) ),
+			)
+		);
+
+		return Schema::route(
+			__( 'Search alias', 'lwtv-underscores' ),
+			__( 'Admins only: add a failed search to a term\'s Other Names from Search → Analytics. GET ?term= gives the form (problem: \'\' or empty, hidden, separator, short, unchecked; groups with every term, posts or not, and the leading words and trigger phrases for each; conflicts: terms the search already matches by name, slug or alias). POST {term, taxonomy, term_id} adds it (400 lwtv_alias_<problem>, 404 lwtv_alias_no_term, 403 lwtv_alias_forbidden, 409 lwtv_alias_exists). DELETE with the same body takes it off again. Both flush the public lwtv/v1/search-terms lookup.', 'lwtv-underscores' ),
+			Schema::variants(
+				array(
+					'GET'    => Schema::obj(
+						array(
+							'term'      => Schema::scalar( 'string' ),
+							'problem'   => Schema::scalar( 'string' ),
+							'groups'    => Schema::list_of(
+								Schema::obj(
+									array(
+										'taxonomy' => Schema::scalar( 'string' ),
+										'label'    => Schema::scalar( 'string' ),
+										'leading'  => Schema::list_of( Schema::scalar( 'string' ) ),
+										'phrased'  => Schema::list_of( Schema::scalar( 'string' ) ),
+										'terms'    => Schema::list_of( Schema::scalar( 'object', __( 'id, name, count.', 'lwtv-underscores' ) ) ),
+									)
+								)
+							),
+							'conflicts' => Schema::list_of( $conflict ),
+						)
+					),
+					'POST'   => Schema::obj(
+						array(
+							'added'    => Schema::scalar( 'boolean' ),
+							'alias'    => Schema::scalar( 'string' ),
+							'taxonomy' => Schema::scalar( 'string' ),
+							'term_id'  => Schema::scalar( 'integer' ),
+							'name'     => Schema::scalar( 'string' ),
+							'edit_url' => Schema::scalar( 'string' ),
+						)
+					),
+					'DELETE' => Schema::obj( array( 'removed' => Schema::scalar( 'boolean' ) ) ),
+				)
+			)
+		);
+	}
+
+	/**
 	 * POST /search-log body.
 	 *
 	 * @return array

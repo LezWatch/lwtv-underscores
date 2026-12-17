@@ -322,13 +322,14 @@ class Term_Match {
 
 	/**
 	 * Family keys for one name: its leading words, compacted, short of the
-	 * whole name. Too short or a lone stopword: none.
+	 * whole name. Too short or a lone stopword: none. Public so Term_Alias
+	 * can warn about them before an alias is saved (#880).
 	 *
 	 * @param string   $normal    normalize()d name.
 	 * @param string[] $stopwords Leading words that are never a family alone.
 	 * @return string[]
 	 */
-	private static function leading_keys( string $normal, array $stopwords ): array {
+	public static function leading_keys( string $normal, array $stopwords ): array {
 		$words = explode( ' ', $normal );
 		$total = count( $words );
 		$out   = array();

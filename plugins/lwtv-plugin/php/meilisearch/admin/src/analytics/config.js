@@ -13,6 +13,7 @@ export const SHOWS_URL = config.showsUrl || '';
 export const CAN_MANAGE = true === config.canManage;
 export const DISMISSALS =
 	config.dismissals || 'lwtv/v1/meili-analytics/dismissals';
+export const ALIAS = config.alias || 'lwtv/v1/meili-analytics/alias';
 export const RANGES =
 	Array.isArray( config.ranges ) && config.ranges.length
 		? config.ranges.map( Number )
