@@ -37,8 +37,9 @@ class Term_Groups {
 	 * Love It, "queer actors" and "trans actors" to the actor statistics,
 	 * and a bare "dead" stays with the cliché Dead Queers. The trigger
 	 * phrases, "safe shows" included, go to the triggers statistics until
-	 * the explanation page (#875) exists. Roles (#874) gets a link once its
-	 * page exists.
+	 * the explanation page (#875) exists. Role words ("regular",
+	 * "recurring", "guest" and their plurals) go to Characters → Roles
+	 * (#874): role is character meta, so there's no term archive.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -79,6 +80,12 @@ class Term_Groups {
 						'slug'    => 'death-statistics',
 						'url'     => '/statistics/death/',
 						'aliases' => array( 'dead characters', 'dead queer characters', 'killed off', 'killed off characters', 'character deaths' ),
+					),
+					array(
+						'name'    => __( 'Character roles', 'lwtv-underscores' ),
+						'slug'    => 'character-roles',
+						'url'     => '/statistics/characters/roles/',
+						'aliases' => array( 'regular', 'regulars', 'regular characters', 'main characters', 'recurring', 'recurring characters', 'guest', 'guests', 'guest characters', 'guest stars' ),
 					),
 				)
 			),
