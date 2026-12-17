@@ -38,12 +38,20 @@ $lwtv_meili_strings = $lwtv_meili_config['strings'];
 
 // Row icons, one per result type (template-parts/search/meili-row.php uses the same set).
 $lwtv_meili_icons = array(
-	'shows'      => array( 'tv.svg', 'svg-tv', __( 'TV Show, mini-series, or movie', 'lwtv-underscores' ) ),
-	'characters' => array( 'rubber-stamp.svg', 'svg-user', __( 'Character', 'lwtv-underscores' ) ),
-	'actors'     => array( 'award-academy.svg', 'svg-user-tie', __( 'Actor', 'lwtv-underscores' ) ),
-	'content'    => array( 'newspaper.svg', 'svg-newspaper', __( 'News Article', 'lwtv-underscores' ) ),
-	'page'       => array( 'chalkboard.svg', 'svg-chalkboard', __( 'Page', 'lwtv-underscores' ) ),
-	'station'    => array( 'satellite-signal.svg', 'svg-satellite-signal', __( 'Network or streaming service', 'lwtv-underscores' ) ),
+	'shows'        => array( 'tv.svg', 'svg-tv', __( 'TV Show, mini-series, or movie', 'lwtv-underscores' ) ),
+	'characters'   => array( 'rubber-stamp.svg', 'svg-user', __( 'Character', 'lwtv-underscores' ) ),
+	'actors'       => array( 'award-academy.svg', 'svg-user-tie', __( 'Actor', 'lwtv-underscores' ) ),
+	'content'      => array( 'newspaper.svg', 'svg-newspaper', __( 'News Article', 'lwtv-underscores' ) ),
+	'page'         => array( 'chalkboard.svg', 'svg-chalkboard', __( 'Page', 'lwtv-underscores' ) ),
+	'station'      => array( 'satellite-signal.svg', 'svg-satellite-signal', __( 'Network or streaming service', 'lwtv-underscores' ) ),
+	'stats'        => array( 'chart-bar.svg', 'svg-chart-bar', __( 'Statistics', 'lwtv-underscores' ) ),
+	'year'         => array( 'calendar-15.svg', 'svg-calendar-alt', __( 'This Year', 'lwtv-underscores' ) ),
+	'trope'        => array( 'octopus.svg', 'svg-octopus', __( 'Trope', 'lwtv-underscores' ) ),
+	'genre'        => array( 'blocks.svg', 'svg-blocks', __( 'Genre', 'lwtv-underscores' ) ),
+	'format'       => array( 'film-strip.svg', 'svg-film-strip', __( 'Format', 'lwtv-underscores' ) ),
+	'cliche'       => array( 'bell.svg', 'svg-bell', __( 'Cliché', 'lwtv-underscores' ) ),
+	'intersection' => array( 'flag-wave.svg', 'svg-flag-wave', __( 'Intersection', 'lwtv-underscores' ) ),
+	'trigger'      => array( 'warning.svg', 'svg-warning', __( 'Trigger warning', 'lwtv-underscores' ) ),
 );
 ?>
 <dialog id="lwtv-meili-dialog" class="lwtv-meili-dialog" aria-label="<?php echo esc_attr( $lwtv_meili_strings['dialogLabel'] ); ?>" aria-modal="true">
@@ -56,8 +64,8 @@ $lwtv_meili_icons = array(
 			</div>
 		</form>
 
-		<?php // Stations the term names (#847); meili-search.js fills it, the same markup as template-parts/search/meili-stations.php. ?>
-		<section id="lwtv-meili-stations" class="lwtv-meili-stations" aria-label="<?php echo esc_attr( $lwtv_meili_strings['stations'] ); ?>" hidden></section>
+		<?php // Terms the search names: stations, identities (#847, #862); meili-search.js fills it, the same markup as template-parts/search/meili-terms.php. ?>
+		<section id="lwtv-meili-terms" class="lwtv-meili-terms" aria-label="<?php echo esc_attr( $lwtv_meili_strings['terms'] ); ?>" hidden></section>
 
 		<div role="tablist" id="lwtv-meili-tablist" class="lwtv-meili-tabs" aria-label="<?php esc_attr_e( 'Results by type', 'lwtv-underscores' ); ?>">
 			<?php foreach ( $lwtv_meili_config['tabs'] as $lwtv_meili_tab ) : ?>

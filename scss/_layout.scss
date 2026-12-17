@@ -1887,20 +1887,57 @@ section#characters {
 // too, in every color mode. On its own background: TMDB navy takes white
 // (15.52:1); LWTV pink (5.37:1) and TVMaze teal (5.80:1) take black. The
 // score number is SVG text on the light disc: black there is 18.93:1.
-.lwtv-score-btn {
 
-	&--dark {
-		--bs-btn-color: #{colors.$black};
-		--bs-btn-hover-color: #{colors.$black};
-		--bs-btn-active-color: #{colors.$black};
-		color: colors.$black;
+// Each score is one <a class="btn">, centred in .lwtv-scores (this replaced
+// <center> and an inner <button>, #859). The color rules repeat the class so
+// they still beat the site's `a:visited` and dark-mode `a:hover` link colors.
+.lwtv-scores,
+.lwtv-scores-title {
+	text-align: center;
+}
+
+// The unclassed heading got 1rem below it; a classed one gets less.
+.lwtv-scores-title {
+	margin-bottom: 1rem;
+}
+
+.lwtv-score-btn {
+	display: inline-block;
+	min-width: 100px;
+	margin-bottom: 3px;
+
+	&__logo {
+		display: block;
+		margin: 0 auto;
+		padding-bottom: 4px;
 	}
 
-	&--light {
-		--bs-btn-color: #{colors.$white};
-		--bs-btn-hover-color: #{colors.$white};
-		--bs-btn-active-color: #{colors.$white};
-		color: colors.$white;
+	&.lwtv-score-btn--dark {
+
+		&,
+		&:visited,
+		&:hover,
+		&:focus,
+		&:active {
+			--bs-btn-color: #{colors.$black};
+			--bs-btn-hover-color: #{colors.$black};
+			--bs-btn-active-color: #{colors.$black};
+			color: colors.$black;
+		}
+	}
+
+	&.lwtv-score-btn--light {
+
+		&,
+		&:visited,
+		&:hover,
+		&:focus,
+		&:active {
+			--bs-btn-color: #{colors.$white};
+			--bs-btn-hover-color: #{colors.$white};
+			--bs-btn-active-color: #{colors.$white};
+			color: colors.$white;
+		}
 	}
 
 	.percentage {

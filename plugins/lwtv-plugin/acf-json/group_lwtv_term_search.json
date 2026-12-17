@@ -1,0 +1,70 @@
+{
+    "key": "group_lwtv_term_search",
+    "title": "Terms - Search Other Names",
+    "fields": [
+        {
+            "key": "field_lwtv_term_search_other_names",
+            "label": "Other Names",
+            "name": "lez_termsmeta_other_names",
+            "aria-label": "",
+            "type": "textarea",
+            "instructions": "Other words people search for this term by, one per line or comma-separated (for example science fiction for Sci-Fi, movie for TV Movie, or cop for Crime Solver). A search for any of them shows this term first. For intersections, use only words the community uses for itself, never slurs or outdated terms. Never shown on the site.",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "maxlength": "",
+            "allow_in_bindings": 0,
+            "rows": 3,
+            "placeholder": "",
+            "new_lines": ""
+        }
+    ],
+    "location": [
+        [
+            {
+                "param": "taxonomy",
+                "operator": "==",
+                "value": "lez_genres"
+            }
+        ],
+        [
+            {
+                "param": "taxonomy",
+                "operator": "==",
+                "value": "lez_formats"
+            }
+        ],
+        [
+            {
+                "param": "taxonomy",
+                "operator": "==",
+                "value": "lez_cliches"
+            }
+        ],
+        [
+            {
+                "param": "taxonomy",
+                "operator": "==",
+                "value": "lez_intersections"
+            }
+        ]
+    ],
+    "menu_order": 0,
+    "position": "normal",
+    "style": "default",
+    "label_placement": "top",
+    "instruction_placement": "label",
+    "hide_on_screen": "",
+    "active": true,
+    "description": "Search aliases for genres, formats, intersections and clichés (issue #863)",
+    "show_in_rest": 0,
+    "display_title": "Search Other Names",
+    "allow_ai_access": false,
+    "ai_description": "",
+    "modified": 1797379200
+}

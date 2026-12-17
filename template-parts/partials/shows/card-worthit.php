@@ -64,7 +64,7 @@ $thumb_rating = ( get_post_meta( $show_id, 'lezshows_worthit_rating', true ) ) ?
 				// Collect all the scores.
 				$scores = lwtv_plugin()->get_all_scores( $show_id );
 				if ( isset( $scores ) ) {
-					echo '<center><h4>Show Scores</h4></center>';
+					echo '<h4 class="lwtv-scores-title">' . esc_html__( 'Show Scores', 'lwtv-underscores' ) . '</h4>';
 					lwtv_plugin()->display_scores( $scores );
 				}
 				?>

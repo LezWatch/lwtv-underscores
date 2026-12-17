@@ -87,6 +87,27 @@
 		}
 	}
 
+	// Card meta links (actor, show, cliché, gender and sexuality) sit on the
+	// same grey-medium card. Pink-light is 4.37:1 there and purple-light
+	// 4.44:1, both below AA. Plum-light is the same pink at 4.52:1; hover
+	// and focus go white (6.29:1) and underline, as the card titles do.
+	// Single character and actor pages keep the page link color: their
+	// meta sits on the dark page card, where pink-light passes.
+	.card-text .card-meta-item a {
+		color: colors.$lwtv-plum-light;
+
+		&:visited {
+			color: colors.$lwtv-plum-light;
+		}
+
+		&:hover,
+		&:focus,
+		&:active {
+			color: colors.$white;
+			text-decoration: underline;
+		}
+	}
+
 	.card-meta svg * {
 		fill: colors.$white !important;
 	}
@@ -253,12 +274,34 @@
 		background-color: $lwtv-grey-medium;
 	}
 
+	// Sidebar search scope pills (#864), in the results-page pagination's
+	// palette. Every state is set here: the light hover, checked and focus
+	// rules otherwise show through, and a `border` shorthand with only a color
+	// drops the outline. On the card's #6a5d5d the pill needs its own fill:
+	// pink-light on grey-deep is 8.77:1, white on grey-deep 12.63:1, and the
+	// pink-light border and focus ring are 4.37:1 against the card.
 	.lwtv-search-scope__option {
 
 		span {
-			background-color: $lwtv-grey-medium;
-			color: colors.$lwtv-grey-light;
-			border: colors.$white;
+			border-color: colors.$lwtv-pink-light;
+			background-color: colors.$lwtv-grey-deep;
+			color: colors.$lwtv-pink-light;
+		}
+
+		&:hover span {
+			border-color: colors.$white;
+			background-color: colors.$lwtv-grey-deep;
+			color: colors.$white;
+		}
+
+		input[type="radio"]:checked + span {
+			border-color: colors.$lwtv-pink-light;
+			background-color: colors.$lwtv-pink-light;
+			color: colors.$lwtv-grey-deep;
+		}
+
+		input[type="radio"]:focus-visible + span {
+			outline-color: colors.$lwtv-pink-light;
 		}
 	}
 
@@ -381,24 +424,32 @@
 				background-color: $lwtv-grey-medium;
 			}
 
+			// On the grey-medium card pink-light is 4.37:1, so the resting
+			// button is plum-light (4.52:1). Hover, keyboard focus and active
+			// darken the button to grey-deep, where pink-light is 8.77:1 (the
+			// old pink-deep hover was 1.79:1). Focus-visible, not focus: after
+			// a mouse click the dialog hands focus back to the button, and
+			// plain :focus would leave it stuck in the hover look.
 			button.overlay-trigger {
-				color: colors.$lwtv-pink-light;
+				color: colors.$lwtv-plum-light;
 
 				&:focus-visible {
 					outline-color: colors.$lwtv-pink-light;
 				}
 
-				&:hover {
-					color: colors.$lwtv-pink-deep;
+				&:hover,
+				&:focus-visible,
+				&:active {
+					color: colors.$lwtv-pink-light;
 					background-color: colors.$lwtv-grey-deep;
 
 					svg * {
-						fill: colors.$lwtv-pink-deep;
+						fill: colors.$lwtv-pink-light;
 					}
 				}
 
 				svg * {
-					fill: colors.$lwtv-pink-light;
+					fill: colors.$lwtv-plum-light;
 				}
 
 			}
@@ -606,18 +657,18 @@
 			fill: colors.$lwtv-grey-light;
 		}
 
-		// Station results (#847): pink-light 9.6:1, grey 9.1:1 on #333.
-		.lwtv-meili-station {
+		// Term results (stations, identities; #847, #862): pink-light 9.6:1, grey 9.1:1 on #333.
+		.lwtv-meili-term {
 			border-color: colors.$lwtv-grey-muted;
 			border-left-color: colors.$lwtv-pink-light;
 		}
 
-		.lwtv-meili-station-link,
-		.lwtv-meili-station-detail a {
+		.lwtv-meili-term-link,
+		.lwtv-meili-term-detail a {
 			color: colors.$lwtv-pink-light;
 		}
 
-		.lwtv-meili-station-detail {
+		.lwtv-meili-term-detail {
 			color: colors.$lwtv-grey;
 		}
 	}
@@ -663,18 +714,18 @@
 			fill: colors.$lwtv-grey-light;
 		}
 
-		// Station results (#847): white 6.4:1, grey 4.7:1 on #6a5d5d.
-		.lwtv-meili-station {
+		// Term results (stations, identities; #847, #862): white 6.4:1, grey 4.7:1 on #6a5d5d.
+		.lwtv-meili-term {
 			border-color: colors.$lwtv-grey-muted;
 			border-left-color: colors.$white;
 		}
 
-		.lwtv-meili-station-link,
-		.lwtv-meili-station-detail a {
+		.lwtv-meili-term-link,
+		.lwtv-meili-term-detail a {
 			color: colors.$white;
 		}
 
-		.lwtv-meili-station-detail {
+		.lwtv-meili-term-detail {
 			color: colors.$lwtv-grey;
 		}
 	}
@@ -720,18 +771,18 @@
 			background-color: colors.$lwtv-grey-muted;
 		}
 
-		// Station results (#847), as in the modal.
-		.lwtv-meili-station {
+		// Term results (#847, #862), as in the modal.
+		.lwtv-meili-term {
 			border-color: colors.$lwtv-grey-muted;
 			border-left-color: colors.$lwtv-pink-light;
 		}
 
-		.lwtv-meili-station-link,
-		.lwtv-meili-station-detail a {
+		.lwtv-meili-term-link,
+		.lwtv-meili-term-detail a {
 			color: colors.$lwtv-pink-light;
 		}
 
-		.lwtv-meili-station-detail {
+		.lwtv-meili-term-detail {
 			color: colors.$lwtv-grey;
 		}
 

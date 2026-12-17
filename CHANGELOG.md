@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.8] - 2026-12-16
+
+### Added
+
+- Searching for a gender, sexuality or romantic orientation by name ("non-binary", "enby", "bisexual", "bi", "asexual", "trans") shows a result for that term first: "Non-Binary characters" and "Non-Binary actors", with the count and links to the term archive and its statistics, followed by the normal results. Unknown and Undefined are left out. Identity terms have a new **Other Names** field for aliases, which is never shown on the site. (#862)
+- Searching for a trope, genre, format, cliché or intersection by name ("bury your gays", "anime", "web series", "lawyer", "disabled") shows a result for that term above the normal results. Each of these taxonomies has an **Other Names** field for aliases. (#863)
+- Phrase searches go straight to the matching page: "dead characters" and "killed off" go to the Death statistics, "shows we love" to Shows We Love, "queer actors" to the actor statistics, "trigger warnings" and "high trigger warnings" to the trigger statistics and archives, and "new shows 2025", "canceled shows" and "on air" to that year's This Year pages. (#863)
+- When a search scoped to one tab has no term result of its own, it shows the other tabs' term results, so "non binary" in Shows still points to the Non-Binary characters and actors. (#862)
+
+### Changed
+
+- Term results replace the station-only result from 8.1.7, and show at most 3 rows per taxonomy and 6 in all. Station searches work as before. The modal and sidebar now read the public `lwtv/v1/search-terms` route, which replaces `lwtv/v1/search-stations`. (#862, #863)
+- Search Analytics counts every term and phrase result as a hit. (#862, #863)
+
+### Fixed
+
+- The show score buttons (LezWatch.TV, TMDB, TVMaze) are now one link each, with no button nested inside. Each one's name says it opens in a new tab, and they open with `rel="noopener"`. TMDB's label no longer reads "The The Movie Database". (#859)
+- The sidebar search scope pills use the dark palette in dark mode, for unchecked, checked, hover and focus. (#864)
+- Dark-mode contrast now meets WCAG AA for character card links (from 4.36:1 to 4.52:1, and white on hover) and for the actor page's Character Statistics and Related Articles buttons. Those buttons' hover was 1.79:1. (#867, #868)
+
 ## [8.1.7] - 2026-12-14
 
 ### Added
