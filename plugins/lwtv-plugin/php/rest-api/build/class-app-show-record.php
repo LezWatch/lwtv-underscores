@@ -60,6 +60,7 @@ class App_Show_Record {
 
 		$on_air       = 'yes' === ( $raw['on_air'] ?? '' );
 		$still_airing = $on_air || Airdates::is_still_airing( $raw['finish'] ?? '' );
+		$viewer       = self::viewer( $raw['viewer_score'] ?? '', $raw['viewer_votes'] ?? '' );
 
 		return array(
 			'id'           => $id,
@@ -79,8 +80,8 @@ class App_Show_Record {
 			'trigger'      => self::trigger( (string) ( $raw['trigger_term'] ?? '' ), $raw['trigger_meta'] ?? '' ),
 			'star'         => in_array( $raw['star'] ?? '', self::STARS, true ) ? $raw['star'] : null,
 			'lwtv_score'   => self::score( $raw['score'] ?? '' ),
-			'viewer_score' => null,
-			'viewer_votes' => null,
+			'viewer_score' => $viewer['score'],
+			'viewer_votes' => $viewer['votes'],
 			'tmdb_id'      => self::positive_int( $raw['tmdb_id'] ?? null ),
 			'similar'      => self::similar( $raw['similar'] ?? array(), $id ),
 			'we_love'      => 'on' === ( $raw['we_love'] ?? '' ),
@@ -184,6 +185,38 @@ class App_Show_Record {
 		}
 
 		return (int) max( 0, min( 100, round( (float) $score ) ) );
+	}
+
+	/**
+	 * The viewer score (1 to 5, two places) and its vote count, from the meta
+	 * Viewer_Score_Task writes. Both or neither: if either is missing or out of
+	 * range, both are null, so the app never shows a score without its count.
+	 *
+	 * @param mixed $score Raw lezshows_viewer_score.
+	 * @param mixed $votes Raw lezshows_viewer_votes.
+	 *
+	 * @return array{score: float|null, votes: int|null}
+	 */
+	public static function viewer( $score, $votes ): array {
+		$none  = array(
+			'score' => null,
+			'votes' => null,
+		);
+		$count = self::positive_int( $votes );
+
+		if ( ! is_numeric( $score ) || null === $count ) {
+			return $none;
+		}
+
+		$score = round( (float) $score, 2 );
+		if ( $score < 1 || $score > 5 ) {
+			return $none;
+		}
+
+		return array(
+			'score' => $score,
+			'votes' => $count,
+		);
 	}
 
 	/**

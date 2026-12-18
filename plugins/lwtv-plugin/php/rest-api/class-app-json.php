@@ -29,6 +29,7 @@ use LWTV\Rest_API\Build\App_Purge;
 use LWTV\Rest_API\Build\App_Show_Record;
 use LWTV\Rest_API\Build\Service_Map;
 use LWTV\Rest_API\Schemas\App_Schema;
+use LWTV\Schedulers\Viewer_Score_Task;
 use LWTV\Schedulers\Watch_Providers_Task;
 use WP_Post;
 use WP_REST_Request;
@@ -71,6 +72,8 @@ class App_JSON {
 		'lezshows_tmdb_id',
 		'lezshows_worthit_show_we_love',
 		'lezshows_seasons',
+		Viewer_Score_Task::META_SCORE,
+		Viewer_Score_Task::META_VOTES,
 		Airdates::META_START,
 		Airdates::META_FINISH,
 		Airdates::META_LEGACY,
@@ -670,6 +673,9 @@ class App_JSON {
 			'similar'      => get_post_meta( $id, 'lezshows_similar_shows', true ),
 			'we_love'      => get_post_meta( $id, 'lezshows_worthit_show_we_love', true ),
 			'seasons'      => get_post_meta( $id, 'lezshows_seasons', true ),
+			// Only score and votes: the low/high split and the controversial flag never reach the app.
+			'viewer_score' => get_post_meta( $id, Viewer_Score_Task::META_SCORE, true ),
+			'viewer_votes' => get_post_meta( $id, Viewer_Score_Task::META_VOTES, true ),
 		);
 	}
 

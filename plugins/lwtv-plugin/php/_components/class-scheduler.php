@@ -25,6 +25,7 @@ use LWTV\Schedulers\BYQ_Task;
 use LWTV\Schedulers\Imdb_Verify_Task;
 use LWTV\Schedulers\Watch_URLs_Task;
 use LWTV\Schedulers\Watch_Providers_Task;
+use LWTV\Schedulers\Viewer_Score_Task;
 use LWTV\Schedulers\Wikidata_Qid_Task;
 use LWTV\Schedulers\Sheet_Triage_Task;
 
@@ -68,6 +69,7 @@ class Scheduler implements Component, Templater {
 				new Imdb_Verify_Task();
 				new Watch_URLs_Task();
 				new Watch_Providers_Task();
+				new Viewer_Score_Task();
 				new Wikidata_Qid_Task();
 				new Sheet_Triage_Task();
 			} else {

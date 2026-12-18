@@ -231,6 +231,37 @@ class Post_Meta {
 			'show_in_rest'      => false,
 			'sanitize_callback' => 'absint',
 		),
+		// Viewer score from the PWA's ratings, written weekly by Viewer_Score_Task.
+		// Score and votes are public; the split and the flag are for editors.
+		'lezshows_viewer_score'            => array(
+			'post_type'    => CPT_Shows::SLUG,
+			'type'         => 'number',
+			'show_in_rest' => false,
+		),
+		'lezshows_viewer_votes'            => array(
+			'post_type'         => CPT_Shows::SLUG,
+			'type'              => 'integer',
+			'show_in_rest'      => false,
+			'sanitize_callback' => 'absint',
+		),
+		'lezshows_viewer_low'              => array(
+			'post_type'         => CPT_Shows::SLUG,
+			'type'              => 'integer',
+			'show_in_rest'      => false,
+			'sanitize_callback' => 'absint',
+		),
+		'lezshows_viewer_high'             => array(
+			'post_type'         => CPT_Shows::SLUG,
+			'type'              => 'integer',
+			'show_in_rest'      => false,
+			'sanitize_callback' => 'absint',
+		),
+		'lezshows_viewer_controversial'    => array(
+			'post_type'         => CPT_Shows::SLUG,
+			'type'              => 'integer',
+			'show_in_rest'      => false,
+			'sanitize_callback' => 'absint',
+		),
 		'lezshows_aired_years'             => array(
 			'post_type'    => CPT_Shows::SLUG,
 			'show_in_rest' => false,
