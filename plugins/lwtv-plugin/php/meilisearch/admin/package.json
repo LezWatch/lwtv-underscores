@@ -17,7 +17,7 @@
 		"packages-update": "wp-scripts packages-update"
 	},
 	"devDependencies": {
-		"@wordpress/api-fetch": "^8.2.0",
+		"@wordpress/api-fetch": "^8.3.0",
 		"@wordpress/components": "^45.1.0",
 		"@wordpress/element": "^10.2.0",
 		"@wordpress/i18n": "^7.3.0",
