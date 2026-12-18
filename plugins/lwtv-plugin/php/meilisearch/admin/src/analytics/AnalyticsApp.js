@@ -346,6 +346,7 @@ export default function AnalyticsApp() {
 									worklist={ data.worklist || {} }
 									busy={ dismissing }
 									onDismiss={ dismiss }
+									onUndo={ undo }
 									onDismissed={ () =>
 										setShowDismissed( true )
 									}

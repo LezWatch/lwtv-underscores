@@ -99,3 +99,5 @@ Post `14080` (`Unknown_Actor::ACTOR_ID`) is the placeholder actor for characters
 ## Role type
 
 Role type (`regular` / `recurring` / `guest`) lives on the character's `lezchars_show_group_{n}_type`, one per show appearance, not on the actor. The sitewide Roles figures (`Actors::generate_roles_totals()`, `Dead::generate_characters_by_roles()`) tally every published character's every tagged appearance. Each row has exactly one type, so the three buckets sum to the total (`Role_Podium` needs no separate denominator).
+
+Characters → Roles (`Character_Roles`, #874) counts characters instead: each published character once, by their biggest role on any show (Regular, then Recurring, then Guest; decided 2026-12-17). Those buckets sum to the number of characters with a tagged role, which today is every published character. Characters with more than one role type (a guest on one show and a regular on another) are counted in the bucket for their biggest role and listed again by their mix of types (`mixes`), so the page can say how many there are.

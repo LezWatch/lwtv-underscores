@@ -8,7 +8,7 @@
             "name": "lez_termsmeta_other_names",
             "aria-label": "",
             "type": "textarea",
-            "instructions": "Other words people search for this identity by, one per line or comma-separated (for example enby or NB for Non-Binary, or bi for Bisexual). A search for any of them shows this term first. Use only words the community uses for itself, never slurs or outdated terms. Never shown on the site.",
+            "instructions": "Other words people search for this identity by, one per line or comma-separated (for example enby or NB for Non-Binary, bi for Bisexual, or lesbienne for Lesbian). A search for any of them shows this term first. Outdated words (transsexual for Transgender) and other languages are welcome, so those searches lead to the current term. Never add a slur: these are never shown on the page, but anyone can read them in the site's search data.",
             "required": 0,
             "conditional_logic": 0,
             "wrapper": {
@@ -80,5 +80,5 @@
     "display_title": "Identity Search",
     "allow_ai_access": false,
     "ai_description": "",
-    "modified": 1797379200
+    "modified": 1797523867
 }

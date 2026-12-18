@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.9] - 2026-12-18
+
+### Added
+
+- Add a **Roles** view to the character statistics (`/statistics/characters/roles/`). It counts each character once, by their biggest role (regular, then recurring, then guest), so the total matches every published character. A callout shows characters who have had more than one kind of role, and the Characters overview gets a Roles card. (#874)
+- Send searches for "regular", "recurring", "guest" and their plurals ("main characters", "guest stars") to the new Roles view. (#874)
+- Add **Add as alias…** to the Search Analytics worklist. Admins pick a taxonomy and term, and the search becomes one of that term's Other Names. The form warns about duplicates, existing names, and multi-word phrases whose first word would match on its own. Remove alias undoes it. Hidden actor names are never offered. (#880)
+
+### Changed
+
+- Allow outdated words (transsexual for Transgender) and other languages (lesbienne for Lesbian) as Other Names on identities and intersections, so those searches lead to the current term. Slurs are still never allowed, because every alias is public in the `lwtv/v1/search-terms` response. The field instructions now say so. (#881)
+- Send "trigger warning", "content warnings", "triggers" and "safe shows" to the FAQ entry that explains trigger warnings (`/about/faq/#aioseo-triggers`) instead of the triggers statistics. Searches for a level ("high trigger warning") still go to the statistics. (#875)
+- Update `@wordpress/api-fetch` and `@wordpress/plugins` to 8.4, plus `lint-staged`, `simple-git` and `@types/node`. (#886, #887, #888, #889, #890)
+
+### Fixed
+
+- Clear every actor statistics cache when a show, character or actor changes. Actors → Roles, Sexuality and Gender, the Unknown report, the overview headlines, the actor CSV and two Queer IRL figures could lag an edit by up to a week. (#884)
+
 ## [8.1.8] - 2026-12-16
 
 ### Added

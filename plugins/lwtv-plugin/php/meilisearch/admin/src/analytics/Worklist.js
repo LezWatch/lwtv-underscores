@@ -3,17 +3,23 @@
  * term (every spelling of it, leading article or not) with the scopes it failed
  * in, a filter by group, the fitting actions per row (fix it here, then look it
  * up on Google, worded for the scope it failed in), and dismissal of the whole
- * row or of one scope.
+ * row or of one scope, and Add as alias… (#880), which adds the search to a
+ * term's Other Names, dismisses the row, and offers an undo.
  */
-import { Button } from '@wordpress/components';
+import apiFetch from '@wordpress/api-fetch';
+import { Button, Notice } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 import NewTabLink from '../shared/NewTabLink';
-import { CAN_MANAGE, RULES_URL, SHOWS_URL } from './config';
+import AliasForm from './AliasForm';
+import { ALIAS, CAN_MANAGE, RULES_URL, SHOWS_URL } from './config';
 import { num, scopeLabel } from './format';
 
 const PAGE = 10;
+
+// Build\Search_Log_Mask::PLACEHOLDER: a masked (dead) name, never an alias.
+const HIDDEN = '(hidden name)';
 
 const GROUPS = [
 	{
@@ -121,12 +127,26 @@ function why( item ) {
  * @param {Object}                                            props.worklist    {items, counts, dismissed, total}.
  * @param {boolean}                                           props.busy        A dismissal is in flight.
  * @param {(term: string, scopes: string[]) => Promise<void>} props.onDismiss   Dismiss a term in some scopes.
+ * @param {(term: string, scope: string) => Promise<void>}    props.onUndo      Undo one scope's dismissal.
  * @param {() => void}                                        props.onDismissed Open the dismissed list.
  * @return {Element} Section.
  */
-export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
+export default function Worklist( {
+	worklist,
+	busy,
+	onDismiss,
+	onUndo,
+	onDismissed,
+} ) {
 	const [ group, setGroup ] = useState( 'all' );
 	const [ shown, setShown ] = useState( PAGE );
+	// The row whose Add as alias form is open, by key.
+	const [ aliasFor, setAliasFor ] = useState( null );
+	// The last alias added: {term, scopes, result}, for its notice and undo.
+	const [ added, setAdded ] = useState( null );
+	const [ undoing, setUndoing ] = useState( false );
+	const [ aliasError, setAliasError ] = useState( '' );
+	const [ removed, setRemoved ] = useState( '' );
 
 	const counts = worklist.counts || {};
 	const all = worklist.items || [];
@@ -148,6 +168,60 @@ export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
 				),
 			Promise.resolve()
 		);
+
+	// Saved: the row is handled, so dismiss it in every scope it failed in.
+	const aliasSaved = ( item, result ) => {
+		const scopes = item.scopes.map( ( s ) => s.scope );
+		setAliasFor( null );
+		setRemoved( '' );
+		setAliasError( '' );
+		setAdded( { term: item.term, scopes, result } );
+		return onDismiss( item.term, scopes );
+	};
+
+	// The undo: take the alias off the term, then bring the row back.
+	const removeAlias = () => {
+		const { term, scopes, result } = added;
+		setUndoing( true );
+		setAliasError( '' );
+		return apiFetch( {
+			path: `/${ ALIAS }`,
+			method: 'DELETE',
+			data: {
+				term,
+				taxonomy: result.taxonomy,
+				term_id: result.term_id,
+			},
+		} )
+			.then( () =>
+				scopes.reduce(
+					( chain, scope ) =>
+						chain.then( () => onUndo( term, scope ) ),
+					Promise.resolve()
+				)
+			)
+			.then( () => {
+				setAdded( null );
+				setRemoved(
+					sprintf(
+						/* translators: 1: search term, 2: term name. */
+						__(
+							'Removed “%1$s” from %2$s. It is back on the list.',
+							'lwtv-underscores'
+						),
+						term,
+						result.name
+					)
+				);
+			} )
+			.catch( ( e ) =>
+				setAliasError(
+					e?.message ||
+						__( 'Could not remove the alias.', 'lwtv-underscores' )
+				)
+			)
+			.finally( () => setUndoing( false ) );
+	};
 
 	return (
 		<section
@@ -209,6 +283,66 @@ export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
 				) ) }
 			</div>
 			<p className="lwtv-analytics__group-help">{ help }</p>
+
+			{ added && (
+				<Notice
+					status="success"
+					onRemove={ () => setAdded( null ) }
+					className="lwtv-analytics__alias-notice"
+				>
+					<p>
+						{ sprintf(
+							/* translators: 1: search term, 2: term name. */
+							__(
+								'Added “%1$s” to the Other Names of %2$s and dismissed it. Search finds it now.',
+								'lwtv-underscores'
+							),
+							added.result.alias,
+							added.result.name
+						) }
+					</p>
+					<p className="lwtv-analytics__alias-notice-actions">
+						<Button
+							variant="secondary"
+							onClick={ removeAlias }
+							isBusy={ undoing }
+							disabled={ undoing }
+							accessibleWhenDisabled
+						>
+							{ __( 'Remove alias', 'lwtv-underscores' ) }
+						</Button>
+						{ added.result.edit_url && (
+							<NewTabLink
+								className="button"
+								href={ added.result.edit_url }
+							>
+								{ __( 'Edit term', 'lwtv-underscores' ) }
+							</NewTabLink>
+						) }
+						{ RULES_URL && (
+							<NewTabLink
+								className="button"
+								href={ rulesUrl( added.term ) }
+							>
+								{ __(
+									'Also add a one-way synonym',
+									'lwtv-underscores'
+								) }
+							</NewTabLink>
+						) }
+					</p>
+				</Notice>
+			) }
+			{ removed && (
+				<Notice status="info" onRemove={ () => setRemoved( '' ) }>
+					{ removed }
+				</Notice>
+			) }
+			{ aliasError && (
+				<Notice status="error" onRemove={ () => setAliasError( '' ) }>
+					{ aliasError }
+				</Notice>
+			) }
 
 			{ CAN_MANAGE && 'noise' === group && items.length > 0 && (
 				<p>
@@ -354,6 +488,33 @@ export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
 										) }
 									</NewTabLink>
 								) }
+								{ CAN_MANAGE && HIDDEN !== item.term && (
+									<Button
+										variant="secondary"
+										aria-expanded={ aliasFor === item.key }
+										onClick={ () =>
+											setAliasFor(
+												aliasFor === item.key
+													? null
+													: item.key
+											)
+										}
+										aria-label={ sprintf(
+											/* translators: %s: search term. */
+											__(
+												'Add “%s” as an alias',
+												'lwtv-underscores'
+											),
+											item.term
+										) }
+										__next40pxDefaultSize
+									>
+										{ __(
+											'Add as alias…',
+											'lwtv-underscores'
+										) }
+									</Button>
+								) }
 								{ CAN_MANAGE && (
 									<Button
 										variant="secondary"
@@ -381,6 +542,15 @@ export default function Worklist( { worklist, busy, onDismiss, onDismissed } ) {
 									</Button>
 								) }
 							</div>
+							{ CAN_MANAGE && aliasFor === item.key && (
+								<AliasForm
+									term={ item.term }
+									onSaved={ ( result ) =>
+										aliasSaved( item, result )
+									}
+									onCancel={ () => setAliasFor( null ) }
+								/>
+							) }
 						</li>
 					) ) }
 				</ul>

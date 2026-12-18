@@ -23,6 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 
 use LWTV\Statistics\Build\Cliche_Leaders as Build_Cliche_Leaders;
+use LWTV\Statistics\Build\Character_Roles as Build_Character_Roles;
 use LWTV\Statistics\Build\Series_Trend;
 
 // phpcs:ignore PEAR.Files.IncludingFile.UseRequire
@@ -222,6 +223,21 @@ if ( ! empty( $idx_top_sexuality['name'] ) && (int) $character_count > 0 ) {
 		/* translators: 1: total orientations tracked, 2: the top orientation's share of all characters (one decimal). */
 		'text'    => sprintf( __( 'The top of the %1$s orientations is on %2$s%% of all characters.', 'lwtv-underscores' ), number_format_i18n( (int) $count_sexualities ), number_format_i18n( $idx_sexuality_pct, 1 ) ),
 		'url'     => $baseurl . 'sexuality/',
+	);
+}
+
+// Roles → share of characters who are a regular on at least one show
+// (each character counted once, by their biggest role).
+$idx_roles = ( new Build_Character_Roles() )->generate();
+if ( $idx_roles['characters'] > 0 ) {
+	$idx_regular_pct = round( ( $idx_roles['counts']['regular'] / $idx_roles['characters'] ) * 100, 1 );
+
+	$idx_cards['roles'] = array(
+		'eyebrow' => __( 'Roles', 'lwtv-underscores' ),
+		'figure'  => number_format_i18n( $idx_regular_pct, 1 ) . '%',
+		/* translators: %s: number of characters who are a regular on at least one show. */
+		'text'    => sprintf( __( '%s characters are a regular or main character on at least one show.', 'lwtv-underscores' ), number_format_i18n( $idx_roles['counts']['regular'] ) ),
+		'url'     => $baseurl . 'roles/',
 	);
 }
 

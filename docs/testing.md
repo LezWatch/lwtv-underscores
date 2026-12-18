@@ -28,7 +28,7 @@ New `build/` logic is written test-first.
 `tests/bootstrap.php` doesn't load WordPress. It:
 
 1. Defines `ABSPATH`, so class files guarded by `if ( ! defined( 'ABSPATH' ) ) exit;` load.
-2. Defines the time constants some class constants are built from (`DAY_IN_SECONDS`, for example `Findings_Store::TTL`).
+2. Defines the time constants some class constants are built from (`MINUTE_IN_SECONDS`, `HOUR_IN_SECONDS`, `DAY_IN_SECONDS`, `WEEK_IN_SECONDS`; for example `Findings_Store::TTL` and the `Transients` tier durations).
 3. Loads Composer's autoloader.
 4. Defines a few shims for WordPress functions (below).
 5. `require`s each class under test directly. When you add a test for a new class, add its `require_once` here.

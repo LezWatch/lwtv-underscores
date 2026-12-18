@@ -80,12 +80,12 @@ class TermTriggersTest extends TestCase {
 		}
 	}
 
-	public function test_general_phrases_go_to_the_triggers_statistics(): void {
+	public function test_general_phrases_go_to_the_faq_explanation(): void {
 		foreach ( array( 'trigger warning', 'Trigger Warnings', 'content warning', 'content warnings', 'triggers', 'safe shows' ) as $q ) {
 			$this->assertSame( array( 'links_shows:trigger-warnings' ), self::find( $q ), $q );
 		}
 		$row = Term_Match::find( 'trigger warnings', self::lookup() )[0];
-		$this->assertSame( '/statistics/shows/triggers/', $row['url'] );
+		$this->assertSame( '/about/faq/#aioseo-triggers', $row['url'] );
 		$this->assertSame( 'Trigger warnings', $row['label'] );
 		$this->assertSame( 0, $row['count'] );
 	}

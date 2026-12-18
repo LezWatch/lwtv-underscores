@@ -17,6 +17,7 @@ $lwtv_char_subnav = array(
 	'most-cliches' => __( 'Most', 'lwtv-underscores' ),
 	'gender'       => __( 'Gender', 'lwtv-underscores' ),
 	'sexuality'    => __( 'Sexuality', 'lwtv-underscores' ),
+	'roles'        => __( 'Roles', 'lwtv-underscores' ),
 	'queer-irl'    => __( 'Queer IRL', 'lwtv-underscores' ),
 	'on-air'       => __( 'On Air', 'lwtv-underscores' ),
 );

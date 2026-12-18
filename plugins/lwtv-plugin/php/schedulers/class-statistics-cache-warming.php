@@ -39,6 +39,7 @@ use LWTV\Statistics\Build\Character_Death_Leaders as Build_Character_Death_Leade
 use LWTV\Statistics\Build\Character_Longevity_Leaders as Build_Character_Longevity_Leaders;
 use LWTV\Statistics\Build\Character_Identity_Trend as Build_Character_Identity_Trend;
 use LWTV\Statistics\Build\Character_Queer_Cast_Firsts as Build_Character_Queer_Cast_Firsts;
+use LWTV\Statistics\Build\Character_Roles as Build_Character_Roles;
 use LWTV\Statistics\Build\Actors as Build_Actors;
 use LWTV\Statistics\Build\Unknown_Actor as Build_Unknown_Actor;
 use LWTV\_Components\Transients;
@@ -348,6 +349,9 @@ class Statistics_Cache_Warming {
 		// oldest played by a trans actor.
 		( new Build_Character_Queer_Cast_Firsts() )->generate_queer_actor_firsts();
 		( new Build_Character_Queer_Cast_Firsts() )->generate_trans_actor_oldest();
+
+		// Characters → Roles (and its card on the Characters overview).
+		( new Build_Character_Roles() )->generate();
 
 		lwtv_plugin()->debug_log( 'statistics', 'Warming queer IRL statistics caches...' );
 	}

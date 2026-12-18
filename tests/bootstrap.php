@@ -19,8 +19,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  * class constants like Findings_Store::TTL are defined in terms of them, and a
  * test that reads one would otherwise fatal on an undefined constant.
  */
+if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+	define( 'MINUTE_IN_SECONDS', 60 );
+}
+if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
+	define( 'HOUR_IN_SECONDS', 60 * 60 );
+}
 if ( ! defined( 'DAY_IN_SECONDS' ) ) {
 	define( 'DAY_IN_SECONDS', 24 * 60 * 60 );
+}
+if ( ! defined( 'WEEK_IN_SECONDS' ) ) {
+	define( 'WEEK_IN_SECONDS', 7 * 24 * 60 * 60 );
 }
 
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -102,6 +111,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/statistics/build/class-score
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/statistics/build/class-series-trend.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/statistics/build/class-star-podium.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/statistics/build/class-role-podium.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/statistics/build/class-character-roles.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/statistics/build/class-trigger-levels.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/statistics/build/class-worth-it-grid.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/statistics/build/class-we-love-compare.php';
@@ -227,6 +237,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-alt-
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-term-match.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-station-match.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-term-groups.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-term-alias.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-rules.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-defaults.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-overrides.php';

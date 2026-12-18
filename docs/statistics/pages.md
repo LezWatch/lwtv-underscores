@@ -33,7 +33,8 @@ A pure transform's header says so in one line and points here, so the contract i
 | `Intersection_Trend` | glue | Shows → Intersectionality (by decade, through `Genre_Decade_Buckets`) |
 | `Intersection_Pairs` | pure | Common Pairings on Genres, Tropes, Intersectionality, Clichés |
 | `Overview_Factsheet` | pure | Nations / Stations single |
-| `Role_Podium` | pure | Actors → Roles, Actors overview |
+| `Character_Roles` | pure `tally()` + glue `generate()` | Characters → Roles, Characters overview |
+| `Role_Podium` | pure | Actors → Roles, Characters → Roles, Actors overview |
 | `Score_Distribution` | pure | Shows → Scores, Shows overview, main score trend |
 | `Series_Trend` | pure | adaptive "more than ever / down from the peak" copy on several overviews |
 | `Show_Death_Leaders` | glue | Death → Shows |
@@ -86,6 +87,15 @@ Characters → Gender and Characters → Sexuality each have a donut, a pullstat
 
 - Both use the green ramp. On the main Gender donut, cisgender is pulled out as grey first. Sexuality has no baseline segment, so all five ramp stops go to the top orientations.
 - In the decade tiles, colours are by rank, as on Formats. On Gender, cisgender isn't forced to grey in the tiles.
+
+## Character roles
+
+Characters → Roles (`/statistics/characters/roles/`, #874) is a Regular / Recurring / Guest donut on the amber ramp, the same colours as Actors → Roles because it's the same statistic. The two pages count different things, and each says so:
+
+- **Characters → Roles** counts each character once, by their biggest role on any show (see [data-model.md](data-model.md#role-type)). The page's callout lists the characters with more than one role type, by mix.
+- **Actors → Roles** counts every tagged show appearance, so a character on three shows counts three times. Characters → Roles links there.
+
+Search sends "regular", "recurring", "guest", their plurals, "main characters" and "guest stars" here (`Term_Groups::links()`). There's no CSV download: like Gender and Sexuality it's a handful of numbers, not a series or a table.
 
 ## Characters overview gaps
 
