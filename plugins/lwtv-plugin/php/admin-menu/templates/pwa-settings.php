@@ -25,7 +25,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php
 		settings_fields( Pwa_Settings::GROUP );
 		do_settings_sections( Pwa_Settings::SLUG );
-		submit_button();
+
+		if ( Pwa_Settings::can_save() ) {
+			submit_button();
+		} else {
+			echo '<p class="description">' . esc_html__( 'Only administrators can change these settings.', 'lwtv-underscores' ) . '</p>';
+		}
 		?>
 	</form>
 </div>

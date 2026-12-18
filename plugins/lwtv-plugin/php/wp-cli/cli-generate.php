@@ -22,6 +22,7 @@ use LWTV\Rest_API\BYQ;
 use LWTV\CPTs\Shows as CPT_Shows;
 use LWTV\CPTs\Actors as CPT_Actors;
 use LWTV\Schedulers\Statistics_Cache_Warming;
+use LWTV\Schedulers\Viewer_Score_Task;
 use LWTV\Schedulers\Watch_Providers_Task;
 
 // Bail if directly accessed
@@ -233,6 +234,12 @@ class WP_CLI_LWTV_Generate {
 		// See docs/operations/cron-schedule.md#daily-run.
 		if ( ( new Watch_Providers_Task() )->schedule() ) {
 			\WP_CLI::log( 'Scheduled the watch providers refresh.' );
+		}
+
+		// Sundays only. Also only schedules: the one request to the PWA runs on
+		// Action Scheduler. See docs/operations/cron-schedule.md#daily-run.
+		if ( 'Sun' === gmdate( 'D' ) && ( new Viewer_Score_Task() )->schedule() ) {
+			\WP_CLI::log( 'Scheduled the weekly viewer score pull.' );
 		}
 
 		// Warm the statistics caches so they're never stale for long with no edits.
