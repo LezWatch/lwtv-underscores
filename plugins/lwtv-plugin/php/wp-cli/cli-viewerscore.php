@@ -82,6 +82,8 @@ class WP_CLI_LWTV_Viewer_Score {
 				(int) $result['unpublished']
 			)
 		);
+
+		\WP_CLI::log( sprintf( 'Held for an editor: %d. Slack digest: %s.', (int) ( $result['held'] ?? 0 ), ( $result['digest'] ?? '' ) ? $result['digest'] : 'not recorded' ) );
 	}
 }
 

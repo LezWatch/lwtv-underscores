@@ -172,6 +172,36 @@ class Meta_Registry {
 			'description' => '1 when at least 30% of viewer ratings are low and at least 30% are high. Editors only until an administrator makes it public; never in the app catalogue.',
 			'writer'      => 'Schedulers\Viewer_Score_Task',
 		),
+		'lezshows_viewer_held'               => array(
+			'post_types'  => array( 'post_type_shows' ),
+			'label'       => 'Viewer Score Held',
+			'description' => 'A new viewer score the hold guard kept back for an editor: score, votes, pull, was_score, was_votes. Cleared when approved or when a later pull publishes. Editors only. See docs/superpowers/specs/2026-12-21-viewer-score-review-design.md.',
+			'writer'      => 'Schedulers\Viewer_Score_Task',
+		),
+		'lezshows_viewer_hold_delta'         => array(
+			'post_types'  => array( 'post_type_shows' ),
+			'label'       => 'Viewer Score Hold Amount',
+			'description' => 'This show\'s own hold amount, 0.1 to 4.0, overriding the PWA Settings default. Administrators only.',
+			'writer'      => 'Admin_Menu\Viewer_Score_Review',
+		),
+		'lezshows_viewer_hold_votes'         => array(
+			'post_types'  => array( 'post_type_shows' ),
+			'label'       => 'Viewer Score Hold Vote Limit',
+			'description' => 'This show\'s own vote limit: scores are held only below it, and 0 never holds. Administrators only.',
+			'writer'      => 'Admin_Menu\Viewer_Score_Review',
+		),
+		'lezshows_viewer_split_public'       => array(
+			'post_types'  => array( 'post_type_shows' ),
+			'label'       => 'Viewer Score Controversial Public',
+			'description' => '1 when an administrator has made this show\'s controversial flag public on its page.',
+			'writer'      => 'Admin_Menu\Viewer_Score_Review',
+		),
+		'lezshows_viewer_log'                => array(
+			'post_types'  => array( 'post_type_shows' ),
+			'label'       => 'Viewer Score Log',
+			'description' => 'One row per approval, threshold change or switch flip: time, user, action, old, new and pull. The newest 50 are kept.',
+			'writer'      => 'Admin_Menu\Viewer_Score_Review',
+		),
 		'lezshows_imdb_canonical'            => array(
 			'post_types'  => array( 'post_type_shows' ),
 			'label'       => 'IMDb ID (canonical)',

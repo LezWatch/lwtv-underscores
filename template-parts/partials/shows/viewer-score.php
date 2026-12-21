@@ -31,4 +31,7 @@ $line   = ( $viewer['summary'] ) ? $viewer['summary']['text'] : __( 'Not enough 
 	</svg>
 	<span class="lwtv-viewer-score__label"><?php esc_html_e( 'Viewer score', 'lwtv-underscores' ); ?></span>
 	<span class="lwtv-viewer-score__value"><?php echo esc_html( $line ); ?></span>
+	<?php if ( ! empty( $viewer['split'] ) ) : ?>
+		<span class="lwtv-viewer-score__split"><?php esc_html_e( 'Viewers are split on this show.', 'lwtv-underscores' ); ?></span>
+	<?php endif; ?>
 </a>

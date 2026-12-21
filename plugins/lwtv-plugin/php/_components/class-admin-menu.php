@@ -17,6 +17,7 @@ use LWTV\Admin_Menu\Exclusions;
 use LWTV\Admin_Menu\Pwa_Menu;
 use LWTV\Admin_Menu\Pwa_Settings;
 use LWTV\Admin_Menu\Streaming_Services;
+use LWTV\Admin_Menu\Viewer_Scores_Page;
 use LWTV\Admin_Menu\Validation;
 use LWTV\Admin_Menu\Watch_Data_Check;
 use LWTV\Debugger\Repair;
@@ -58,6 +59,7 @@ class Admin_Menu implements Component {
 		// The banner filter runs on the front end, which never fires
 		// `admin_menu`, so this can't wait for Pwa_Menu.
 		( new Pwa_Settings() )->register();
+		( new Viewer_Scores_Page() )->register();
 	}
 
 	/*
@@ -74,7 +76,7 @@ class Admin_Menu implements Component {
 		add_submenu_page( 'lwtv', 'Welcome', 'Welcome', 'read', 'lwtv', array( $this, 'settings_page' ) );
 
 		( new Validation() )->init();
-		( new Pwa_Menu( new Streaming_Services(), new Pwa_Settings() ) )->init();
+		( new Pwa_Menu( new Streaming_Services(), new Pwa_Settings(), new Viewer_Scores_Page() ) )->init();
 
 		// Only admins can access this part:
 		if ( current_user_can( 'activate_plugins' ) ) {

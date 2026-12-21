@@ -40,11 +40,12 @@ class Grading implements Component, Templater {
 
 	/**
 	 * The viewer score for a show page, from the meta the weekly pull writes.
-	 * Never calls the PWA. The low/high split and the controversial flag are
-	 * for editors only, so they aren't read here.
+	 * Never calls the PWA. The low/high split is for editors only, so it
+	 * isn't read here, and the controversial flag only counts once an
+	 * administrator has made it public for this show.
 	 *
 	 * @param  int        $show_id - ID of the show
-	 * @return array      summary (Viewer_Score::summary(), or null) and url
+	 * @return array      summary (Viewer_Score::summary(), or null), split and url
 	 */
 	public function viewer_score( $show_id ) {
 		$summary = Viewer_Score::summary(
@@ -54,6 +55,11 @@ class Grading implements Component, Templater {
 
 		return array(
 			'summary' => $summary,
+			'split'   => Viewer_Score::split_public(
+				get_post_meta( $show_id, 'lezshows_viewer_controversial', true ),
+				get_post_meta( $show_id, 'lezshows_viewer_split_public', true ),
+				$summary
+			),
 			'url'     => site_url( Viewer_Score::WEB_APPS_PATH ),
 		);
 	}

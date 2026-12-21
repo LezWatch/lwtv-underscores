@@ -1965,6 +1965,11 @@ section#characters {
 	&__label {
 		font-weight: 700;
 	}
+
+	&__split {
+		flex-basis: 100%;
+		font-style: italic;
+	}
 }
 
 /* ratings icons */
