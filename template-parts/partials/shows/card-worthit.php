@@ -67,6 +67,9 @@ $thumb_rating = ( get_post_meta( $show_id, 'lezshows_worthit_rating', true ) ) ?
 					echo '<h4 class="lwtv-scores-title">' . esc_html__( 'Show Scores', 'lwtv-underscores' ) . '</h4>';
 					lwtv_plugin()->display_scores( $scores );
 				}
+
+				// The viewers' score, from the app: its own row, never a disc.
+				get_template_part( 'template-parts/partials/shows/viewer-score', '', array( 'show_id' => $show_id ) );
 				?>
 			</div>
 

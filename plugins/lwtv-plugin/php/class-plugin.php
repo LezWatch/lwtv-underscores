@@ -38,8 +38,9 @@ use LWTV\_Helpers\Utils;
  * @method void   debug_log( $type = 'debug', $message = '' ) \_Components\Debugger
  *
  * GRADING
- * @method string display_scores( $scores )  \_Components\Grading
- * @method array  get_all_scores( $show_id ) \_Components\Grading
+ * @method string display_scores( $scores )    \_Components\Grading
+ * @method array  get_all_scores( $show_id )   \_Components\Grading
+ * @method array  get_viewer_score( $show_id ) \_Components\Grading
  *
  * MEILISEARCH
  * @method bool   meili_modal_enabled()     \_Components\Meilisearch
