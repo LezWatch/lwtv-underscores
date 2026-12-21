@@ -14,6 +14,7 @@ use LWTV\Grading\Display;
 use LWTV\Grading\LWTV;
 use LWTV\Grading\TMDB;
 use LWTV\Grading\TVMaze;
+use LWTV\Grading\Viewer_Score;
 
 class Grading implements Component, Templater {
 
@@ -31,8 +32,29 @@ class Grading implements Component, Templater {
 	 */
 	public function get_template_tags(): array {
 		return array(
-			'display_scores' => array( $this, 'display' ),
-			'get_all_scores' => array( $this, 'all_scores' ),
+			'display_scores'   => array( $this, 'display' ),
+			'get_all_scores'   => array( $this, 'all_scores' ),
+			'get_viewer_score' => array( $this, 'viewer_score' ),
+		);
+	}
+
+	/**
+	 * The viewer score for a show page, from the meta the weekly pull writes.
+	 * Never calls the PWA. The low/high split and the controversial flag are
+	 * for editors only, so they aren't read here.
+	 *
+	 * @param  int        $show_id - ID of the show
+	 * @return array      summary (Viewer_Score::summary(), or null) and url
+	 */
+	public function viewer_score( $show_id ) {
+		$summary = Viewer_Score::summary(
+			get_post_meta( $show_id, 'lezshows_viewer_score', true ),
+			get_post_meta( $show_id, 'lezshows_viewer_votes', true )
+		);
+
+		return array(
+			'summary' => $summary,
+			'url'     => site_url( Viewer_Score::WEB_APPS_PATH ),
 		);
 	}
 
