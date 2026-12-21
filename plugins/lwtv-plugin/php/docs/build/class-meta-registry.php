@@ -142,6 +142,36 @@ class Meta_Registry {
 			'description' => 'JSON of TMDB streaming providers per country. See docs/architecture/watch-providers.md.',
 			'writer'      => 'Schedulers\Watch_Providers_Task',
 		),
+		'lezshows_viewer_score'              => array(
+			'post_types'  => array( 'post_type_shows' ),
+			'label'       => 'Viewer Score',
+			'description' => 'Average viewer rating, 1 to 5, from the PWA. Only set at or above the Minimum viewer ratings setting. Sent in the app catalogue. See docs/superpowers/specs/2026-12-18-viewer-score-ingest-design.md.',
+			'writer'      => 'Schedulers\Viewer_Score_Task',
+		),
+		'lezshows_viewer_votes'              => array(
+			'post_types'  => array( 'post_type_shows' ),
+			'label'       => 'Viewer Votes',
+			'description' => 'How many viewer ratings lezshows_viewer_score is from. Set and cleared with it.',
+			'writer'      => 'Schedulers\Viewer_Score_Task',
+		),
+		'lezshows_viewer_low'                => array(
+			'post_types'  => array( 'post_type_shows' ),
+			'label'       => 'Viewer Votes, Low',
+			'description' => 'Viewer ratings of 1 or 2 (Hate, Dislike). Editors only; never in the app catalogue.',
+			'writer'      => 'Schedulers\Viewer_Score_Task',
+		),
+		'lezshows_viewer_high'               => array(
+			'post_types'  => array( 'post_type_shows' ),
+			'label'       => 'Viewer Votes, High',
+			'description' => 'Viewer ratings of 4 or 5 (Like, Love). Editors only; never in the app catalogue.',
+			'writer'      => 'Schedulers\Viewer_Score_Task',
+		),
+		'lezshows_viewer_controversial'      => array(
+			'post_types'  => array( 'post_type_shows' ),
+			'label'       => 'Viewer Score Controversial',
+			'description' => '1 when at least 30% of viewer ratings are low and at least 30% are high. Editors only until an administrator makes it public; never in the app catalogue.',
+			'writer'      => 'Schedulers\Viewer_Score_Task',
+		),
 		'lezshows_imdb_canonical'            => array(
 			'post_types'  => array( 'post_type_shows' ),
 			'label'       => 'IMDb ID (canonical)',
