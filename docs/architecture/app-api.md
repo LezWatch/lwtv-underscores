@@ -149,8 +149,10 @@ The page is read-only. Fixes happen on the term's **TMDB provider IDs** field ([
 |---|---|---|---|
 | `lwtv_pwa_show_banner` | boolean | on | **Show Banner?** When off, the theme loads neither the web app banner markup (`template-parts/header/app-banner.php`) nor `inc/js/app-banner.min.js`, on any page. |
 | `lwtv_pwa_viewer_min_votes` | integer | 10 | **Minimum viewer ratings.** A show needs at least this many ratings before `Viewer_Score_Task` publishes its viewer score. Saved through `Viewer_Aggregates::min_votes()`, so it's never below 5, the PWA's own floor. |
+| `lwtv_pwa_viewer_hold_delta` | number | 0.5 | **Hold if it moves by more than.** The hold guard keeps a new viewer score back for an editor when it moves by more than this from the published one, on a show with fewer ratings than the next setting. 0.1 to 4.0. |
+| `lwtv_pwa_viewer_hold_votes` | integer | 50 | **Hold if fewer ratings than.** Shows with this many ratings or more are never held; 0 turns the guard off. A show's own values, set on its edit screen or PWA Management → Viewer Scores by an administrator, override both. |
 
-The Viewer Score section also shows the last pull (`lwtv_viewer_score_last_pull`): when it ran, how many shows the PWA listed and how many have a published score, or the error if it failed.
+The Viewer Score section also shows the last pull (`lwtv_viewer_score_last_pull`): when it ran, how many shows the PWA listed, how many have a published score, how many are held for review and how the Slack digest went, or the error if it failed. Changes to the three viewer settings are logged in `lwtv_viewer_score_settings_log` (the newest 100), and the newest 10 are listed on the page. Held scores, approvals and per-show thresholds are in [the review spec](../superpowers/specs/2026-12-21-viewer-score-review-design.md).
 
 The banner check is the theme's `lwtv_show_app_banner()`, which ends with the `lwtv_show_app_banner` filter. `Pwa_Settings::filter_banner()` hooks that filter: it can hide the banner, never show it where the theme already hides it (the `web-apps` page and its children). A site that has never saved the page has no option row, so the banner stays on.
 

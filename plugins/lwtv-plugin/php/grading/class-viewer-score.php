@@ -18,11 +18,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Viewer_Score {
 
 	/**
-	 * Who sees the editors' box. Editors and Administrators have it; Data
-	 * Editors share every show capability, so none of those would do.
-	 * Part C replaces it with lwtv_approve_viewer_score.
+	 * Who sees the editors' box and the Viewer Scores page, and approves held
+	 * scores. Features\Roles gives it to Editors and Administrators, not to
+	 * Data Editors.
 	 */
-	const EDITOR_CAP = 'edit_others_pages';
+	const EDITOR_CAP = 'lwtv_approve_viewer_score';
+
+	/**
+	 * Who sets a show's hold thresholds and makes its controversial flag
+	 * public. Administrators only.
+	 */
+	const MANAGE_CAP = 'lwtv_manage_viewer_thresholds';
+
+	/**
+	 * Every viewer score meta key starts with this. They're all written by
+	 * the pull or by Viewer_Score_Review, never by hand.
+	 */
+	const META_PREFIX = 'lezshows_viewer_';
 
 	/**
 	 * Where people get the app to rate shows. Passed through site_url().
@@ -94,6 +106,34 @@ class Viewer_Score {
 				)
 			),
 		);
+	}
+
+	/**
+	 * Whether a show page says "Viewers are split on this show": only when
+	 * the pull flagged it controversial, an administrator made that public,
+	 * and there's a published score to go with it.
+	 *
+	 * @param mixed      $controversial lezshows_viewer_controversial.
+	 * @param mixed      $is_public     lezshows_viewer_split_public.
+	 * @param array|null $summary       summary()'s result.
+	 *
+	 * @return bool
+	 */
+	public static function split_public( $controversial, $is_public, ?array $summary ): bool {
+		return null !== $summary && 1 === self::count( $controversial ) && 1 === self::count( $is_public );
+	}
+
+	/**
+	 * Whether a meta key is viewer score meta, so WordPress treats it as
+	 * protected: hidden from the Custom Fields panel and refused there, so no
+	 * one can skip the capability checks and the log by typing a value in.
+	 *
+	 * @param string $key A meta key.
+	 *
+	 * @return bool
+	 */
+	public static function is_protected_key( string $key ): bool {
+		return strlen( $key ) > strlen( self::META_PREFIX ) && str_starts_with( $key, self::META_PREFIX );
 	}
 
 	/**

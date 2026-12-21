@@ -91,6 +91,18 @@ class Roles {
 				}
 			}
 		}
+
+		// Viewer score review (#757): Editors and Administrators approve held
+		// scores; only Administrators set thresholds and the public switch.
+		foreach ( array( 'editor', 'administrator' ) as $the_role ) {
+			if ( self::role_exists( $the_role ) ) {
+				get_role( $the_role )->add_cap( 'lwtv_approve_viewer_score' );
+			}
+		}
+
+		if ( self::role_exists( 'administrator' ) ) {
+			get_role( 'administrator' )->add_cap( 'lwtv_manage_viewer_thresholds' );
+		}
 	}
 
 	/**

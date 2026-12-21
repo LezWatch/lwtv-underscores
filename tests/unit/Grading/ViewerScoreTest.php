@@ -178,4 +178,22 @@ class ViewerScoreTest extends TestCase {
 			Viewer_Score::editor_rows( '', '', '', '', '', 10 )
 		);
 	}
+
+	public function test_split_public(): void {
+		$summary = Viewer_Score::summary( 3.0, 40 );
+
+		$this->assertTrue( Viewer_Score::split_public( '1', '1', $summary ) );
+		$this->assertTrue( Viewer_Score::split_public( 1, 1, $summary ) );
+		$this->assertFalse( Viewer_Score::split_public( '1', '', $summary ) );
+		$this->assertFalse( Viewer_Score::split_public( '', '1', $summary ) );
+		$this->assertFalse( Viewer_Score::split_public( '1', '1', null ) );
+	}
+
+	public function test_viewer_meta_is_protected(): void {
+		$this->assertTrue( Viewer_Score::is_protected_key( 'lezshows_viewer_split_public' ) );
+		$this->assertTrue( Viewer_Score::is_protected_key( 'lezshows_viewer_hold_votes' ) );
+		$this->assertTrue( Viewer_Score::is_protected_key( 'lezshows_viewer_score' ) );
+		$this->assertFalse( Viewer_Score::is_protected_key( 'lezshows_the_score' ) );
+		$this->assertFalse( Viewer_Score::is_protected_key( 'lezshows_viewer' ) );
+	}
 }

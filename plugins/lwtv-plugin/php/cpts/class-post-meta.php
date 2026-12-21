@@ -19,6 +19,7 @@ use LWTV\CPTs\Actors as CPT_Actors;
 use LWTV\CPTs\Characters as CPT_Characters;
 use LWTV\CPTs\Shows as CPT_Shows;
 use LWTV\CPTs\TVMaze as CPT_TV_Maze;
+use LWTV\Grading\Viewer_Score;
 
 class Post_Meta {
 
@@ -262,6 +263,35 @@ class Post_Meta {
 			'show_in_rest'      => false,
 			'sanitize_callback' => 'absint',
 		),
+		// The hold guard and its review (#757 part C). All editors only.
+		'lezshows_viewer_held'             => array(
+			'post_type'    => CPT_Shows::SLUG,
+			'type'         => 'array',
+			'show_in_rest' => false,
+		),
+		'lezshows_viewer_hold_delta'       => array(
+			'post_type'    => CPT_Shows::SLUG,
+			'type'         => 'number',
+			'show_in_rest' => false,
+		),
+		'lezshows_viewer_hold_votes'       => array(
+			'post_type'         => CPT_Shows::SLUG,
+			'type'              => 'integer',
+			'show_in_rest'      => false,
+			'sanitize_callback' => 'absint',
+		),
+		'lezshows_viewer_split_public'     => array(
+			'post_type'         => CPT_Shows::SLUG,
+			'type'              => 'integer',
+			'show_in_rest'      => false,
+			'sanitize_callback' => 'absint',
+		),
+		'lezshows_viewer_log'              => array(
+			'post_type'    => CPT_Shows::SLUG,
+			'type'         => 'array',
+			'single'       => false,
+			'show_in_rest' => false,
+		),
 		'lezshows_aired_years'             => array(
 			'post_type'    => CPT_Shows::SLUG,
 			'show_in_rest' => false,
@@ -339,10 +369,25 @@ class Post_Meta {
 	);
 
 	/**
+	 * Viewer score meta is protected, so the Custom Fields panel neither shows
+	 * nor saves it: thresholds and the public switch change only through
+	 * Viewer_Score_Review, with its capability checks and log.
+	 *
+	 * @param bool   $is_protected Whether WordPress already protects it.
+	 * @param string $meta_key     The meta key.
+	 *
+	 * @return bool
+	 */
+	public function protect_viewer_meta( $is_protected, $meta_key ) {
+		return $is_protected || Viewer_Score::is_protected_key( (string) $meta_key );
+	}
+
+	/**
 	 * Constructor
 	 */
 	public function __construct() {
 		add_action( 'init', array( $this, 'create_meta_data' ), 0 );
+		add_filter( 'is_protected_meta', array( $this, 'protect_viewer_meta' ), 10, 2 );
 
 		// phpcs:disable
 		// Hide taxonomies from Gutenberg.

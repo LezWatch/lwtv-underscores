@@ -15,6 +15,7 @@
 namespace LWTV\Admin_Menu;
 
 use LWTV\Rest_API\Build\Viewer_Aggregates;
+use LWTV\Rest_API\Build\Viewer_Guard;
 use LWTV\Schedulers\Viewer_Score_Task;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -50,6 +51,21 @@ class Pwa_Settings {
 	const OPTION_MIN_VOTES = 'lwtv_pwa_viewer_min_votes';
 
 	/**
+	 * The hold guard's defaults: hold a new score that moves by more than
+	 * OPTION_HOLD_DELTA on a show with fewer than OPTION_HOLD_VOTES ratings.
+	 * A show's own values override them. Missing means Viewer_Guard's defaults.
+	 */
+	const OPTION_HOLD_DELTA = 'lwtv_pwa_viewer_hold_delta';
+	const OPTION_HOLD_VOTES = 'lwtv_pwa_viewer_hold_votes';
+
+	/**
+	 * Who changed the viewer score settings, when, and from what. The
+	 * newest SETTINGS_LOG_KEEP are kept.
+	 */
+	const OPTION_SETTINGS_LOG = 'lwtv_viewer_score_settings_log';
+	const SETTINGS_LOG_KEEP   = 100;
+
+	/**
 	 * Hooks that must run on every request, not just on `admin_menu`: the
 	 * banner check runs on the front end, and the setting must be registered
 	 * when options.php saves it. Called from the Admin_Menu component.
@@ -61,6 +77,11 @@ class Pwa_Settings {
 		// Editors open this page, but only administrators may save it.
 		add_filter( 'option_page_capability_' . self::GROUP, array( $this, 'capability' ) );
 		add_filter( 'lwtv_show_app_banner', array( $this, 'filter_banner' ) );
+
+		foreach ( array( self::OPTION_MIN_VOTES, self::OPTION_HOLD_DELTA, self::OPTION_HOLD_VOTES ) as $option ) {
+			add_action( 'update_option_' . $option, array( $this, 'log_change' ), 10, 3 );
+			add_action( 'add_option_' . $option, array( $this, 'log_added' ), 10, 2 );
+		}
 	}
 
 	/**
@@ -135,6 +156,48 @@ class Pwa_Settings {
 			'lwtv_pwa_viewer',
 			array( 'label_for' => self::OPTION_MIN_VOTES )
 		);
+
+		register_setting(
+			self::GROUP,
+			self::OPTION_HOLD_DELTA,
+			array(
+				'type'              => 'number',
+				'description'       => __( 'Hold a new viewer score for review when it moves by more than this.', 'lwtv-underscores' ),
+				'sanitize_callback' => array( self::class, 'sanitize_hold_delta' ),
+				'default'           => Viewer_Guard::DEFAULT_DELTA,
+				'show_in_rest'      => false,
+			)
+		);
+
+		register_setting(
+			self::GROUP,
+			self::OPTION_HOLD_VOTES,
+			array(
+				'type'              => 'integer',
+				'description'       => __( 'Hold a new viewer score for review only on shows with fewer ratings than this.', 'lwtv-underscores' ),
+				'sanitize_callback' => array( self::class, 'sanitize_hold_votes' ),
+				'default'           => Viewer_Guard::DEFAULT_VOTES,
+				'show_in_rest'      => false,
+			)
+		);
+
+		add_settings_field(
+			self::OPTION_HOLD_DELTA,
+			__( 'Hold if it moves by more than', 'lwtv-underscores' ),
+			array( $this, 'field_hold_delta' ),
+			self::SLUG,
+			'lwtv_pwa_viewer',
+			array( 'label_for' => self::OPTION_HOLD_DELTA )
+		);
+
+		add_settings_field(
+			self::OPTION_HOLD_VOTES,
+			__( 'Hold if fewer ratings than', 'lwtv-underscores' ),
+			array( $this, 'field_hold_votes' ),
+			self::SLUG,
+			'lwtv_pwa_viewer',
+			array( 'label_for' => self::OPTION_HOLD_VOTES )
+		);
 	}
 
 	/**
@@ -164,6 +227,129 @@ class Pwa_Settings {
 	 */
 	public static function viewer_min_votes(): int {
 		return Viewer_Aggregates::min_votes( get_option( self::OPTION_MIN_VOTES, Viewer_Aggregates::DEFAULT_MIN_VOTES ) );
+	}
+
+	/**
+	 * The hold guard's default amount.
+	 *
+	 * @return float
+	 */
+	public static function hold_delta(): float {
+		return Viewer_Guard::delta( get_option( self::OPTION_HOLD_DELTA, Viewer_Guard::DEFAULT_DELTA ) ) ?? Viewer_Guard::DEFAULT_DELTA;
+	}
+
+	/**
+	 * The hold guard's default vote limit.
+	 *
+	 * @return int
+	 */
+	public static function hold_votes(): int {
+		return Viewer_Guard::vote_limit( get_option( self::OPTION_HOLD_VOTES, Viewer_Guard::DEFAULT_VOTES ) ) ?? Viewer_Guard::DEFAULT_VOTES;
+	}
+
+	/**
+	 * The hold amount as saved: blank or garbled is the default.
+	 *
+	 * @param mixed $value Posted value.
+	 *
+	 * @return float
+	 */
+	public static function sanitize_hold_delta( $value ): float {
+		return Viewer_Guard::delta( $value ) ?? Viewer_Guard::DEFAULT_DELTA;
+	}
+
+	/**
+	 * The vote limit as saved: blank or garbled is the default.
+	 *
+	 * @param mixed $value Posted value.
+	 *
+	 * @return int
+	 */
+	public static function sanitize_hold_votes( $value ): int {
+		return Viewer_Guard::vote_limit( $value ) ?? Viewer_Guard::DEFAULT_VOTES;
+	}
+
+	/**
+	 * Log a change to a viewer score setting.
+	 *
+	 * @param mixed  $old_value The old value.
+	 * @param mixed  $value     The new value.
+	 * @param string $option    The option name.
+	 *
+	 * @return void
+	 */
+	public function log_change( $old_value, $value, $option ): void {
+		if ( (string) $old_value === (string) $value ) {
+			return;
+		}
+
+		$user = wp_get_current_user();
+		$log  = self::settings_log( self::SETTINGS_LOG_KEEP );
+		$log  = array_reverse( $log );
+
+		$log[] = array(
+			'time'       => time(),
+			'user_id'    => (int) $user->ID,
+			'user_login' => (string) $user->user_login,
+			'option'     => (string) $option,
+			'old'        => $old_value,
+			'new'        => $value,
+		);
+
+		update_option( self::OPTION_SETTINGS_LOG, array_slice( $log, -self::SETTINGS_LOG_KEEP ), false );
+	}
+
+	/**
+	 * Log the first save of a viewer score setting, when it didn't exist yet.
+	 *
+	 * @param string $option The option name.
+	 * @param mixed  $value  The new value.
+	 *
+	 * @return void
+	 */
+	public function log_added( $option, $value ): void {
+		$this->log_change( '', $value, $option );
+	}
+
+	/**
+	 * The settings log, newest first.
+	 *
+	 * @param int $limit How many rows.
+	 *
+	 * @return array
+	 */
+	public static function settings_log( int $limit = 10 ): array {
+		$log = get_option( self::OPTION_SETTINGS_LOG, array() );
+		$log = is_array( $log ) ? array_filter( $log, 'is_array' ) : array();
+
+		return array_slice( array_reverse( $log ), 0, $limit );
+	}
+
+	/**
+	 * One settings log row as a sentence.
+	 *
+	 * @param array $row A log row.
+	 *
+	 * @return string
+	 */
+	public static function settings_log_line( array $row ): string {
+		$labels = array(
+			self::OPTION_MIN_VOTES  => __( 'Minimum viewer ratings', 'lwtv-underscores' ),
+			self::OPTION_HOLD_DELTA => __( 'Hold if it moves by more than', 'lwtv-underscores' ),
+			self::OPTION_HOLD_VOTES => __( 'Hold if fewer ratings than', 'lwtv-underscores' ),
+		);
+		$option = (string) ( $row['option'] ?? '' );
+		$old    = $row['old'] ?? '';
+
+		return sprintf(
+			/* translators: 1: date and time; 2: user login; 3: setting name; 4: new value; 5: old value. */
+			__( '%1$s, %2$s: %3$s set to %4$s (was %5$s)', 'lwtv-underscores' ),
+			wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) ( $row['time'] ?? 0 ) ),
+			(string) ( $row['user_login'] ?? '' ),
+			$labels[ $option ] ?? $option,
+			is_scalar( $row['new'] ?? null ) ? (string) $row['new'] : '',
+			( is_scalar( $old ) && '' !== (string) $old ) ? (string) $old : __( 'unset', 'lwtv-underscores' )
+		);
 	}
 
 	/**
@@ -244,11 +430,13 @@ class Pwa_Settings {
 				'<p>%s</p>',
 				esc_html(
 					sprintf(
-						/* translators: 1: date and time, 2: shows listed by the web app, 3: shows with a published viewer score. */
-						__( 'Last pull: %1$s. The web app listed %2$d shows; %3$d have a published viewer score.', 'lwtv-underscores' ),
+						/* translators: 1: date and time, 2: shows listed by the web app, 3: shows with a published viewer score, 4: shows held for review, 5: how the Slack digest went. */
+						__( 'Last pull: %1$s. The web app listed %2$d shows; %3$d have a published viewer score; %4$d are held for review. Slack digest: %5$s.', 'lwtv-underscores' ),
 						$when,
 						(int) $last['listed'],
-						(int) $last['published']
+						(int) $last['published'],
+						(int) ( $last['held'] ?? 0 ),
+						( '' !== (string) ( $last['digest'] ?? '' ) ) ? (string) $last['digest'] : __( 'not recorded', 'lwtv-underscores' )
 					)
 				)
 			);
@@ -288,6 +476,56 @@ class Pwa_Settings {
 				)
 			)
 		);
+	}
+
+	/**
+	 * The hold amount field.
+	 *
+	 * @return void
+	 */
+	public function field_hold_delta(): void {
+		printf(
+			'<input type="number" id="%1$s" name="%1$s" value="%2$s" min="%3$s" max="%4$s" step="0.1" class="small-text" %5$s /> <p class="description">%6$s</p>',
+			esc_attr( self::OPTION_HOLD_DELTA ),
+			esc_attr( (string) self::hold_delta() ),
+			esc_attr( (string) Viewer_Guard::MIN_DELTA ),
+			esc_attr( (string) Viewer_Guard::MAX_DELTA ),
+			disabled( self::can_save(), false, false ),
+			esc_html__( 'Out of 5. A new viewer score that moves by more than this from the published one is held for an editor to approve, on shows with fewer ratings than the limit below. A show can have its own values on its edit screen.', 'lwtv-underscores' )
+		);
+	}
+
+	/**
+	 * The vote limit field, with a warning when it can never hold anything.
+	 *
+	 * @return void
+	 */
+	public function field_hold_votes(): void {
+		printf(
+			'<input type="number" id="%1$s" name="%1$s" value="%2$d" min="0" step="1" class="small-text" %3$s /> <p class="description">%4$s</p>',
+			esc_attr( self::OPTION_HOLD_VOTES ),
+			(int) self::hold_votes(),
+			disabled( self::can_save(), false, false ),
+			esc_html__( 'Shows with this many ratings or more are never held. 0 turns the guard off.', 'lwtv-underscores' )
+		);
+
+		if ( self::hold_votes() > 0 && self::hold_votes() <= self::viewer_min_votes() ) {
+			printf(
+				'<div class="notice notice-warning inline"><p>%s</p></div>',
+				esc_html__( 'The guard only holds shows with fewer ratings than its limit, so with this limit at or below Minimum viewer ratings it never holds anything.', 'lwtv-underscores' )
+			);
+		}
+
+		$log = self::settings_log();
+		if ( empty( $log ) ) {
+			return;
+		}
+
+		echo '<p><strong>' . esc_html__( 'Recent changes', 'lwtv-underscores' ) . '</strong></p><ul class="ul-disc">';
+		foreach ( $log as $row ) {
+			echo '<li>' . esc_html( self::settings_log_line( $row ) ) . '</li>';
+		}
+		echo '</ul>';
 	}
 
 	/**
