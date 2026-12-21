@@ -447,13 +447,15 @@ class Viewer_Score_Task {
 	 * @return int[]
 	 */
 	private function ids_with_meta(): array {
-		$clauses = array( 'relation' => 'OR' );
-		foreach ( self::META_KEYS as $key ) {
-			$clauses[] = array(
-				'key'     => $key,
-				'compare' => 'EXISTS',
-			);
-		}
+		// One clause with an array of keys is one postmeta join (meta_key IN).
+		// An OR of EXISTS clauses joins postmeta once per key, and six joins
+		// never finish on a real site.
+		$clauses = array(
+			array(
+				'key'         => self::META_KEYS,
+				'compare_key' => 'IN',
+			),
+		);
 
 		return array_map(
 			'intval',

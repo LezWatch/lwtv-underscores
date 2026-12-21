@@ -200,13 +200,14 @@ class Viewer_Scores_Page {
 	 * @return int[]
 	 */
 	private function show_ids( array $keys ): array {
-		$clauses = array( 'relation' => 'OR' );
-		foreach ( $keys as $key ) {
-			$clauses[] = array(
-				'key'     => $key,
-				'compare' => 'EXISTS',
-			);
-		}
+		// One clause with an array of keys is one postmeta join (meta_key IN),
+		// where an OR of EXISTS clauses would join once per key.
+		$clauses = array(
+			array(
+				'key'         => $keys,
+				'compare_key' => 'IN',
+			),
+		);
 
 		return array_map(
 			'intval',
