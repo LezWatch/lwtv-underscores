@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.20] - 2026-12-21
+
+### Added
+
+- Pull viewer scores from the app every Sunday. Shows with enough ratings (10 by default, never fewer than 5) get a viewer score and rating count. The app catalogue publishes both, and shows that drop below the minimum are unpublished. The low/high split and the controversial flag are stored for editors only. Needs `LWTV_RATINGS_SECRET` in `wp-config.php`. (#894)
+- Add `wp lwtv viewer-score pull` and `wp lwtv viewer-score status`. (#894)
+- Show the viewer score on show pages, under the LWTV, TMDB and TVMaze scores: "Viewer score: Like (4.2 / 5) · 312 ratings", linking to the web apps page. Shows without a published score say "Not enough ratings yet". (#895)
+- Add a read-only Viewer Score box on the show edit screen for Editors and Administrators, with the score, rating count, low/high split and controversial flag. (#895)
+- Hold big viewer score swings for review. A new score that moves by more than 0.5 on a show with fewer than 50 ratings is held, and the page keeps the old score until an Editor or Administrator approves it. Approvals match the held value and the pull it came from. (#896)
+- Add **PWA Mgmt. → Viewer Scores**, listing held scores with Approve buttons and shows with their own hold thresholds. (#896)
+- Let Administrators set per-show hold thresholds and choose, show by show, whether a controversial show's page says "Viewers are split on this show." Every approval, threshold change and switch is logged. (#896)
+- Send one Slack digest to the editors' channel after each pull, listing newly held and newly controversial shows. Nothing is sent when nothing changed. Needs `LWTV_SLACK_EDITORS_WEBHOOK` in `wp-config.php`. (#896)
+
+### Changed
+
+- Make PWA Settings administrator-only to change. Editors can still view the page. (#894)
+- Add **Viewer Score** settings to PWA Settings: the minimum rating count and the two hold thresholds, plus the status of the last pull. (#894, #896)
+- Protect every `lezshows_viewer_*` meta key so the Custom Fields panel can't change them. (#896)
+
 ## [8.1.9] - 2026-12-18
 
 ### Added

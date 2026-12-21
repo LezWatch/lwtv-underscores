@@ -1945,6 +1945,33 @@ section#characters {
 	}
 }
 
+// The viewer score: one link to /web-apps/ under the discs, never a disc
+// itself, since it's out of 5 and theirs are out of 100 (#895). The popcorn
+// icon and the text take the link's own color, so they keep its contrast in
+// every color mode.
+.lwtv-viewer-score {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem 0.5rem;
+	margin-top: 0.75rem;
+	text-align: center;
+
+	&__icon {
+		flex-shrink: 0;
+	}
+
+	&__label {
+		font-weight: 700;
+	}
+
+	&__split {
+		flex-basis: 100%;
+		font-style: italic;
+	}
+}
+
 /* ratings icons */
 
 .worthit-icons,

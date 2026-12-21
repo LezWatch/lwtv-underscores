@@ -36,7 +36,7 @@ Password-protected shows are excluded from both routes. `year_end` is `null` whi
 
 Show `added` is the post's `post_date_gmt` (WordPress sets it on first publish, so it means "reached LezWatch.TV"), in the envelope's `Y-m-d\TH:i:s\Z` format. A zero or unreadable date is `null`. It is not `post_modified_gmt`, which every edit changes. Added in 8.1.6 for the app's "Recently added" order (lwtv-underscores#828, LezWatch/pwa#160); still schema 1, and the field changing every record changed `data_version` with it. It needs no `CATALOGUE_META` entry: changing the date is a post save, which already flushes both caches.
 
-Show `trigger` uses the same lookup as `Theme\Content_Warning` (the `lez_triggers` term slug, else `lezshows_triggerwarning`, through `Trigger_Warning::normalize()`, `none` as `null`). `viewer_score` and `viewer_votes` are `null` until lwtv-underscores#757.
+Show `trigger` uses the same lookup as `Theme\Content_Warning` (the `lez_triggers` term slug, else `lezshows_triggerwarning`, through `Trigger_Warning::normalize()`, `none` as `null`). `viewer_score` (1 to 5, two places) and `viewer_votes` come from `lezshows_viewer_score` and `lezshows_viewer_votes`, which `Schedulers\Viewer_Score_Task` writes weekly from the PWA's ratings (#757). Both are `null` below the **Minimum viewer ratings** setting, or if either is missing. The low/high split and the controversial flag are stored too, for editors, and never reach the catalogue. See [the viewer score spec](../superpowers/specs/2026-12-18-viewer-score-ingest-design.md).
 
 ## data_version
 
@@ -143,11 +143,16 @@ The page is read-only. Fixes happen on the term's **TMDB provider IDs** field ([
 
 ## PWA Settings page
 
-**PWA Management → Settings** (labelled **PWA Mgmt.** in the sidebar; the menu's first page, which a click on the menu opens; `admin.php?page=lwtv_pwa_settings`, `manage_categories`, so editors and up) holds site options for the app. `Admin_Menu\Pwa_Settings` registers them with the Settings API and saves through `options.php`. The `option_page_capability_lwtv_pwa_settings` filter lowers the save capability from `manage_options` to the menu's, so editors can save.
+**PWA Management → Settings** (labelled **PWA Mgmt.** in the sidebar; the menu's first page, which a click on the menu opens; `admin.php?page=lwtv_pwa_settings`, `manage_categories`, so editors and up) holds site options for the app. `Admin_Menu\Pwa_Settings` registers them with the Settings API and saves through `options.php`. Editors can open the page and see every value, but the fields are disabled for them and there's no Save button: the `option_page_capability_lwtv_pwa_settings` filter returns `Pwa_Settings::SAVE_CAPABILITY` (`manage_options`), so `options.php` refuses a save from anyone but an administrator.
 
 | Option | Type | Default | Effect |
 |---|---|---|---|
 | `lwtv_pwa_show_banner` | boolean | on | **Show Banner?** When off, the theme loads neither the web app banner markup (`template-parts/header/app-banner.php`) nor `inc/js/app-banner.min.js`, on any page. |
+| `lwtv_pwa_viewer_min_votes` | integer | 10 | **Minimum viewer ratings.** A show needs at least this many ratings before `Viewer_Score_Task` publishes its viewer score. Saved through `Viewer_Aggregates::min_votes()`, so it's never below 5, the PWA's own floor. |
+| `lwtv_pwa_viewer_hold_delta` | number | 0.5 | **Hold if it moves by more than.** The hold guard keeps a new viewer score back for an editor when it moves by more than this from the published one, on a show with fewer ratings than the next setting. 0.1 to 4.0. |
+| `lwtv_pwa_viewer_hold_votes` | integer | 50 | **Hold if fewer ratings than.** Shows with this many ratings or more are never held; 0 turns the guard off. A show's own values, set on its edit screen or PWA Management → Viewer Scores by an administrator, override both. |
+
+The Viewer Score section also shows the last pull (`lwtv_viewer_score_last_pull`): when it ran, how many shows the PWA listed, how many have a published score, how many are held for review and how the Slack digest went, or the error if it failed. Changes to the three viewer settings are logged in `lwtv_viewer_score_settings_log` (the newest 100), and the newest 10 are listed on the page. Held scores, approvals and per-show thresholds are in [the review spec](../superpowers/specs/2026-12-21-viewer-score-review-design.md).
 
 The banner check is the theme's `lwtv_show_app_banner()`, which ends with the `lwtv_show_app_banner` filter. `Pwa_Settings::filter_banner()` hooks that filter: it can hide the banner, never show it where the theme already hides it (the `web-apps` page and its children). A site that has never saved the page has no option row, so the banner stays on.
 
@@ -158,7 +163,6 @@ The banner check is the theme's `lwtv_show_app_banner()`, which ends with the `l
 Not in 8.1.0:
 
 - Characters per show (#755 item 4).
-- Viewer score and votes (#757); both fields are `null` until then.
 - Per-region availability files, only if the single availability file proves too large.
 
 ## Related

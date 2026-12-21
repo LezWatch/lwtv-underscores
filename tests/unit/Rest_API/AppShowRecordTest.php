@@ -311,4 +311,45 @@ class AppShowRecordTest extends TestCase {
 		unset( $raw['added'] );
 		$this->assertNull( App_Show_Record::build( $raw )['added'] );
 	}
+
+	public function test_viewer_score_and_votes_pass_through_together(): void {
+		$record = App_Show_Record::build(
+			$this->raw(
+				array(
+					'viewer_score' => '3.92',
+					'viewer_votes' => '12',
+				)
+			)
+		);
+
+		$this->assertSame( 3.92, $record['viewer_score'] );
+		$this->assertSame( 12, $record['viewer_votes'] );
+	}
+
+	public function test_viewer_fields_are_null_unless_both_are_valid(): void {
+		$cases = array(
+			array( '', '' ),
+			array( '4.1', '' ),
+			array( '', '12' ),
+			array( '4.1', '0' ),
+			array( '0.5', '12' ),
+			array( '5.5', '12' ),
+			array( 'abc', '12' ),
+		);
+
+		foreach ( $cases as [ $score, $votes ] ) {
+			$this->assertSame(
+				array(
+					'score' => null,
+					'votes' => null,
+				),
+				App_Show_Record::viewer( $score, $votes ),
+				"score '{$score}', votes '{$votes}'"
+			);
+		}
+	}
+
+	public function test_viewer_score_of_five_is_a_float(): void {
+		$this->assertSame( 5.0, App_Show_Record::viewer( '5', '10' )['score'] );
+	}
 }

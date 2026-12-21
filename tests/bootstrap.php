@@ -197,6 +197,10 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-death-d
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-complex-entries.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-envelope.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-show-record.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-viewer-aggregates.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-viewer-guard.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-viewer-digest.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/grading/class-viewer-score.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-catalogue.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-service-map.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-availability.php';
