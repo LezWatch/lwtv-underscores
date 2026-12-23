@@ -88,12 +88,18 @@ class Statistics_Cache_Warming {
 	 * Warm every statistics dataset that backs a visitor-facing view.
 	 *
 	 * Best-effort: each step is isolated so one failing builder cannot abort the
-	 * rest. Clears the debounce window at the end because the burst is now fully
-	 * warmed.
+	 * rest. A step has failed if it threw, or if it logged a statistics or death
+	 * error: most builders catch their own exceptions and only log them. Failed
+	 * steps are named in the return value, so the daily cron can fail its run.
+	 * Clears the debounce window at the end because the burst has now been
+	 * attempted in full.
 	 *
-	 * @return void
+	 * A PHP fatal (such as running out of memory) can't be caught here: it ends
+	 * the whole process. See docs/operations/cron-schedule.md#daily-run.
+	 *
+	 * @return list<string> The steps that failed, in run order. Empty when all ran.
 	 */
-	public function warm_all(): void {
+	public function warm_all(): array {
 		$steps = array(
 			'warm_count_caches',
 			'warm_death_statistics',
@@ -108,11 +114,16 @@ class Statistics_Cache_Warming {
 			'warm_cliche_leaders_statistics',
 		);
 
+		$failed = array();
 		foreach ( $steps as $step ) {
+			$errors_before = $this->logged_errors();
 			try {
 				$this->$step();
 			} catch ( \Throwable $e ) {
 				lwtv_plugin()->error_log( 'statistics', "Cache warm step {$step} failed: " . $e->getMessage() );
+			}
+			if ( $this->logged_errors() > $errors_before ) {
+				$failed[] = $step;
 			}
 		}
 
@@ -120,6 +131,19 @@ class Statistics_Cache_Warming {
 		Transients::clear_stats_warm_deadline();
 
 		lwtv_plugin()->debug_log( 'statistics', 'Completed full statistics cache warm.' );
+
+		return $failed;
+	}
+
+	/**
+	 * How many statistics and death errors have been logged so far this request.
+	 *
+	 * Those are the two types the builders behind these steps log with.
+	 *
+	 * @return int
+	 */
+	private function logged_errors(): int {
+		return lwtv_plugin()->error_count( 'statistics' ) + lwtv_plugin()->error_count( 'death' );
 	}
 
 	/**

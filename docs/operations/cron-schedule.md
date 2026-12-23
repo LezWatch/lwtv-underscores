@@ -32,17 +32,24 @@ Every wrapper follows the same pattern:
 
 ## Daily run
 
-`wp lwtv generate cron daily` (`run_cron_daily()`), in order:
+`wp lwtv generate cron daily` (`run_cron_daily()`), in order. Three steps can fail the run: the BYQ refresh (step 2), the TVMaze download (step 3) and the statistics warm-up (step 9). A failed step doesn't stop the steps after it. `run_cron_daily()` collects them and calls `WP_CLI::error()` once at the end, naming every step that failed, so the command exits non-zero and the `run-daily` ping reports it. For example:
+
+```
+Error: The daily run finished, but these steps failed: BYQ cache refresh; statistics cache warm-up (warm_formats_statistics, warm_nation_statistics).
+```
+
 
 1. `run_update_lists()`: caches the published show and actor counts (`lwtv_count_shows`, `lwtv_count_actors`) for 24 hours.
-2. `BYQ::daily_cache_refresh()`: invalidates and re-warms the Bury Your Queers death caches (see [caching.md](../architecture/caching.md#bury-your-queers-caches)).
-3. `run_tvmaze()`: downloads the TVMaze ICS file. It passes only if this run rewrote the file; otherwise it warns with the file's last update time, and says "stale" once that's more than 25 hours old (`Ics_Feed::STALE_AFTER`). A failure doesn't stop the later steps, but `run_cron_daily()` exits non-zero at the end, so the daily ping reports it. Run alone, `wp lwtv generate tvmaze` exits non-zero right away. See [calendar.md](../architecture/calendar.md#pipeline).
+2. `BYQ::daily_cache_refresh()`: invalidates and re-warms the Bury Your Queers death caches (see [caching.md](../architecture/caching.md#bury-your-queers-caches)). It fails if the death list or the last death comes back empty.
+3. `run_tvmaze()`: downloads the TVMaze ICS file. It passes only if this run rewrote the file; otherwise it warns with the file's last update time, and says "stale" once that's more than 25 hours old (`Ics_Feed::STALE_AFTER`). A failure fails the run at the end (see above). Run alone, `wp lwtv generate tvmaze` exits non-zero right away. See [calendar.md](../architecture/calendar.md#pipeline).
 4. `Debugger\Log::rotate()`: rotates the debug log. See [Log rotation](#log-rotation).
-5. `run_debug_checker( gmdate( 'D' ) )`: that day's debugger checks.
+5. `run_debug_checker( gmdate( 'D' ) )`: that day's debugger checks. They walk whole post types and can leave a lot in the in-process object cache (Wednesday's left about 70 MB, measured cold on lwtv.local), so `wp_cache_flush_runtime()` runs right after them, before the warm-up starts on top of it. It drops only the in-process copy; a persistent cache such as Redis keeps its data.
 6. `Search_Log_Store::prune()`: deletes search analytics rows older than 90 days (Meilisearch search log, one SQL DELETE, no HTTP). See [Search analytics](../architecture/meilisearch.md#search-analytics). `wp lwtv meili analytics prune` runs the same step by hand.
 7. `Watch_Providers_Task::schedule()`: queues the TMDB watch-providers sweep on Action Scheduler. It makes no request itself, so it does not count as one of the [HTTP jobs](#why-the-http-jobs-are-spread-out). How long a show's answer lasts depends on its tier: on-air shows (finish `current` or this year or later) are due weekly, ended shows monthly, and shows with no finish date never on their own. Run daily, that means each day refreshes about a seventh of the on-air shows and a thirtieth of the ended ones. See [scheduling.md](../architecture/scheduling.md#stale-sweep-watch-providers).
 8. Sundays only: `Viewer_Score_Task::schedule()` queues the weekly viewer score pull on Action Scheduler. Like step 7 it makes no request itself; the one request to the PWA (`GET /api/ratings/aggregates`) runs on Action Scheduler, so it isn't one of the [HTTP jobs](#why-the-http-jobs-are-spread-out) either. It needs `LWTV_RATINGS_SECRET` in `wp-config.php`; without it the pull records "not configured" and changes nothing. `wp lwtv viewer-score pull` runs it by hand. After the writes it posts one Slack digest to the editors' channel (the incoming webhook in `LWTV_SLACK_EDITORS_WEBHOOK`, in `wp-config.php`), listing shows newly held by the hold guard or newly flagged controversial. Nothing is sent when nothing changed, and a failed post doesn't fail the pull. See [the viewer score spec](../superpowers/specs/2026-12-18-viewer-score-ingest-design.md) and [the review spec](../superpowers/specs/2026-12-21-viewer-score-review-design.md).
-9. `Statistics_Cache_Warming::warm_all()`: a daily backstop so the statistics caches are never stale for long when nobody is editing.
+9. `Statistics_Cache_Warming::warm_all()`: a daily backstop so the statistics caches are never stale for long when nobody is editing. It returns the steps that failed, and any failure fails the run. A step has failed if it threw or if it logged a `statistics` or `death` error; the messages are in the PHP error log. See [caching.md](../architecture/caching.md#warming).
+
+   **Memory.** Running out of memory is a PHP fatal, which no `catch` sees. The run still exits non-zero (WP-CLI turns the fatal into `Error: There has been a critical error`), so the ping goes red, but the output names no step. With a cold cache on lwtv.local the warm-up peaks at about 207 MB on its own (115 MB of that is the WordPress boot). That figure needs `Characters_Builder::get_characters_for_year()` to narrow by year in SQL; loading every character's meta to filter in PHP added about 200 MB. The day's debug checks (step 5) are the other big user, which is why the runtime cache is flushed after them. If a run still dies at the limit, raise the CLI's `memory_limit` rather than skipping steps.
 
 ## Debug checks by day
 
