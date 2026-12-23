@@ -206,19 +206,25 @@ class WP_CLI_LWTV_Generate {
 		\WP_CLI::log( 'Updating the lists...' );
 		$this->run_update_lists();
 
+		// Steps that fail don't stop the rest of the run. They're collected here
+		// and fail the command once, at the end, so the daily ping reports them.
+		// See docs/operations/cron-schedule.md#daily-run.
+		$failed = array();
+
 		// Refresh BYQ (Bury Your Queers) caches daily to ensure fresh death data
 		\WP_CLI::log( 'Refreshing BYQ death caches...' );
-		$byq_refresh = ( new BYQ() )->daily_cache_refresh();
-		if ( $byq_refresh ) {
+		if ( ( new BYQ() )->daily_cache_refresh() ) {
 			\WP_CLI::success( 'BYQ caches refreshed successfully.' );
 		} else {
-			\WP_CLI::warning( 'BYQ cache refresh may have had issues - check logs.' );
+			\WP_CLI::warning( 'BYQ cache refresh failed: the death list or last death came back empty.' );
+			$failed[] = 'BYQ cache refresh';
 		}
 
-		// Build tv maze. A failure doesn't stop the rest of the run, but it
-		// fails the command at the end so the daily ping reports it.
+		// Build tv maze.
 		\WP_CLI::log( 'Downloading the TV Maze ICS.' );
-		$tvmaze_updated = $this->run_tvmaze();
+		if ( ! $this->run_tvmaze() ) {
+			$failed[] = 'TVMaze ICS update';
+		}
 
 		// Size-based rotation, before the day's check adds to the log;
 		// Log::append() has its own backstop. See docs/operations/cron-schedule.md#log-rotation.
@@ -232,13 +238,20 @@ class WP_CLI_LWTV_Generate {
 		\WP_CLI::log( sprintf( 'Running the debug checker. Day: %s ...', $day ) );
 		$this->run_debug_checker( $day );
 
+		// The checks walk whole post types and can leave tens of MB of posts and
+		// meta in the in-process object cache, which the warm-up below would
+		// otherwise start on top of. Runtime only: a persistent cache (Redis)
+		// keeps its data. See docs/operations/cron-schedule.md#daily-run.
+		wp_cache_flush_runtime();
+
 		// Search analytics keep 90 days. One DELETE, no HTTP.
 		\WP_CLI::log( sprintf( 'Pruned %d search log rows.', Search_Log_Store::prune( time() ) ) );
 
 		// A failed sync task only logs, so search can quietly miss posts.
-		// A gap doesn't stop the rest of the run; it fails the command at the end.
 		\WP_CLI::log( 'Checking the Meilisearch index counts...' );
-		$meili_counts_ok = $this->run_meili_counts();
+		if ( ! $this->run_meili_counts() ) {
+			$failed[] = 'Meilisearch index counts (run `wp lwtv meili counts`)';
+		}
 
 		// Only schedules: the requests run on Action Scheduler, not in this cron run.
 		// Daily with a 7-day TTL spreads the shows over the week.
@@ -255,20 +268,16 @@ class WP_CLI_LWTV_Generate {
 
 		// Warm the statistics caches so they're never stale for long with no edits.
 		\WP_CLI::log( 'Warming statistics caches...' );
-		( new Statistics_Cache_Warming() )->warm_all();
-		\WP_CLI::success( 'Statistics caches warmed.' );
+		$failed_warm_steps = ( new Statistics_Cache_Warming() )->warm_all();
+		if ( empty( $failed_warm_steps ) ) {
+			\WP_CLI::success( 'Statistics caches warmed.' );
+		} else {
+			\WP_CLI::warning( 'Statistics cache warm-up failed in: ' . implode( ', ', $failed_warm_steps ) . ' (see the [Statistics] lines in the PHP error log).' );
+			$failed[] = 'statistics cache warm-up (' . implode( ', ', $failed_warm_steps ) . ')';
+		}
 
-		// One error naming every failed step: WP_CLI::error() exits, so a
-		// second call would never be reached.
-		$failed = array();
-		if ( ! $tvmaze_updated ) {
-			$failed[] = 'the TVMaze ICS file was not updated';
-		}
-		if ( ! $meili_counts_ok ) {
-			$failed[] = 'a Meilisearch index does not match its published posts (run `wp lwtv meili counts`)';
-		}
 		if ( ! empty( $failed ) ) {
-			\WP_CLI::error( 'The daily run finished, but ' . implode( '; and ', $failed ) . '.' );
+			\WP_CLI::error( 'The daily run finished, but these steps failed: ' . implode( '; ', $failed ) . '.' );
 		}
 	}
 
