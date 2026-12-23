@@ -250,6 +250,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-conn
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-settings.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-typo-tolerance.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-settings-drift.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-count-drift.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-job.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-job-checks.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-compare-search.php';

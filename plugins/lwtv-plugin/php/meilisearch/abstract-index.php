@@ -93,6 +93,44 @@ abstract class Index {
 	abstract public function affected_by( string $post_type, int $post_id ): array;
 
 	/**
+	 * How many documents this index should hold: its published posts, by
+	 * the same rules documents() applies. An index that skips more (hidden
+	 * actors, protected pages) overrides this, so a deliberate gap never
+	 * reads as drift. Read straight from the posts table: wp_count_posts()
+	 * can come from a persistent object cache.
+	 *
+	 * @return int
+	 */
+	public function expected_count(): int {
+		global $wpdb;
+
+		$types = $this->post_types();
+		$in    = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- a fresh count is the point; $in is placeholders only.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_type IN ( {$in} )", $types ) );
+	}
+
+	/**
+	 * How many of this index's posts changed in the last $seconds, in any
+	 * status (an unpublish or a trash moves the count too). Their sync tasks
+	 * may not have run yet.
+	 *
+	 * @param int $seconds Window, seconds.
+	 * @return int
+	 */
+	public function recent_count( int $seconds ): int {
+		global $wpdb;
+
+		$types = $this->post_types();
+		$in    = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
+		$since = gmdate( 'Y-m-d H:i:s', time() - max( 0, $seconds ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- a fresh count is the point; $in is placeholders only.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status <> 'auto-draft' AND post_type IN ( {$in} ) AND post_modified_gmt >= %s", array_merge( $types, array( $since ) ) ) );
+	}
+
+	/**
 	 * Index uid for this environment.
 	 *
 	 * @return string
