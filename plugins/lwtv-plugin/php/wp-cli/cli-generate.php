@@ -18,6 +18,10 @@ use LWTV\Debugger\OnAir as OnAir_Debugger;
 use LWTV\Debugger\Watch_URLs as Watch_URLs_Debugger;
 use LWTV\Debugger\Log;
 use LWTV\Features\Missed_Schedule;
+use LWTV\Meilisearch\Client as Meili_Client;
+use LWTV\Meilisearch\Config as Meili_Config;
+use LWTV\Meilisearch\Count_Check;
+use LWTV\Meilisearch\Indexes as Meili_Indexes;
 use LWTV\Meilisearch\Search_Log_Store;
 use LWTV\Rest_API\BYQ;
 use LWTV\CPTs\Shows as CPT_Shows;
@@ -231,6 +235,11 @@ class WP_CLI_LWTV_Generate {
 		// Search analytics keep 90 days. One DELETE, no HTTP.
 		\WP_CLI::log( sprintf( 'Pruned %d search log rows.', Search_Log_Store::prune( time() ) ) );
 
+		// A failed sync task only logs, so search can quietly miss posts.
+		// A gap doesn't stop the rest of the run; it fails the command at the end.
+		\WP_CLI::log( 'Checking the Meilisearch index counts...' );
+		$meili_counts_ok = $this->run_meili_counts();
+
 		// Only schedules: the requests run on Action Scheduler, not in this cron run.
 		// Daily with a 7-day TTL spreads the shows over the week.
 		// See docs/operations/cron-schedule.md#daily-run.
@@ -249,9 +258,45 @@ class WP_CLI_LWTV_Generate {
 		( new Statistics_Cache_Warming() )->warm_all();
 		\WP_CLI::success( 'Statistics caches warmed.' );
 
+		// One error naming every failed step: WP_CLI::error() exits, so a
+		// second call would never be reached.
+		$failed = array();
 		if ( ! $tvmaze_updated ) {
-			\WP_CLI::error( 'The daily run finished, but the TVMaze ICS file was not updated.' );
+			$failed[] = 'the TVMaze ICS file was not updated';
 		}
+		if ( ! $meili_counts_ok ) {
+			$failed[] = 'a Meilisearch index does not match its published posts (run `wp lwtv meili counts`)';
+		}
+		if ( ! empty( $failed ) ) {
+			\WP_CLI::error( 'The daily run finished, but ' . implode( '; and ', $failed ) . '.' );
+		}
+	}
+
+	/**
+	 * Compare each Meilisearch index's document count with the posts it
+	 * should hold. Skipped (and passing) where Meilisearch isn't configured.
+	 *
+	 * @return bool False when an index drifted, is missing or can't be read.
+	 */
+	public function run_meili_counts(): bool {
+		$config = Meili_Config::load();
+		if ( ! $config->is_configured() ) {
+			\WP_CLI::log( 'Meilisearch is not configured here; skipped.' );
+			return true;
+		}
+
+		$client = new Meili_Client( $config );
+		$ok     = true;
+		foreach ( ( new Count_Check( new Meili_Indexes( $client, $config ), $client ) )->run() as $row ) {
+			if ( $row['failed'] ) {
+				$ok = false;
+				\WP_CLI::warning( $row['line'] );
+			} else {
+				\WP_CLI::log( $row['line'] );
+			}
+		}
+
+		return $ok;
 	}
 
 	/**
