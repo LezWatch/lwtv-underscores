@@ -54,6 +54,35 @@ class Ics_Feed {
 	}
 
 	/**
+	 * How many events start at or after $now.
+	 *
+	 * The feed runs from about a month back to a few months ahead, so a
+	 * working feed always has some. None at all means the feed is broken or
+	 * empty, which a well-formed body alone doesn't show. A local-time start
+	 * (TZID) is read as UTC: hours off at most, which doesn't matter here.
+	 *
+	 * @param  string $body ICS body.
+	 * @param  int    $now  Current timestamp.
+	 * @return int
+	 */
+	public static function upcoming_count( string $body, int $now ): int {
+		if ( ! preg_match_all( '/^DTSTART[^:\r\n]*:(\d{8})(?:T(\d{6}))?/mi', $body, $matches, PREG_SET_ORDER ) ) {
+			return 0;
+		}
+
+		$utc   = new \DateTimeZone( 'UTC' );
+		$count = 0;
+		foreach ( $matches as $match ) {
+			$start = \DateTimeImmutable::createFromFormat( '!Ymd His', $match[1] . ' ' . ( ( $match[2] ?? '' ) ?: '000000' ), $utc );
+			if ( false !== $start && $start->getTimestamp() >= $now ) {
+				++$count;
+			}
+		}
+
+		return $count;
+	}
+
+	/**
 	 * Whether the saved file is older than STALE_AFTER.
 	 *
 	 * @param  int $mtime File modification time; 0 when the file is missing.

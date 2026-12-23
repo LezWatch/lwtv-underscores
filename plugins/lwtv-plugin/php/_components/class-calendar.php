@@ -82,8 +82,9 @@ class Calendar implements Component {
 	 * Download TV Maze
 	 *
 	 * Saves the ICS data to a file so we're not overloading the API. The file
-	 * is only replaced by a complete calendar: an error status, an error page
-	 * or a cut-off body leaves the existing file alone.
+	 * is only replaced by a complete calendar with upcoming episodes: an error
+	 * status, an error page, a cut-off body or a feed with nothing upcoming
+	 * leaves the existing file alone.
 	 *
 	 * @param string|null $ics_file Location of ICS file (optional).
 	 *
@@ -108,6 +109,12 @@ class Calendar implements Component {
 		$body = (string) wp_remote_retrieve_body( $response );
 		if ( ! Ics_Feed::is_valid_response( $code, $body ) ) {
 			lwtv_plugin()->error_log( 'tvmaze', sprintf( 'ICS download returned HTTP %d without a complete calendar (%d bytes); kept the existing file.', $code, strlen( $body ) ) );
+			return false;
+		}
+
+		// A well-formed but empty or broken feed would blank the calendar page.
+		if ( 0 === Ics_Feed::upcoming_count( $body, time() ) ) {
+			lwtv_plugin()->error_log( 'tvmaze', sprintf( 'ICS download has no upcoming episodes (%d bytes); kept the existing file.', strlen( $body ) ) );
 			return false;
 		}
 
