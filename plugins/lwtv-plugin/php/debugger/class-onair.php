@@ -46,6 +46,8 @@ class OnAir {
 			foreach ( $collector->collect( $batch ) as $show ) {
 				$findings = array_merge( $findings, On_Air_Rules::evaluate( $show ) );
 			}
+
+			Scan::release_batch();
 		}
 
 		return Scan::finish(

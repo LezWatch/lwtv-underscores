@@ -58,6 +58,8 @@ Every wrapper follows the same pattern:
 | Sat | `Shows::find_shows_problems()`, `find_shows_no_imdb()` | SQL |
 | Sun | full FacetWP re-index (`FWP()->indexer->index()`), then `Watch_URLs::find_bad_watch_urls()` | HTTP, slow |
 
+Each scan walks a whole post type in batches (`<Collector>::BATCH`, 200 posts). Batching alone doesn't bound memory, because every batch's posts and meta stay in the runtime object cache and ACF's values store. So each loop calls `Scan::release_batch()` after a batch, which drops only this process's copy (a persistent cache such as Redis keeps its data). Measured cold on lwtv.local, that took Monday's queer check from a 179 MB peak to 39 MB (it had run out of memory at 256 MB on its own), Friday's from 107 to 6, Saturday's from 90 to 19 and Thursday's from 76 to 15.
+
 ### Why the HTTP jobs are spread out
 
 Only two checks make remote requests, and they are on different days so that a cron timeout still tells you which one caused it.
