@@ -30,6 +30,7 @@ use LWTV\Meilisearch\Build\Settings_Drift;
 use LWTV\Meilisearch\Build\Type_Option;
 use LWTV\Meilisearch\Client;
 use LWTV\Meilisearch\Config;
+use LWTV\Meilisearch\Count_Check;
 use LWTV\Meilisearch\Index;
 use LWTV\Meilisearch\Index_Jobs;
 use LWTV\Meilisearch\Index_Settings_Store;
@@ -135,6 +136,53 @@ class WP_CLI_LWTV_Meili {
 				\WP_CLI::warning( 'Settings differ from Search > Settings > Dictionary. Run `wp lwtv meili dictionary apply`.' );
 			}
 		}
+	}
+
+	/**
+	 * Compare each index's document count with the published posts it
+	 * should hold, by the index's own rules (no hidden actors, no
+	 * password-protected pages). The daily cron runs the same check.
+	 *
+	 * A gap no bigger than the posts changed in the last 10 minutes is
+	 * allowed: their sync tasks may not have run yet. Exits with an error
+	 * when an index drifted, is missing or can't be read.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--type=<type>]
+	 * : characters, shows, actors, content, or all. Default all.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp lwtv meili counts
+	 *     wp lwtv meili counts --type=characters
+	 *
+	 * @subcommand counts
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Associative arguments.
+	 */
+	public function counts( $args = array(), $assoc_args = array() ) {
+		$this->boot();
+
+		$types  = array_map( static fn( Index $index ): string => $index->type(), $this->selected( $assoc_args + array( 'type' => 'all' ) ) );
+		$rows   = ( new Count_Check( $this->indexes, $this->client ) )->run( $types );
+		$failed = array();
+		foreach ( $rows as $type => $row ) {
+			if ( $row['failed'] ) {
+				$failed[] = $type;
+				\WP_CLI::warning( $row['line'] . ' [' . $row['uid'] . ']' );
+			} else {
+				\WP_CLI::log( $row['line'] . ' [' . $row['uid'] . ']' );
+			}
+		}
+
+		if ( ! empty( $failed ) ) {
+			\WP_CLI::error( sprintf( 'Index counts off: %s. Run `wp lwtv meili reindex --type=<type>` to rebuild one.', implode( ', ', $failed ) ) );
+		}
+
+		$settling = array_filter( $rows, static fn( array $row ): bool => 0 !== (int) ( $row['count']['gap'] ?? 0 ) );
+		\WP_CLI::success( empty( $settling ) ? 'Every index matches its published posts.' : 'No index is off by more than its recent edits.' );
 	}
 
 	/**

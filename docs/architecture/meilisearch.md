@@ -144,6 +144,7 @@ When a front-end search is built on Meilisearch, it must fall back to regular Wo
 
 ```
 wp lwtv meili status   [--type=characters|shows|actors|content|all]
+wp lwtv meili counts   [--type=…]                     # documents vs published posts, per index (default all); errors on drift
 wp lwtv meili settings [--type=…]                     # create the index if missing, apply the defaults
 wp lwtv meili reindex  [--type=…] [--dry-run] [--fresh] [--batch=500]
 wp lwtv meili sync <id>                               # one post, in every index it affects
@@ -178,11 +179,21 @@ Hooks only queue work through `lwtv_plugin()->schedule_task()` (Action Scheduler
 
 Tasks are `lwtv_meili_characters_task`, `lwtv_meili_shows_task`, `lwtv_meili_actors_task` and `lwtv_meili_content_task`, each with the changed post's ID. A task re-syncs the post's own document in its own index (added if published, deleted otherwise, deleted if the post no longer exists), or fans out to `affected_by()` in 100-document requests.
 
-Failures are logged to the `meilisearch` debug topic (tick it under LezWatch.TV → Debugging) and dropped. To repair drift, run `wp lwtv meili reindex --type=all`: it re-sends every published post, then deletes every document whose `id` isn't in that set (`POST /indexes/{uid}/documents/delete` with `id NOT IN [...]`, built by `Build\Prune_Filter`, which refuses an empty set). Search keeps working throughout; `--fresh` empties the index first. Before it finishes, a job checks its own tasks for failures with `GET /tasks?uids=…`, `Index_Jobs::TASK_UIDS_PER_CHECK` (100) uids per request, so a big job's list never reaches a URI-length limit.
+Failures are logged to the `meilisearch` debug topic (tick it under LezWatch.TV → Debugging) and dropped, so the [count check](#count-check) is what notices them. To repair drift, run `wp lwtv meili reindex --type=all`: it re-sends every published post, then deletes every document whose `id` isn't in that set (`POST /indexes/{uid}/documents/delete` with `id NOT IN [...]`, built by `Build\Prune_Filter`, which refuses an empty set). Search keeps working throughout; `--fresh` empties the index first. Before it finishes, a job checks its own tasks for failures with `GET /tasks?uids=…`, `Index_Jobs::TASK_UIDS_PER_CHECK` (100) uids per request, so a big job's list never reaches a URI-length limit.
 
 Known gaps: force-deleting a published show or actor (skipping the trash) drops its link rows before any fan-out can read them, so dependent documents keep the old name until the next `reindex`. Deleting an actor removes their own document but doesn't update the characters and shows that named them. Renaming a tag or category doesn't re-sync the posts that carry it (no term hook): run `wp lwtv meili reindex --type=content`.
 
 The content task reads terms 5 seconds after `save_post`, so terms and meta the block editor saves after that hook fires are picked up.
+
+### Count check
+
+`Count_Check` compares each index's `numberOfDocuments` with the posts it should hold, and `Build\Count_Drift` decides whether the gap is drift. The daily cron runs it (it fails the run at the end, see [cron-schedule.md](../operations/cron-schedule.md#daily-run)), `wp lwtv meili counts` runs it by hand, and the Search → Settings Status tab shows it on each index row.
+
+The expected count is `Index::expected_count()`, by the index's own rules, so a deliberate gap isn't drift: shows and characters count published posts; actors count published actors less those marked `hide_all`; content counts published posts and pages without a password. It reads the posts table directly, not `wp_count_posts()`, which can come from the object cache.
+
+Threshold: a gap is allowed up to the number of the index's posts modified in the last 10 minutes (`Count_Drift::WINDOW`, any status but auto-draft, so a trash or unpublish counts). A save's sync task is queued 5 seconds out, but Action Scheduler's runner can take a minute or two to reach it, and a bulk edit queues many. Past those, there's no slack: a reindex prunes stale documents, so a settled index matches exactly. A gap from a recent change that never lands still shows up on the next day's run. Drift while Meilisearch reports `isIndexing` is printed but doesn't fail the run. A missing index or an unreachable server does fail it. Where Meilisearch isn't configured the step is skipped.
+
+A missing document means a sync task failed or never ran (check the `meilisearch` debug topic); an extra one usually means a hard delete whose task failed. Either way, `wp lwtv meili reindex --type=<type>` repairs it.
 
 ## Search Compare
 

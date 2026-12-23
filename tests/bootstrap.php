@@ -122,6 +122,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/_components/interface-compon
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/_components/interface-templater.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/_components/class-transients.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/calendar/build/class-agenda.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/calendar/build/class-ics-feed.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-issue-registry.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-findings.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-baseline.php';
@@ -249,6 +250,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-conn
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-search-settings.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-typo-tolerance.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-settings-drift.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-count-drift.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-index-job.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-job-checks.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/meilisearch/build/class-compare-search.php';

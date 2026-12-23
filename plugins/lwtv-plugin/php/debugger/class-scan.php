@@ -18,6 +18,35 @@ use LWTV\Queeries\Post_Type;
 class Scan {
 
 	/**
+	 * Drop what one batch left in this process's memory.
+	 *
+	 * Batching alone doesn't bound memory: each batch's posts and meta (and the
+	 * actors and shows they link to) stay in the runtime object cache, and ACF
+	 * keeps every loaded field value in its own store. Over a full scan that
+	 * added up to about 180 MB for the Monday queer check. Call this after each
+	 * batch.
+	 *
+	 * Flushing the runtime cache clears only this request's in-memory copy; a
+	 * persistent object cache (Redis) keeps its entries. Without runtime-flush
+	 * support the object cache is left alone rather than deleting entries from
+	 * a shared cache. Same approach as Export_JSON::release_raw_batch().
+	 *
+	 * @return void
+	 */
+	public static function release_batch(): void {
+		if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' ) ) {
+			wp_cache_flush_runtime();
+		}
+
+		if ( function_exists( 'acf_get_store' ) ) {
+			$values = acf_get_store( 'values' );
+			if ( $values ) {
+				$values->reset();
+			}
+		}
+	}
+
+	/**
 	 * Write a check's findings. The only place that does.
 	 *
 	 * @param  string $key   Findings key.

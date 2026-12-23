@@ -71,6 +71,8 @@ class Actors {
 			foreach ( $collector->collect( $batch ) as $actor ) {
 				$findings = array_merge( $findings, Actor_Rules::evaluate( $actor ) );
 			}
+
+			Scan::release_batch();
 		}
 
 		return Scan::finish(
@@ -229,6 +231,8 @@ class Actors {
 			foreach ( $collector->collect( $batch ) as $actor ) {
 				$findings = array_merge( $findings, Actor_Completeness_Rules::evaluate( $actor ) );
 			}
+
+			Scan::release_batch();
 		}
 
 		return Scan::finish(
@@ -263,6 +267,8 @@ class Actors {
 			foreach ( $collector->collect( Imdb_Rules::ACTOR, $batch ) as $actor ) {
 				$findings = array_merge( $findings, Imdb_Rules::evaluate( Imdb_Rules::ACTOR, $actor ) );
 			}
+
+			Scan::release_batch();
 		}
 
 		return Scan::finish(

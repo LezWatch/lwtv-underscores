@@ -69,6 +69,8 @@ class Characters {
 			foreach ( $collector->collect( $batch ) as $character ) {
 				$findings = array_merge( $findings, Byq_Rules::evaluate( $character ) );
 			}
+
+			Scan::release_batch();
 		}
 
 		return Scan::finish(
@@ -104,6 +106,8 @@ class Characters {
 			foreach ( $collector->collect( $batch ) as $character ) {
 				$findings = array_merge( $findings, Character_Rules::evaluate( $character ) );
 			}
+
+			Scan::release_batch();
 		}
 
 		return Scan::finish(

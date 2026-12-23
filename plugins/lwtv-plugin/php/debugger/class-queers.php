@@ -53,6 +53,8 @@ class Queers {
 
 				$findings = array_merge( $findings, Queer_Rules::evaluate( $character ) );
 			}
+
+			Scan::release_batch();
 		}
 
 		// If this is WP-CLI, finish progress bar.

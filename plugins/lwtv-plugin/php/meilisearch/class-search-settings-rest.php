@@ -376,6 +376,7 @@ class Search_Settings_Rest {
 				'label'            => $index->label(),
 				'state'            => Index_State::UNKNOWN,
 				'documents'        => null,
+				'count'            => null,
 				'indexing'         => false,
 				'settings_drift'   => array(),
 				'customised'       => array(),
@@ -405,6 +406,8 @@ class Search_Settings_Rest {
 				if ( Index_State::EXISTS === $state && is_array( $stats ) ) {
 					$row['documents'] = (int) ( $stats['numberOfDocuments'] ?? 0 );
 					$row['indexing']  = ! empty( $stats['isIndexing'] );
+					// Expected vs actual, as the daily cron checks it.
+					$row['count'] = Count_Check::compare( $index, $row['documents'] );
 
 					$live = $this->client->get_settings( $index->uid() );
 					if ( is_array( $live ) ) {

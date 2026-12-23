@@ -53,6 +53,21 @@ class Content_Index extends Index {
 	}
 
 	/**
+	 * Published posts and pages without a password, as Content_Document::eligible() allows.
+	 *
+	 * @return int
+	 */
+	public function expected_count(): int {
+		global $wpdb;
+
+		$types = $this->post_types();
+		$in    = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- a fresh count is the point; $in is placeholders only.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_password = '' AND post_type IN ( {$in} )", $types ) );
+	}
+
+	/**
 	 * Content documents quote no other post: only a post's own change
 	 * touches its document.
 	 *

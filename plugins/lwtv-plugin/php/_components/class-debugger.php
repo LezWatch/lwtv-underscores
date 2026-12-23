@@ -54,6 +54,15 @@ class Debugger implements Component, Templater {
 	private static array $reported = array();
 
 	/**
+	 * How many times error_log() ran this request, by lowercased type.
+	 *
+	 * Static so every instance shares it, like the memos above.
+	 *
+	 * @var array<string, int>
+	 */
+	private static array $error_counts = array();
+
+	/**
 	 * Init the component. Hooks go in here.
 	 *
 	 * @return void
@@ -74,6 +83,7 @@ class Debugger implements Component, Templater {
 			'is_topic_enabled' => array( $this, 'is_topic_enabled' ),
 			'debug_log'        => array( $this, 'debug_log' ),
 			'error_log'        => array( $this, 'error_log' ),
+			'error_count'      => array( $this, 'error_count' ),
 		);
 	}
 
@@ -340,7 +350,26 @@ class Debugger implements Component, Templater {
 	 * @return void
 	 */
 	public function error_log( $type = 'debug', $message = '' ): void {
+		$key                        = strtolower( (string) $type );
+		self::$error_counts[ $key ] = ( self::$error_counts[ $key ] ?? 0 ) + 1;
+
 		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		error_log( '[' . ucwords( $type ) . '] ' . $message );
+	}
+
+	/**
+	 * How many times error_log() has run for a type so far this request.
+	 *
+	 * Lets a caller see that the code it ran logged an error even when that
+	 * code caught its own exception: compare the count before and after. The
+	 * statistics warm-up does this to name the steps that failed. See
+	 * docs/operations/cron-schedule.md#daily-run.
+	 *
+	 * @param string $type The type, as passed to error_log(). Case is ignored.
+	 *
+	 * @return int
+	 */
+	public function error_count( string $type ): int {
+		return self::$error_counts[ strtolower( $type ) ] ?? 0;
 	}
 }

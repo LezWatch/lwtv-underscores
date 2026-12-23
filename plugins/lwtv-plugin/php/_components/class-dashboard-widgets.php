@@ -3,7 +3,8 @@
  * Dashboard Widget
  *
  * The "LezWatch.TV Tools" Data Health widget: validation problems grouped by
- * severity for editors, plus stalled checks for admins. Background jobs are
+ * severity for editors, plus stalled checks and a stale TVMaze calendar for
+ * admins. Background jobs are
  * in the Site Pulse widget. See docs/architecture/validation-screen.md#dashboard-widget.
  */
 
@@ -48,20 +49,25 @@ class Dashboard_Widgets implements Component {
 	public function check_dashboard_content() {
 		// Admin here means "can open Watch Data Check": it decides both the
 		// stale-check warnings and whether the watch rows appear at all.
-		$is_admin = current_user_can( Watch_Data_Check::CAPABILITY );
-		$report   = Health_Report::build( Validation::health_checks(), time(), $is_admin );
-		$titles   = array(
+		$is_admin  = current_user_can( Watch_Data_Check::CAPABILITY );
+		$ics_mtime = $is_admin ? $this->ics_mtime() : null;
+		$report    = Health_Report::build( Validation::health_checks(), time(), $is_admin, $ics_mtime );
+		$titles    = array(
 			'fix_now'   => __( 'Fix now', 'lwtv-underscores' ),
 			'attention' => __( 'Needs attention', 'lwtv-underscores' ),
 			'backlog'   => __( 'Backlog', 'lwtv-underscores' ),
 		);
-		$icons    = array(
+		$icons     = array(
 			'fix_now'   => 'warning',
 			'attention' => 'flag',
 			'backlog'   => 'archive',
 		);
 
 		echo '<div class="main lwtv-dash lwtv-health">';
+
+		if ( null !== $report['ics_stale'] ) {
+			$this->render_ics_stale( $report['ics_stale']['last'] );
+		}
 
 		if ( ! empty( $report['stale'] ) ) {
 			$this->render_stale( $report['stale'] );
@@ -100,6 +106,46 @@ class Dashboard_Widgets implements Component {
 		}
 		echo '<a href="' . esc_url( admin_url( 'admin.php?page=' . Validation::PAGE ) ) . '" class="button button-secondary lwtv-dash-button">' . esc_html__( 'Go to the Tools Dashboard', 'lwtv-underscores' ) . '</a>';
 		echo '</div></div>';
+	}
+
+	/**
+	 * When the TVMaze calendar file last changed: 0 when it's missing.
+	 *
+	 * @return int
+	 */
+	private function ics_mtime(): int {
+		$path = ( new Calendar() )->tvmaze_ics_path();
+		clearstatcache( true, $path );
+
+		return (int) ( is_file( $path ) ? filemtime( $path ) : 0 );
+	}
+
+	/**
+	 * The stale-calendar card (admins only; Health_Report leaves `ics_stale`
+	 * null for everyone else). The nightly cron rewrites the file, so an old
+	 * one means the cron or the TVMaze download stopped.
+	 *
+	 * @param int $last File modification time; 0 when the file is missing.
+	 */
+	private function render_ics_stale( int $last ): void {
+		$pill = $last ? __( 'Out of date', 'lwtv-underscores' ) : __( 'Missing', 'lwtv-underscores' );
+
+		$this->open_card( 'lwtv-health-ics', 'calendar-alt', __( 'TVMaze calendar', 'lwtv-underscores' ), 'warn', $pill );
+
+		echo '<p>';
+		if ( $last ) {
+			printf(
+				/* translators: %s: how long ago, e.g. "3 days". */
+				esc_html__( 'TVMaze calendar last updated %s ago.', 'lwtv-underscores' ),
+				esc_html( human_time_diff( $last ) )
+			);
+		} else {
+			esc_html_e( 'The TVMaze calendar file is missing.', 'lwtv-underscores' );
+		}
+		echo ' ' . esc_html__( 'The daily cron should refresh it every night, so check that it is still running.', 'lwtv-underscores' );
+		echo '</p>';
+
+		$this->close_card();
 	}
 
 	/**

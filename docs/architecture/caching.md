@@ -113,7 +113,7 @@ A burst of edits collapses into one comprehensive warm on Action Scheduler (`Tra
 - `Statistics_Cache_Warming::warm_all()` clears the deadline when it finishes.
 - Without Action Scheduler no warm is scheduled. The daily cron still calls `warm_all()` (see [cron-schedule.md](../operations/cron-schedule.md#daily-run)), and pages rebuild lazily.
 
-`warm_all()` runs each step in its own `try`/`catch`, so one failing builder cannot abort the rest. Warming calls each builder's normal cached path, so it rebuilds only keys that are missing (usually because invalidation just cleared them).
+`warm_all()` runs each step in its own `try`/`catch`, so one failing builder cannot abort the rest. It returns the names of the steps that failed: a step fails if it throws, or if it logs a `statistics` or `death` error while it runs (most builders catch their own exceptions and only log them, so `warm_all()` compares `lwtv_plugin()->error_count()` before and after each step). The Action Scheduler warm ignores the list; the daily cron fails its run on it (see [cron-schedule.md](../operations/cron-schedule.md#daily-run)). Warming calls each builder's normal cached path, so it rebuilds only keys that are missing (usually because invalidation just cleared them).
 
 ### Warm call to stats view
 

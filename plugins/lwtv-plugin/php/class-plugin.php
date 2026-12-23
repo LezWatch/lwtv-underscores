@@ -35,6 +35,7 @@ use LWTV\_Helpers\Utils;
  * @method bool   is_debug_mode()                             \_Components\Debugger
  * @method bool   is_topic_enabled( string $topic )           \_Components\Debugger
  * @method void   error_log( $type = 'debug', $message = '' ) \_Components\Debugger
+ * @method int    error_count( string $type )                 \_Components\Debugger
  * @method void   debug_log( $type = 'debug', $message = '' ) \_Components\Debugger
  *
  * GRADING

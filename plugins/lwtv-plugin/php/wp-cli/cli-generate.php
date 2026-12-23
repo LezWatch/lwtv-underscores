@@ -6,6 +6,7 @@
  */
 
 use LWTV\_Components\Calendar;
+use LWTV\Calendar\Build\Ics_Feed;
 use LWTV\_Components\Of_The_Day;
 use LWTV\Debugger\Actors as Actors_Debugger;
 use LWTV\Debugger\Characters as Characters_Debugger;
@@ -17,6 +18,10 @@ use LWTV\Debugger\OnAir as OnAir_Debugger;
 use LWTV\Debugger\Watch_URLs as Watch_URLs_Debugger;
 use LWTV\Debugger\Log;
 use LWTV\Features\Missed_Schedule;
+use LWTV\Meilisearch\Client as Meili_Client;
+use LWTV\Meilisearch\Config as Meili_Config;
+use LWTV\Meilisearch\Count_Check;
+use LWTV\Meilisearch\Indexes as Meili_Indexes;
 use LWTV\Meilisearch\Search_Log_Store;
 use LWTV\Rest_API\BYQ;
 use LWTV\CPTs\Shows as CPT_Shows;
@@ -201,18 +206,25 @@ class WP_CLI_LWTV_Generate {
 		\WP_CLI::log( 'Updating the lists...' );
 		$this->run_update_lists();
 
+		// Steps that fail don't stop the rest of the run. They're collected here
+		// and fail the command once, at the end, so the daily ping reports them.
+		// See docs/operations/cron-schedule.md#daily-run.
+		$failed = array();
+
 		// Refresh BYQ (Bury Your Queers) caches daily to ensure fresh death data
 		\WP_CLI::log( 'Refreshing BYQ death caches...' );
-		$byq_refresh = ( new BYQ() )->daily_cache_refresh();
-		if ( $byq_refresh ) {
+		if ( ( new BYQ() )->daily_cache_refresh() ) {
 			\WP_CLI::success( 'BYQ caches refreshed successfully.' );
 		} else {
-			\WP_CLI::warning( 'BYQ cache refresh may have had issues - check logs.' );
+			\WP_CLI::warning( 'BYQ cache refresh failed: the death list or last death came back empty.' );
+			$failed[] = 'BYQ cache refresh';
 		}
 
-		// Build tv maze:
+		// Build tv maze.
 		\WP_CLI::log( 'Downloading the TV Maze ICS.' );
-		$this->run_tvmaze();
+		if ( ! $this->run_tvmaze() ) {
+			$failed[] = 'TVMaze ICS update';
+		}
 
 		// Size-based rotation, before the day's check adds to the log;
 		// Log::append() has its own backstop. See docs/operations/cron-schedule.md#log-rotation.
@@ -226,8 +238,20 @@ class WP_CLI_LWTV_Generate {
 		\WP_CLI::log( sprintf( 'Running the debug checker. Day: %s ...', $day ) );
 		$this->run_debug_checker( $day );
 
+		// The checks walk whole post types and can leave tens of MB of posts and
+		// meta in the in-process object cache, which the warm-up below would
+		// otherwise start on top of. Runtime only: a persistent cache (Redis)
+		// keeps its data. See docs/operations/cron-schedule.md#daily-run.
+		wp_cache_flush_runtime();
+
 		// Search analytics keep 90 days. One DELETE, no HTTP.
 		\WP_CLI::log( sprintf( 'Pruned %d search log rows.', Search_Log_Store::prune( time() ) ) );
+
+		// A failed sync task only logs, so search can quietly miss posts.
+		\WP_CLI::log( 'Checking the Meilisearch index counts...' );
+		if ( ! $this->run_meili_counts() ) {
+			$failed[] = 'Meilisearch index counts (run `wp lwtv meili counts`)';
+		}
 
 		// Only schedules: the requests run on Action Scheduler, not in this cron run.
 		// Daily with a 7-day TTL spreads the shows over the week.
@@ -244,8 +268,44 @@ class WP_CLI_LWTV_Generate {
 
 		// Warm the statistics caches so they're never stale for long with no edits.
 		\WP_CLI::log( 'Warming statistics caches...' );
-		( new Statistics_Cache_Warming() )->warm_all();
-		\WP_CLI::success( 'Statistics caches warmed.' );
+		$failed_warm_steps = ( new Statistics_Cache_Warming() )->warm_all();
+		if ( empty( $failed_warm_steps ) ) {
+			\WP_CLI::success( 'Statistics caches warmed.' );
+		} else {
+			\WP_CLI::warning( 'Statistics cache warm-up failed in: ' . implode( ', ', $failed_warm_steps ) . ' (see the [Statistics] lines in the PHP error log).' );
+			$failed[] = 'statistics cache warm-up (' . implode( ', ', $failed_warm_steps ) . ')';
+		}
+
+		if ( ! empty( $failed ) ) {
+			\WP_CLI::error( 'The daily run finished, but these steps failed: ' . implode( '; ', $failed ) . '.' );
+		}
+	}
+
+	/**
+	 * Compare each Meilisearch index's document count with the posts it
+	 * should hold. Skipped (and passing) where Meilisearch isn't configured.
+	 *
+	 * @return bool False when an index drifted, is missing or can't be read.
+	 */
+	public function run_meili_counts(): bool {
+		$config = Meili_Config::load();
+		if ( ! $config->is_configured() ) {
+			\WP_CLI::log( 'Meilisearch is not configured here; skipped.' );
+			return true;
+		}
+
+		$client = new Meili_Client( $config );
+		$ok     = true;
+		foreach ( ( new Count_Check( new Meili_Indexes( $client, $config ), $client ) )->run() as $row ) {
+			if ( $row['failed'] ) {
+				$ok = false;
+				\WP_CLI::warning( $row['line'] );
+			} else {
+				\WP_CLI::log( $row['line'] );
+			}
+		}
+
+		return $ok;
 	}
 
 	/**
@@ -324,24 +384,41 @@ class WP_CLI_LWTV_Generate {
 
 	/**
 	 * Regenerate the TV Maze ICS file.
+	 *
+	 * Passes only when this run rewrote the file. A failed download keeps the
+	 * old file in use, so the warning says how old it is.
+	 *
+	 * @return bool True when the file was updated.
 	 */
-	public function run_tvmaze() {
-		// Download the TV Maze ICS file.
-		( new Calendar() )->download_tvmaze();
+	public function run_tvmaze(): bool {
+		$calendar = new Calendar();
+		$started  = time();
 
-		$ics_file = ( new Calendar() )->get_tvmaze_ics();
+		$downloaded = $calendar->download_tvmaze();
 
-		if ( false === $ics_file ) {
-			\WP_CLI::warning( 'The TVMaze file is missing.' );
-		}
+		// file_exists() and filemtime() read PHP's stat cache; clear it first.
+		clearstatcache( true, $calendar->tvmaze_ics_path() );
+		$ics_file = $calendar->get_tvmaze_ics();
+		$mtime    = ( false === $ics_file ) ? 0 : (int) filemtime( $ics_file );
 
-		$file_time = filemtime( $ics_file );
-
-		if ( file_exists( $ics_file ) && $file_time <= strtotime( '+1 sec' ) ) {
+		if ( $downloaded && $mtime >= $started ) {
 			\WP_CLI::success( 'TVMaze updated successfully.' );
-		} else {
-			\WP_CLI::warning( 'TVMaze was not able to be updated.' );
+			return true;
 		}
+
+		if ( 0 === $mtime ) {
+			\WP_CLI::warning( 'TVMaze download failed and there is no ICS file. The calendar is empty. Check the tvmaze error log.' );
+		} else {
+			\WP_CLI::warning(
+				sprintf(
+					'TVMaze download failed. The ICS file was last updated %s UTC%s. Check the tvmaze error log.',
+					gmdate( 'Y-m-d H:i', $mtime ),
+					Ics_Feed::is_stale( $mtime, time() ) ? ' and is stale' : ''
+				)
+			);
+		}
+
+		return false;
 	}
 
 	/**
