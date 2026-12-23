@@ -36,7 +36,7 @@ Every wrapper follows the same pattern:
 
 1. `run_update_lists()`: caches the published show and actor counts (`lwtv_count_shows`, `lwtv_count_actors`) for 24 hours.
 2. `BYQ::daily_cache_refresh()`: invalidates and re-warms the Bury Your Queers death caches (see [caching.md](../architecture/caching.md#bury-your-queers-caches)).
-3. `run_tvmaze()`: downloads the TVMaze ICS file.
+3. `run_tvmaze()`: downloads the TVMaze ICS file. It passes only if this run rewrote the file; otherwise it warns with the file's last update time, and says "stale" once that's more than 25 hours old (`Ics_Feed::STALE_AFTER`). A failure doesn't stop the later steps, but `run_cron_daily()` exits non-zero at the end, so the daily ping reports it. Run alone, `wp lwtv generate tvmaze` exits non-zero right away. See [calendar.md](../architecture/calendar.md#pipeline).
 4. `Debugger\Log::rotate()`: rotates the debug log. See [Log rotation](#log-rotation).
 5. `run_debug_checker( gmdate( 'D' ) )`: that day's debugger checks.
 6. `Search_Log_Store::prune()`: deletes search analytics rows older than 90 days (Meilisearch search log, one SQL DELETE, no HTTP). See [Search analytics](../architecture/meilisearch.md#search-analytics). `wp lwtv meili analytics prune` runs the same step by hand.

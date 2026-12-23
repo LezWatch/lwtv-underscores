@@ -6,6 +6,7 @@
  */
 
 use LWTV\_Components\Calendar;
+use LWTV\Calendar\Build\Ics_Feed;
 use LWTV\_Components\Of_The_Day;
 use LWTV\Debugger\Actors as Actors_Debugger;
 use LWTV\Debugger\Characters as Characters_Debugger;
@@ -210,9 +211,10 @@ class WP_CLI_LWTV_Generate {
 			\WP_CLI::warning( 'BYQ cache refresh may have had issues - check logs.' );
 		}
 
-		// Build tv maze:
+		// Build tv maze. A failure doesn't stop the rest of the run, but it
+		// fails the command at the end so the daily ping reports it.
 		\WP_CLI::log( 'Downloading the TV Maze ICS.' );
-		$this->run_tvmaze();
+		$tvmaze_updated = $this->run_tvmaze();
 
 		// Size-based rotation, before the day's check adds to the log;
 		// Log::append() has its own backstop. See docs/operations/cron-schedule.md#log-rotation.
@@ -246,6 +248,10 @@ class WP_CLI_LWTV_Generate {
 		\WP_CLI::log( 'Warming statistics caches...' );
 		( new Statistics_Cache_Warming() )->warm_all();
 		\WP_CLI::success( 'Statistics caches warmed.' );
+
+		if ( ! $tvmaze_updated ) {
+			\WP_CLI::error( 'The daily run finished, but the TVMaze ICS file was not updated.' );
+		}
 	}
 
 	/**
@@ -324,24 +330,41 @@ class WP_CLI_LWTV_Generate {
 
 	/**
 	 * Regenerate the TV Maze ICS file.
+	 *
+	 * Passes only when this run rewrote the file. A failed download keeps the
+	 * old file in use, so the warning says how old it is.
+	 *
+	 * @return bool True when the file was updated.
 	 */
-	public function run_tvmaze() {
-		// Download the TV Maze ICS file.
-		( new Calendar() )->download_tvmaze();
+	public function run_tvmaze(): bool {
+		$calendar = new Calendar();
+		$started  = time();
 
-		$ics_file = ( new Calendar() )->get_tvmaze_ics();
+		$downloaded = $calendar->download_tvmaze();
 
-		if ( false === $ics_file ) {
-			\WP_CLI::warning( 'The TVMaze file is missing.' );
-		}
+		// file_exists() and filemtime() read PHP's stat cache; clear it first.
+		clearstatcache( true, $calendar->tvmaze_ics_path() );
+		$ics_file = $calendar->get_tvmaze_ics();
+		$mtime    = ( false === $ics_file ) ? 0 : (int) filemtime( $ics_file );
 
-		$file_time = filemtime( $ics_file );
-
-		if ( file_exists( $ics_file ) && $file_time <= strtotime( '+1 sec' ) ) {
+		if ( $downloaded && $mtime >= $started ) {
 			\WP_CLI::success( 'TVMaze updated successfully.' );
-		} else {
-			\WP_CLI::warning( 'TVMaze was not able to be updated.' );
+			return true;
 		}
+
+		if ( 0 === $mtime ) {
+			\WP_CLI::warning( 'TVMaze download failed and there is no ICS file. The calendar is empty. Check the tvmaze error log.' );
+		} else {
+			\WP_CLI::warning(
+				sprintf(
+					'TVMaze download failed. The ICS file was last updated %s UTC%s. Check the tvmaze error log.',
+					gmdate( 'Y-m-d H:i', $mtime ),
+					Ics_Feed::is_stale( $mtime, time() ) ? ' and is stale' : ''
+				)
+			);
+		}
+
+		return false;
 	}
 
 	/**

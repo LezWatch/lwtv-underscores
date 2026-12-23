@@ -7,6 +7,7 @@ Code: [plugins/lwtv-plugin/php/calendar/](../../plugins/lwtv-plugin/php/calendar
 ## Pipeline
 
 1. `wp lwtv generate tvmaze` (daily, see [cron-schedule.md](../operations/cron-schedule.md)) downloads the TVMaze ICS file.
+   `Calendar::download_tvmaze()` replaces `uploads/tvmaze.ics` only with a complete calendar: an HTTP 200 whose body starts with `BEGIN:VCALENDAR` and contains `END:VCALENDAR` (`Calendar\Build\Ics_Feed::is_valid_response()`). An error status, an error page or a cut-off body is logged to the `tvmaze` error log and the old file stays. The new file is written beside the old one and renamed into place, and a missing file is created.
 2. `Calendar\ICS_Parser::generate_by_date()` returns the episodes in the requested range.
 3. `Calendar\Generate_Calendar::make()` groups them by `Y-m-d` airdate and show. Episodes of one show with the same timestamp are one "binge" entry with several titles (`binge_it()`). A show that airs twice on one day at different times gets a second entry keyed `<name>.lwtv-<date>`.
 4. `Calendar\Data_Processor::process_calendar_data()` resolves each TVMaze show name to a local show once (`Names::resolve()`) and adds the display fields. The result is cached for a day.
