@@ -46,6 +46,8 @@ class Shows {
 			foreach ( $collector->collect( $batch ) as $show ) {
 				$findings = array_merge( $findings, Show_Rules::evaluate( $show ) );
 			}
+
+			Scan::release_batch();
 		}
 
 		return Scan::finish(
@@ -177,6 +179,8 @@ class Shows {
 			foreach ( $collector->collect( Imdb_Rules::SHOW, $batch ) as $show ) {
 				$findings = array_merge( $findings, Imdb_Rules::evaluate( Imdb_Rules::SHOW, $show ) );
 			}
+
+			Scan::release_batch();
 		}
 
 		return Scan::finish(
