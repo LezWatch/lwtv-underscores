@@ -43,9 +43,11 @@ class Characters_Builder {
 		$characters = array();
 
 		try {
-			// Query to get all characters with show group data and death status.
-			// Join on ACF repeater sub-field keys (lezchars_show_group_0_appears, etc.) to filter
-			// to characters who have show relationships; DISTINCT avoids duplicates from multiple rows.
+			// Characters with a show relationship whose appears years mention $year,
+			// with death status. Join on ACF repeater sub-field keys
+			// (lezchars_show_group_0_appears, etc.); DISTINCT avoids duplicates from
+			// multiple rows. The year match is only a prefilter (see
+			// appears_year_like()): check_character_appeared_in_year() decides.
 			$query = "SELECT DISTINCT
 				c.ID,
 				c.post_name as slug,
@@ -66,13 +68,12 @@ class Characters_Builder {
 			INNER JOIN {$wpdb->postmeta} appears_meta ON c.ID = appears_meta.post_id
 			WHERE c.post_type = 'post_type_characters'
 				AND c.post_status = 'publish'
-				AND appears_meta.meta_key LIKE 'lezchars_show_group_%_appears'
-				AND appears_meta.meta_value IS NOT NULL
-				AND appears_meta.meta_value != ''
-			ORDER BY c.post_title ASC";
+				AND appears_meta.meta_key LIKE 'lezchars_show_group_%%_appears'
+				AND appears_meta.meta_value LIKE %s
+			ORDER BY c.post_title ASC, c.ID ASC";
 
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- No user input in query
-			$results = $wpdb->get_results( $query, ARRAY_A );
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table names only; the year goes through prepare().
+			$results = $wpdb->get_results( $wpdb->prepare( $query, $this->appears_year_like( $year ) ), ARRAY_A );
 
 			// Prime meta once so the per-character get_field()/get_post_meta() below hit cache.
 			$prime_ids = array_values( array_filter( array_map( static fn( $r ) => (int) $r['ID'], (array) $results ) ) );
@@ -185,18 +186,20 @@ class Characters_Builder {
 
 		try {
 			// Same character selection as get_characters_for_year(): everyone with
-			// a show relationship; we filter to the year per character below.
+			// a show relationship whose appears years mention $year; the year is
+			// checked properly per character below. Ordered so the busiest-actor
+			// tie-break (Standouts::busiest() keeps the first it meets) is stable.
 			$query = "SELECT DISTINCT c.ID
 				FROM {$wpdb->posts} c
 				INNER JOIN {$wpdb->postmeta} appears_meta ON c.ID = appears_meta.post_id
 				WHERE c.post_type = 'post_type_characters'
 					AND c.post_status = 'publish'
-					AND appears_meta.meta_key LIKE 'lezchars_show_group_%_appears'
-					AND appears_meta.meta_value IS NOT NULL
-					AND appears_meta.meta_value != ''";
+					AND appears_meta.meta_key LIKE 'lezchars_show_group_%%_appears'
+					AND appears_meta.meta_value LIKE %s
+				ORDER BY c.ID ASC";
 
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- No user input in query
-			$results = $wpdb->get_results( $query, ARRAY_A );
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table names only; the year goes through prepare().
+			$results = $wpdb->get_results( $wpdb->prepare( $query, $this->appears_year_like( $year ) ), ARRAY_A );
 
 			$prime_ids = array_values( array_filter( array_map( static fn( $r ) => (int) $r['ID'], (array) $results ) ) );
 			if ( ! empty( $prime_ids ) ) {
@@ -258,6 +261,25 @@ class Characters_Builder {
 		}
 
 		return $stats;
+	}
+
+	/**
+	 * LIKE pattern for an appears sub-field row that mentions the year.
+	 *
+	 * ACF stores the appears years serialized, e.g. a:2:{i:0;s:4:"2025";i:1;s:4:"2026";}.
+	 * Narrowing on that in SQL means only the year's characters, not every
+	 * character with a show, have their meta loaded and get_field() called. That
+	 * was about 200 MB on a cold cache. The pattern matches the bare year, so it
+	 * also catches years stored as integers. A false positive only costs one
+	 * extra character to check: check_character_appeared_in_year() still decides.
+	 * See docs/statistics/data-model.md#repeaters.
+	 *
+	 * @param int $year The year.
+	 * @return string
+	 */
+	private function appears_year_like( int $year ): string {
+		global $wpdb;
+		return '%' . $wpdb->esc_like( (string) $year ) . '%';
 	}
 
 	/**

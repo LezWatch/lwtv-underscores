@@ -28,6 +28,8 @@ So queries match sub-field keys with `LIKE`, sometimes with a `REGEXP` as well (
 
 The `appears` sub-field is a multi-select, so its single meta value is a serialized array of year strings. `maybe_unserialize()` it in PHP. A lone year can come back as a plain string instead of a one-item array, so wrap it (`Actors::generate_active_this_year()`, `On_Air_Optimized`).
 
+To find one year's characters, narrow in SQL first: `meta_value LIKE '%2026%'` on the `lezchars_show_group_%_appears` rows matches both the serialized and the plain-string form. Then check the year properly in PHP, since the `LIKE` is only a prefilter. Loading every character's show group to filter in PHP primes about 180,000 meta rows and costs about 200 MB on a cold cache. `Characters_Builder::get_characters_for_year()` and `get_overview_character_stats()` do this through `appears_year_like()`.
+
 ### Relationship fields
 
 `lezchars_actor` is an ACF relationship field. It's stored as one serialized array of actor IDs per character, with no per-actor meta row. SQL can't `COUNT` or join through it. The pattern is to pull one `(post_id, meta_value)` row per published character in a single query, then unserialize and count in PHP. Filter the array to positive integer IDs (`array_filter( array_map( 'absint', … ) )`) so stray zeros and non-numeric values drop out. `Character_Actor_Leaders`, `Actors`, `Character_Queer_Cast_Firsts` and `Unknown_Actor` all use this shape. Any ordering on that count has to happen in PHP after the query.
