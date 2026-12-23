@@ -4,7 +4,8 @@
  *
  * Turns each validation check's counts into what the "LezWatch.TV Tools"
  * dashboard widget shows: rows grouped by severity and (for admins) the
- * checks that have stopped running. Background jobs are in Site Pulse.
+ * checks that have stopped running and whether the TVMaze calendar file has
+ * gone stale. Background jobs are in Site Pulse.
  *
  * Pure. Validation::health_checks() gathers the inputs and the widget renders
  * the result. See docs/architecture/validation-screen.md#dashboard-widget.
@@ -13,6 +14,8 @@
  */
 
 namespace LWTV\Admin_Menu\Build;
+
+use LWTV\Calendar\Build\Ics_Feed;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -57,11 +60,13 @@ class Health_Report {
 	 *                                                               page (the admin page the row opens) and
 	 *                                                               admin_only (true = only admins can open it).
 	 * @param  int                                          $now     Current Unix time.
-	 * @param  bool                                         $is_admin Whether the viewer sees stale-check warnings
-	 *                                                               and admin-only checks.
-	 * @return array{tiers: array<string, list<array{key:string, name:string, count:int, new:int, resolved:int, link_tab:string, page:string, as_of:bool, last:int}>>, stale: list<array{name:string,last:int}>, last_checked: int, all_clear: bool}
+	 * @param  bool                                         $is_admin Whether the viewer sees stale-check warnings,
+	 *                                                               the calendar warning and admin-only checks.
+	 * @param  int|null                                     $ics_mtime Modification time of the TVMaze ICS file,
+	 *                                                               0 when it's missing, null to skip the check.
+	 * @return array{tiers: array<string, list<array{key:string, name:string, count:int, new:int, resolved:int, link_tab:string, page:string, as_of:bool, last:int}>>, stale: list<array{name:string,last:int}>, ics_stale: array{last:int}|null, last_checked: int, all_clear: bool}
 	 */
-	public static function build( array $checks, int $now, bool $is_admin ): array {
+	public static function build( array $checks, int $now, bool $is_admin, ?int $ics_mtime = null ): array {
 		$tiers        = array_fill_keys( self::TIERS, array() );
 		$stale        = array();
 		$last_checked = 0;
@@ -123,9 +128,18 @@ class Health_Report {
 
 		$tiers = array_filter( $tiers );
 
+		// The nightly cron rewrites the calendar file, so an old one means the
+		// cron stopped. Kept apart from `stale` (and from all_clear): it isn't a
+		// weekly check, and its limit is a day, not eight.
+		$ics_stale = null;
+		if ( $is_admin && null !== $ics_mtime && Ics_Feed::is_stale( $ics_mtime, $now ) ) {
+			$ics_stale = array( 'last' => max( 0, $ics_mtime ) );
+		}
+
 		return array(
 			'tiers'        => $tiers,
 			'stale'        => $is_admin ? $stale : array(),
+			'ics_stale'    => $ics_stale,
 			'last_checked' => $last_checked,
 			'all_clear'    => empty( $tiers ),
 		);
