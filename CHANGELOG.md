@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.21] - 2026-12-23
+
+### Added
+
+- Warn admins in the Data Health widget when the TVMaze calendar file is missing or more than 25 hours old, so a stopped cron shows up on the dashboard. Editors don't see it. (#901)
+- Check each Meilisearch index's document count against the published posts it should hold, every day, and say which index is off and by how much. Changes saved in the last 10 minutes are allowed for. (#902)
+- Add `wp lwtv meili counts [--type=…]` to run the index count check by hand. (#902)
+- Show each index's count on the **Search → Settings** Status tab: "Count matches published", "N missing of M published" or "N extra over M published". (#902)
+
+### Changed
+
+- Make `wp lwtv generate cron daily` exit non-zero when the BYQ cache refresh, the TVMaze download, the Meilisearch count check or the statistics warm-up fails, so the `run-daily` ping reports it. The other steps still run, and one error at the end names every step that failed. (#900, #902, #903)
+- Make `wp lwtv generate tvmaze` exit non-zero unless the run actually updated the calendar file. The warning says when the file was last updated and whether it's stale. (#900)
+
+### Fixed
+
+- Keep the TVMaze calendar when a download fails. An error status, an error page, a cut-off file or a feed with no upcoming episodes no longer replaces it, and a missing file is created again. (#900)
+- Fix the check that said the TVMaze calendar had been updated when it hadn't. (#900)
+- Fix the daily statistics warm-up running out of memory. The This Year character counts no longer load every character to find one year's. (#904)
+- Fix Monday's queer-character debug check running out of memory and stopping the daily cron. The debug scans now release each batch's caches. (#905)
+- Sort characters with the same name, and busiest-actor ties, the same way every time on the This Year pages. (#904)
+
 ## [8.1.20] - 2026-12-21
 
 ### Added
