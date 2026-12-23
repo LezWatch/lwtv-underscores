@@ -480,6 +480,10 @@ function IndexRow( {
 	if ( row.indexing ) {
 		facts.push( [ '', __( 'Indexing…', 'lwtv-underscores' ) ] );
 	}
+	const countFact = countText( row.count );
+	if ( countFact ) {
+		facts.push( countFact );
+	}
 	if ( exists ) {
 		facts.push(
 			row.settings_drift.length
@@ -736,6 +740,49 @@ export function sourceText( source ) {
 			default: __( 'default', 'lwtv-underscores' ),
 		}[ source ] || ''
 	);
+}
+
+/**
+ * The count check as a fact: documents against the published posts the
+ * index should hold, as the daily cron checks it (Count_Drift).
+ *
+ * @param {?{expected: number, gap: number, allowed: number, drifted: boolean}} count The row's count check; null when unknown.
+ * @return {?Array<string>} [ className, text ], or null.
+ */
+export function countText( count ) {
+	if ( ! count ) {
+		return null;
+	}
+	if ( 0 === count.gap ) {
+		return [ '', __( 'Count matches published', 'lwtv-underscores' ) ];
+	}
+
+	const text =
+		count.gap < 0
+			? sprintf(
+					/* translators: 1: missing documents, 2: published posts. */
+					__( '%1$s missing of %2$s published', 'lwtv-underscores' ),
+					( -count.gap ).toLocaleString(),
+					count.expected.toLocaleString()
+				)
+			: sprintf(
+					/* translators: 1: extra documents, 2: published posts. */
+					__( '%1$s extra over %2$s published', 'lwtv-underscores' ),
+					count.gap.toLocaleString(),
+					count.expected.toLocaleString()
+				);
+
+	// Within the allowance: recent saves whose tasks haven't run yet.
+	return count.drifted
+		? [ 'is-warn', text ]
+		: [
+				'',
+				sprintf(
+					/* translators: %s: count difference, e.g. "2 missing of 120 published". */
+					__( '%s (recent edits)', 'lwtv-underscores' ),
+					text
+				),
+			];
 }
 
 /**

@@ -129,7 +129,7 @@ class Admin_Schema {
 					'action_scheduler' => Schema::scalar( array( 'object', 'boolean', 'string' ) ),
 					'switch'           => Schema::scalar( 'object', __( 'mode, source (option or constant), raw.', 'lwtv-underscores' ) ),
 					'timeout_ms'       => Schema::scalar( 'integer' ),
-					'indexes'          => Schema::list_of( Schema::scalar( 'object' ), __( 'type, uid, label, state, documents, indexing, drift and match flags, job.', 'lwtv-underscores' ) ),
+					'indexes'          => Schema::list_of( Schema::scalar( 'object' ), __( 'type, uid, label, state, documents, count (expected, actual, gap, allowed, drifted), indexing, drift and match flags, job.', 'lwtv-underscores' ) ),
 				)
 			)
 		);

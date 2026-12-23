@@ -47,6 +47,33 @@ class Actors_Index extends Index {
 	}
 
 	/**
+	 * Published actors less the hide_all ones, which documents() skips.
+	 *
+	 * The privacy field is an ACF checkbox, stored serialized, so a quoted
+	 * "hide_all" matches the value and nothing that merely contains it. The
+	 * join to published actors keeps revisions' copies of the meta out.
+	 *
+	 * @return int
+	 */
+	public function expected_count(): int {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a fresh count is the point.
+		$hidden = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT( DISTINCT p.ID ) FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID
+				WHERE p.post_type = %s AND p.post_status = 'publish'
+				AND m.meta_key = 'lezactors_make_option_private' AND m.meta_value LIKE %s",
+				Actors::SLUG,
+				'%' . $wpdb->esc_like( '"hide_all"' ) . '%'
+			)
+		);
+
+		return max( 0, parent::expected_count() - $hidden );
+	}
+
+	/**
 	 * Actors quote their characters' names and those characters' shows.
 	 *
 	 * @param string $post_type Changed post's type.
