@@ -467,4 +467,54 @@ class HealthReportTest extends TestCase {
 			)
 		);
 	}
+
+	/*
+	 * The TVMaze calendar file. The nightly cron rewrites it, so an old file
+	 * means the cron stopped. Admins get a card; editors can't act on it.
+	 */
+
+	public function test_ics_card_is_off_when_mtime_not_passed(): void {
+		$report = Health_Report::build( array(), self::NOW, true );
+
+		$this->assertNull( $report['ics_stale'] );
+	}
+
+	public function test_fresh_ics_has_no_card(): void {
+		$report = Health_Report::build( array(), self::NOW, true, self::NOW - HOUR_IN_SECONDS );
+
+		$this->assertNull( $report['ics_stale'] );
+	}
+
+	public function test_stale_ics_gives_admin_a_card_with_its_last_update(): void {
+		$mtime  = self::NOW - 3 * DAY_IN_SECONDS;
+		$report = Health_Report::build( array(), self::NOW, true, $mtime );
+
+		$this->assertSame( array( 'last' => $mtime ), $report['ics_stale'] );
+	}
+
+	public function test_ics_uses_the_feed_threshold_not_the_eight_day_one(): void {
+		$limit = \LWTV\Calendar\Build\Ics_Feed::STALE_AFTER;
+
+		$this->assertNull( Health_Report::build( array(), self::NOW, true, self::NOW - $limit )['ics_stale'] );
+		$this->assertNotNull( Health_Report::build( array(), self::NOW, true, self::NOW - $limit - 1 )['ics_stale'] );
+	}
+
+	public function test_missing_ics_is_stale_with_no_last_update(): void {
+		$report = Health_Report::build( array(), self::NOW, true, 0 );
+
+		$this->assertSame( array( 'last' => 0 ), $report['ics_stale'] );
+	}
+
+	public function test_editor_never_sees_the_ics_card(): void {
+		$report = Health_Report::build( array(), self::NOW, false, 0 );
+
+		$this->assertNull( $report['ics_stale'] );
+	}
+
+	public function test_stale_ics_does_not_change_the_checks_state(): void {
+		$report = Health_Report::build( array( 'a' => $this->check() ), self::NOW, true, 0 );
+
+		$this->assertSame( array(), $report['stale'] );
+		$this->assertSame( 'clear', Health_Report::state( $report ) );
+	}
 }
