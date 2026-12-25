@@ -38,7 +38,7 @@ jobs:
           cache: 'npm'
 
       - name: Setup PHP and Composer
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.5'
           tools: composer:v2
@@ -131,7 +131,7 @@ jobs:
       # Until 8.6.0 ships, '8.6' installs a nightly from php-src's PHP-8.6 branch.
       # intl is in the default extension set; Name_Match's accent folding needs it.
       - name: Setup PHP 8.6 and Composer
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.6'
           tools: composer:v2
@@ -184,7 +184,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP and Composer
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.5'
           tools: composer:v2
