@@ -46,13 +46,14 @@ class Trope_Categories {
 	 *
 	 * - good:  always good.
 	 * - maybe: good, unless the show has Queer-for-Ratings.
-	 * - bad:   always bad.
+	 * - bad:   always bad. dead-queers is Bad but untallied: see
+	 *          Show_Tropes::UNTALLIED (#910).
 	 * - ploy:  sketchy.
 	 */
 	const SEED = array(
 		'good'  => array( 'happy-ending', 'everyones-queer' ),
 		'maybe' => array( 'big-queer-wedding', 'coming-out', 'subtext' ),
-		'bad'   => array( 'queerbashing', 'in-prison', 'queerbaiting', 'big-bad-queers' ),
+		'bad'   => array( 'queerbashing', 'in-prison', 'queerbaiting', 'big-bad-queers', 'dead-queers' ),
 		'ploy'  => array( 'queer-for-ratings', 'queer-laughs', 'happy-then-not', 'erasure', 'queer-of-the-week', 'background-queers' ),
 	);
 

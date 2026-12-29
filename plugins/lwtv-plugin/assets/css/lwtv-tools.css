@@ -358,3 +358,12 @@ body:not(.index-php) ul.striped > :nth-child(odd) {
 	border-color: #646970;
 	color: #646970;
 }
+
+/* Trope Categories: "Needs a category" on a busy N/A trope. Outlined, like the
+ * Streaming Services flags: worth a look, not broken. */
+.lwtv-tools-pill.lwtv-trope-gap {
+	margin-left: 4px;
+	border: 1px solid #d63638;
+	background: transparent;
+	color: #d63638;
+}

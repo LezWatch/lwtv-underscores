@@ -17,6 +17,7 @@ use LWTV\Admin_Menu\Exclusions;
 use LWTV\Admin_Menu\Pwa_Menu;
 use LWTV\Admin_Menu\Pwa_Settings;
 use LWTV\Admin_Menu\Streaming_Services;
+use LWTV\Admin_Menu\Trope_Categories_Page;
 use LWTV\Admin_Menu\Viewer_Scores_Page;
 use LWTV\Admin_Menu\Validation;
 use LWTV\Admin_Menu\Watch_Data_Check;
@@ -76,6 +77,7 @@ class Admin_Menu implements Component {
 		add_submenu_page( 'lwtv', 'Welcome', 'Welcome', 'read', 'lwtv', array( $this, 'settings_page' ) );
 
 		( new Validation() )->init();
+		( new Trope_Categories_Page() )->init();
 		( new Pwa_Menu( new Streaming_Services(), new Pwa_Settings(), new Viewer_Scores_Page() ) )->init();
 
 		// Only admins can access this part:
@@ -150,9 +152,9 @@ class Admin_Menu implements Component {
 	public function admin_enqueue_scripts( $hook ) {
 		// Load on our tool pages, and the dashboard for the Data Health widget.
 		// A submenu's prefix is its parent's sanitized menu title ("PWA Mgmt." is pwa-mgmt).
-		$my_hooks = array( 'index.php', 'toplevel_page_lwtv', 'lezwatch-tv_page_lwtv-auto-posting', 'lezwatch-tv_page_lwtv_data_check', 'lezwatch-tv_page_lwtv_monitor_check', 'lezwatch-tv_page_lwtv_exclusion_check', 'lezwatch-tv_page_lwtv_watch_data_check', 'lezwatch-tv_page_lwtv_api_usage', 'toplevel_page_lwtv_pwa_settings', 'pwa-mgmt_page_lwtv_pwa_services' );
+		$my_hooks = array( 'index.php', 'toplevel_page_lwtv', 'lezwatch-tv_page_lwtv-auto-posting', 'lezwatch-tv_page_lwtv_data_check', 'lezwatch-tv_page_lwtv_monitor_check', 'lezwatch-tv_page_lwtv_exclusion_check', 'lezwatch-tv_page_lwtv_watch_data_check', 'lezwatch-tv_page_lwtv_api_usage', 'toplevel_page_lwtv_pwa_settings', 'pwa-mgmt_page_lwtv_pwa_services', 'lezwatch-tv_page_lwtv_trope_categories' );
 		if ( in_array( $hook, $my_hooks, true ) ) {
-				wp_enqueue_style( 'lwtv_data_check_admin', LWTV_PLUGIN_URL . '/assets/css/lwtv-tools.css', array(), '1.11.0' );
+				wp_enqueue_style( 'lwtv_data_check_admin', LWTV_PLUGIN_URL . '/assets/css/lwtv-tools.css', array(), '1.12.0' );
 		}
 
 		// Dashboard widget cards, pills and chips (built from scss/addons/_admin-dashboard.scss).

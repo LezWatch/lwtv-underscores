@@ -99,4 +99,47 @@ final class ShowTropesTest extends TestCase {
 		// happy-ending (good) + subtext (maybe) + erasure (ploy): (1 + 1 - 1) / 3 * 100.
 		$this->assertEqualsWithDelta( 100 / 3, Show_Tropes::score( array( 'happy-ending', 'subtext', 'erasure' ), false, 0, Trope_Categories::SEED ), 0.0001 );
 	}
+
+	public function test_bury_your_queers_is_seeded_bad(): void {
+		$this->assertContains( 'dead-queers', Trope_Categories::SEED['bad'] );
+	}
+
+	public function test_bury_your_queers_stays_out_of_the_tally_when_bad(): void {
+		// Only coming-out (maybe) is tallied: 100, then *0.66 for the death.
+		// If dead-queers counted as bad too, the tally would be 0.
+		$lists = array(
+			'good'  => array(),
+			'maybe' => array( 'coming-out' ),
+			'bad'   => array( 'dead-queers' ),
+			'ploy'  => array(),
+		);
+		$this->assertSame( 66.0, Show_Tropes::score( array( 'coming-out', 'dead-queers' ), false, 0, $lists ) );
+	}
+
+	public function test_bury_your_queers_alone_reads_as_uncategorised_when_bad(): void {
+		// No other tropes: 70 uncategorised, then *0.66, as before BYQ had a category.
+		$lists = array(
+			'good'  => array(),
+			'maybe' => array(),
+			'bad'   => array( 'dead-queers' ),
+			'ploy'  => array(),
+		);
+		$this->assertEqualsWithDelta( 46.2, Show_Tropes::score( array( 'dead-queers' ), false, 0, $lists ), 0.0001 );
+	}
+
+	public function test_bury_your_queers_scores_the_same_bad_or_na(): void {
+		$tropes       = array( 'happy-ending', 'subtext', 'queerbashing', 'dead-queers' );
+		$na           = array(
+			'good'  => array( 'happy-ending' ),
+			'maybe' => array( 'subtext' ),
+			'bad'   => array( 'queerbashing' ),
+			'ploy'  => array(),
+		);
+		$bad          = $na;
+		$bad['bad'][] = 'dead-queers';
+		$this->assertSame(
+			Show_Tropes::score( $tropes, false, 0, $na ),
+			Show_Tropes::score( $tropes, false, 0, $bad )
+		);
+	}
 }
