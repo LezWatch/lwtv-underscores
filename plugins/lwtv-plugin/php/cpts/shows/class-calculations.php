@@ -257,7 +257,7 @@ class Calculations {
 		$intersection       = get_the_terms( $post_id, 'lez_intersections' );
 		$intersection_count = is_array( $intersection ) ? count( $intersection ) : 0;
 
-		return Show_Tropes::score( $trope_slugs, ! empty( $override ), $intersection_count );
+		return Show_Tropes::score( $trope_slugs, ! empty( $override ), $intersection_count, Trope_Category_Store::lists() );
 	}
 
 	/**

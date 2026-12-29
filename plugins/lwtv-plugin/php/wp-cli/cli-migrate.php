@@ -22,6 +22,8 @@ use LWTV\Debugger\Shows as Debug_Shows;
 use LWTV\Debugger\Status;
 use LWTV\Debugger\Watch_Host_Collisions as Debug_Watch_Host_Collisions;
 use LWTV\Debugger\Watch_URLs as Debug_Watch_URLs;
+use LWTV\CPTs\Shows\Scoring\Trope_Categories;
+use LWTV\CPTs\Shows\Trope_Category_Store;
 use LWTV\Meilisearch\Build\Other_Names;
 
 /**
@@ -94,6 +96,7 @@ class WP_CLI_LWTV_Migrate {
 	 * - acf
 	 * - bootstrap6
 	 * - othernames
+	 * - tropecategories
 	 * ---
 	 *
 	 *
@@ -102,7 +105,7 @@ class WP_CLI_LWTV_Migrate {
 	 * ---
 	 *
 	 * [--dry-run]
-	 * : bootstrap6 and othernames only. Report what would change. Writes nothing.
+	 * : bootstrap6, othernames and tropecategories only. Report what would change. Writes nothing.
 	 *
 	 * [--yes]
 	 * : bootstrap6 and othernames only. Skip the confirmation prompt.
@@ -117,7 +120,7 @@ class WP_CLI_LWTV_Migrate {
 	 * with by hand: empties it and does nothing else.
 	 *
 	 * [--format=<format>]
-	 * : bootstrap6 and othernames only. Report format (table, csv, json, ...).
+	 * : bootstrap6, othernames and tropecategories only. Report format (table, csv, json, ...).
 	 * ---
 	 * default: table
 	 * ---
@@ -135,6 +138,12 @@ class WP_CLI_LWTV_Migrate {
 	 *
 	 *     # Move them. See docs/integrations/meilisearch.md.
 	 *     $ wp lwtv migrate othernames
+	 *
+	 *     # Which tropes would get their pre-8.3.0 category stored? Writes nothing.
+	 *     $ wp lwtv migrate tropecategories --dry-run
+	 *
+	 *     # Store them. Safe to re-run: tropes that already have a category are kept.
+	 *     $ wp lwtv migrate tropecategories
 	 *
 	 *     # Print the excerpts left for a human, then clear two once handled.
 	 *     $ wp lwtv migrate othernames --dry-run --show-review
@@ -226,6 +235,8 @@ class WP_CLI_LWTV_Migrate {
 			} else {
 				$this->migrate_othernames();
 			}
+		} elseif ( 'tropecategories' === $type ) {
+			$this->migrate_tropecategories();
 		} else {
 			\WP_CLI::error( 'Unknown migration type: ' . $type . ' does not exist.' );
 		}
@@ -1381,6 +1392,63 @@ class WP_CLI_LWTV_Migrate {
 		delete_post_meta( $id, 'excerpt' );
 		delete_post_meta( $id, '_excerpt' );
 		clean_post_cache( $id );
+	}
+
+	/**
+	 * Store each seed trope's pre-8.3.0 category on its term.
+	 *
+	 * Scores don't depend on this: a trope with no stored category already
+	 * falls back to Trope_Categories::SEED. It makes the categories explicit
+	 * so the admin screens show what is stored. Tropes that already have a
+	 * value are never overwritten, so it is safe to re-run.
+	 */
+	public function migrate_tropecategories() {
+		$rows    = array();
+		$written = 0;
+
+		foreach ( Trope_Categories::SEED as $category => $slugs ) {
+			foreach ( $slugs as $slug ) {
+				$term = get_term_by( 'slug', $slug, 'lez_tropes' );
+
+				if ( ! $term instanceof WP_Term ) {
+					$rows[] = array(
+						'slug'   => $slug,
+						'status' => 'not found',
+					);
+					continue;
+				}
+
+				$stored = (string) get_term_meta( $term->term_id, Trope_Categories::META_KEY, true );
+
+				if ( '' !== $stored ) {
+					$rows[] = array(
+						'slug'   => $slug,
+						'status' => 'kept ' . $stored,
+					);
+					continue;
+				}
+
+				if ( ! $this->dry_run ) {
+					update_field( Trope_Categories::FIELD_KEY, $category, 'term_' . $term->term_id );
+					++$written;
+				}
+
+				$rows[] = array(
+					'slug'   => $slug,
+					'status' => ( $this->dry_run ? 'would set ' : 'set ' ) . $category,
+				);
+			}
+		}
+
+		Trope_Category_Store::flush();
+
+		\WP_CLI\Utils\format_items( $this->format, $rows, array( 'slug', 'status' ) );
+
+		if ( $this->dry_run ) {
+			\WP_CLI::success( 'Dry run: nothing written.' );
+		} else {
+			\WP_CLI::success( sprintf( 'Stored %d trope categories.', $written ) );
+		}
 	}
 }
 

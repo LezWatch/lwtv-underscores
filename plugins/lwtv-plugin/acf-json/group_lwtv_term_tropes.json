@@ -1,7 +1,39 @@
 {
     "key": "group_lwtv_term_tropes",
-    "title": "Terms - Trope Search",
+    "title": "Terms - Tropes",
     "fields": [
+        {
+            "key": "field_lwtv_tropes_category",
+            "label": "Trope Category",
+            "name": "lez_termsmeta_trope_category",
+            "aria-label": "",
+            "type": "select",
+            "instructions": "How this trope counts toward the show score and the app. Only administrators can change it.",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "choices": {
+                "good": "Good",
+                "bad": "Bad",
+                "maybe": "Maybe",
+                "ploy": "Ploy",
+                "na": "N\/A"
+            },
+            "default_value": "na",
+            "return_format": "value",
+            "multiple": 0,
+            "allow_null": 0,
+            "allow_in_bindings": 0,
+            "ui": 0,
+            "ajax": 0,
+            "placeholder": "",
+            "create_options": 0,
+            "save_options": 0
+        },
         {
             "key": "field_lwtv_tropes_other_names",
             "label": "Other Names",
@@ -40,10 +72,10 @@
     "instruction_placement": "label",
     "hide_on_screen": "",
     "active": true,
-    "description": "Search aliases for tropes (issue #863)",
+    "description": "Trope category (issue #907) and search aliases (issue #863)",
     "show_in_rest": 0,
-    "display_title": "Trope Search",
+    "display_title": "Tropes",
     "allow_ai_access": false,
     "ai_description": "",
-    "modified": 1797379200
+    "modified": 1798566845
 }

@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use LWTV\CPTs\Actors;
 use LWTV\CPTs\Shows;
+use LWTV\CPTs\Shows\Scoring\Trope_Categories;
 use LWTV\Features\Languages;
 use LWTV\Queeries\Get_Post_By_Imdb;
 use LWTV\_Helpers\Imdb_Canonical;
@@ -144,6 +145,12 @@ class ACF {
 			add_filter( 'acf/prepare_field/name=' . $field_name, array( $this, 'restrict_to_admin' ) );
 			add_filter( 'acf/update_value/name=' . $field_name, array( $this, 'filter_admin_only_value' ), 10, 3 );
 		}
+
+		// Trope category: everyone who can edit tropes sees it, only
+		// administrators can change it (see Trope_Categories).
+		add_filter( 'acf/prepare_field/key=' . Trope_Categories::FIELD_KEY, array( $this, 'lock_trope_category' ) );
+		add_filter( 'acf/pre_update_value', array( $this, 'keep_trope_category' ), 10, 4 );
+		add_filter( 'acf/load_value/key=' . Trope_Categories::FIELD_KEY, array( $this, 'load_trope_category' ), 10, 3 );
 
 		add_action( 'acf/input/admin_head', array( $this, 'admin_head_styles' ) );
 
@@ -763,6 +770,86 @@ class ACF {
 		// select/true_false ADMIN_ONLY_FIELDS; a future non-select field added
 		// here should use raw get_post_meta() instead.
 		return get_field( $field['name'], $post_id );
+	}
+
+	/**
+	 * Show the trope category to non-administrators, but disabled.
+	 *
+	 * Unlike ADMIN_ONLY_FIELDS, which hides the control, editors need to see
+	 * how a trope counts. Disabling is an affordance only; keep_trope_category()
+	 * is the real protection.
+	 *
+	 * @param  array $field ACF field definition, as prepared for this render.
+	 * @return array
+	 */
+	public function lock_trope_category( $field ) {
+		if ( current_user_can( 'manage_options' ) ) {
+			return $field;
+		}
+
+		$field['disabled'] = 1;
+		// The saved instructions already end "Only administrators can change it."
+		// For a non-admin, say why the control is disabled instead.
+		$field['instructions'] = __( 'How this trope counts toward the show score and the app. You can see it, but only administrators can change it.', 'lwtv-underscores' );
+
+		return $field;
+	}
+
+	/**
+	 * Skip saving the trope category when a non-administrator saves a trope.
+	 *
+	 * Short-circuits acf_update_value() for this one field, so the stored
+	 * value (or its absence, which keeps the seed fallback in
+	 * Trope_Categories::resolve()) is left exactly as it was, whatever was
+	 * posted. acf/update_value can't do this: returning the stored value
+	 * would write the 'na' default onto a never-saved trope, and returning
+	 * null deletes. Editors still save the trope's other fields.
+	 *
+	 * acf/pre_update_value has no per-field variations, so check the key.
+	 *
+	 * @param mixed      $check   Null to let ACF save; anything else skips the save.
+	 * @param mixed      $value   The value about to be saved.
+	 * @param int|string $post_id ACF object id; 'term_123' for terms.
+	 * @param array      $field   ACF field definition.
+	 * @return mixed
+	 */
+	public function keep_trope_category( $check, $value, $post_id, $field ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundInExtendedClassBeforeLastUsed,Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed
+		if ( Trope_Categories::FIELD_KEY !== ( $field['key'] ?? '' ) || current_user_can( 'manage_options' ) ) {
+			return $check;
+		}
+
+		// WP-CLI runs with no user and already has full access; without this,
+		// `wp lwtv migrate tropecategories` could never write.
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			return $check;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Show a trope's effective category, not the field default.
+	 *
+	 * ACF applies the field's 'na' default before this filter runs, so the
+	 * value alone can't tell "stored N/A" from "never saved". Without this,
+	 * a never-saved seed trope shows N/A and an admin's first save writes it,
+	 * moving scores; a garbage stored value shows as the first option (Good).
+	 * See Trope_Categories::field_value().
+	 *
+	 * @param mixed      $value   The value ACF loaded (its default when there is no row).
+	 * @param int|string $post_id ACF object id; 'term_123' for terms.
+	 * @param array      $field   ACF field definition.
+	 * @return mixed
+	 */
+	public function load_trope_category( $value, $post_id, $field ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+		$term = get_term( (int) str_replace( 'term_', '', (string) $post_id ), 'lez_tropes' );
+		if ( ! $term instanceof \WP_Term ) {
+			return $value;
+		}
+
+		$has_row = metadata_exists( 'term', $term->term_id, Trope_Categories::META_KEY );
+
+		return Trope_Categories::field_value( $term->slug, $has_row, (string) $value );
 	}
 
 	/**

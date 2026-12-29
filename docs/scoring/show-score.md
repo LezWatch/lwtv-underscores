@@ -41,7 +41,18 @@ Trigger warnings subtract points. The maximum is 115 (45 + 10 + 20 + 40, no trig
 
 ### Tropes
 
-[`scoring/class-show-tropes.php`](../../plugins/lwtv-plugin/php/cpts/shows/scoring/class-show-tropes.php), with the good/maybe/bad/ploy slug lists in `Scoring\Trope_Categories` (also used by the statistics layer).
+[`scoring/class-show-tropes.php`](../../plugins/lwtv-plugin/php/cpts/shows/scoring/class-show-tropes.php). The good/maybe/bad/ploy lists are passed in, and they're the same lists the statistics layer uses.
+
+#### Where the categories come from
+
+Since 8.3.0 each `lez_tropes` term stores its category in the **Trope Category** field (`lez_termsmeta_trope_category`). The value is `good`, `bad`, `maybe`, `ploy` or `na` (N/A), and N/A counts toward nothing.
+
+- **Only administrators can change it.** Editors see it on the trope screen, but disabled. A save by a non-admin leaves it untouched, even if the value was posted by hand (`ACF::keep_trope_category()`).
+- **Fallback.** A trope with no stored value uses its pre-8.3.0 category from `Trope_Categories::SEED`, or N/A if it isn't in the seed. Because of that, deploying the field changed no score. `wp lwtv migrate tropecategories [--dry-run]` writes the seed onto the terms and never overwrites a stored value.
+- **Reading.** `CPTs\Shows\Trope_Category_Store::lists()` reads every trope's value in one query, resolves it with `Trope_Categories::resolve()`, and caches the map in the object cache (`lwtv_trope_category_map`) for up to a day. The cache is cleared when a trope is created, edited or deleted, or when the field changes. On production wp-cli doesn't share the web's Redis cache, so after changing a category from the CLI, flush the object cache from wp-admin.
+- **Changing a category changes scores.** Every show with that trope gets a new trope score on its next recalculation (`wp lwtv calc`, or a save). Until #909 queues those recalculations automatically, run `wp lwtv calc --all` after changing one.
+- The `dead-queers`, `happy-ending` and `none` slugs are special cases in the steps below, whatever their category.
+
 
 1. No tropes, or the `none` trope: 80 (`NO_TROPES_SCORE`).
 2. Tropes, but none in any category: 70 (`UNCATEGORIZED_TROPES_SCORE`).
