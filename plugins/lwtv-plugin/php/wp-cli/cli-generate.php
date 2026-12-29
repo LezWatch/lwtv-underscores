@@ -6,6 +6,7 @@
  */
 
 use LWTV\_Components\Calendar;
+use LWTV\Calendar\Airing;
 use LWTV\Calendar\Build\Ics_Feed;
 use LWTV\_Components\Of_The_Day;
 use LWTV\Debugger\Actors as Actors_Debugger;
@@ -401,6 +402,12 @@ class WP_CLI_LWTV_Generate {
 		$ics_file = $calendar->get_tvmaze_ics();
 		$mtime    = ( false === $ics_file ) ? 0 : (int) filemtime( $ics_file );
 
+		// The app's airing list comes from whatever ICS we have, fresh or not,
+		// so the catalogue still gets its daily flush. It only warns.
+		if ( false !== $ics_file ) {
+			$this->run_airing();
+		}
+
 		if ( $downloaded && $mtime >= $started ) {
 			\WP_CLI::success( 'TVMaze updated successfully.' );
 			return true;
@@ -419,6 +426,21 @@ class WP_CLI_LWTV_Generate {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Refresh the app catalogue's airing episodes from the ICS file.
+	 *
+	 * A failure is a warning, never a failed run: the stored list stays.
+	 */
+	private function run_airing(): void {
+		$result = ( new Airing() )->refresh();
+
+		if ( $result['ok'] ) {
+			\WP_CLI::log( sprintf( 'Airing: stored %d episodes (%d failed).', $result['stored'], $result['failed'] ) );
+		} else {
+			\WP_CLI::warning( sprintf( 'Airing: not refreshed (%d lookups failed); the stored list is unchanged. Check the tvmaze error log.', $result['failed'] ) );
+		}
 	}
 
 	/**

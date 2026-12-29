@@ -55,6 +55,13 @@ class RouteSchemasTest extends TestCase {
 		);
 	}
 
+	public function test_app_catalogue_schema_lists_airing(): void {
+		$properties = App_Schema::catalogue()['properties'];
+
+		$this->assertSame( array( 'schema_version', 'generated_at', 'data_version', 'terms', 'shows', 'airing' ), array_keys( $properties ) );
+		$this->assertSame( 'array', $properties['airing']['type'] );
+	}
+
 	#[DataProvider( 'schemas' )]
 	public function test_route_schema_has_title_description_and_shape( array $schema ): void {
 		$this->assertSame( 'http://json-schema.org/draft-04/schema#', $schema['$schema'] );

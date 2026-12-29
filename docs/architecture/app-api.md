@@ -1,6 +1,6 @@
 # App API
 
-The two read-only routes the LezWatch.TV companion app (the PWA, `LezWatch/pwa`) loads at start-up: a catalogue of every published show, and where each show streams.
+The two read-only routes the LezWatch.TV companion app (the PWA, `LezWatch/pwa`) loads at start-up: a catalogue of every published show (with the episodes airing this week), and where each show streams.
 
 The contract is owned by the app: `docs/api/app-catalogue-v1.md` in [LezWatch/pwa](https://github.com/LezWatch/pwa). The app also ships a checker, `tests/Support/AppCatalogueContract.php`, which validates a response against that document. When this page and the contract disagree, the contract wins.
 
@@ -8,7 +8,7 @@ The contract is owned by the app: `docs/api/app-catalogue-v1.md` in [LezWatch/pw
 
 | Route | Body |
 |---|---|
-| `GET /wp-json/lwtv/v2/app/catalogue` | `terms` (tropes, genres, formats, countries, stations, each only the terms a returned show uses) and `shows` (sorted by id) |
+| `GET /wp-json/lwtv/v2/app/catalogue` | `terms` (tropes, genres, formats, countries, stations, each only the terms a returned show uses), `shows` (sorted by id) and `airing` (episodes airing today through the next 7 days, sorted by `airs_at`; see [Airing](#airing)) |
 | `GET /wp-json/lwtv/v2/app/availability` | `attribution`, `services`, `providers`, `regions` and `shows` (show id, then region, then offer type, then provider ids) |
 
 Both are public and carry `Cache-Control: public, max-age=3600`. Every response starts with the envelope: `schema_version` (`1`), `generated_at` (UTC, `Y-m-d\TH:i:s\Z`) and `data_version`.
@@ -25,7 +25,8 @@ Conventions the builders enforce: missing values are `null` (never `""`, `0` or 
 |---|---|
 | `App_Envelope` | The envelope, `data_version`, and plain-text helpers |
 | `App_Show_Record` | One show in contract field order: `added` (ISO 8601 UTC or null), terms to ids, `trigger`, `star`, `queer_death`, score rounding, years, similar ids as ints, `we_love` (`'on'` only) and `seasons` (positive int or null) |
-| `App_Catalogue` | Records sorted by id, similar ids that point at no catalogue show dropped, and the used-terms-only dictionaries |
+| `App_Catalogue` | Records sorted by id, similar ids that point at no catalogue show dropped, the used-terms-only dictionaries, and the `airing` list passed through |
+| `App_Airing` | The `airing` list from the stored TVMaze episodes (see [Airing](#airing)), and `seconds_to_midnight()` for the catalogue cache lifetime |
 | `Service_Map` | Provider-to-service grouping (see [Grouping](#grouping-providers-into-services)) |
 | `App_Availability` | Stored provider meta compacted into ids, with provider, service and region dictionaries; empty types, regions and shows left out; ranks each region's services by streamable shows (`flatrate`, `free`, `ads` only) |
 | `Service_Report` | Rows for the [Streaming Services page](#streaming-services-page), read from the decoded availability payload |
@@ -38,6 +39,27 @@ Show `added` is the post's `post_date_gmt` (WordPress sets it on first publish, 
 
 Show `trigger` uses the same lookup as `Theme\Content_Warning` (the `lez_triggers` term slug, else `lezshows_triggerwarning`, through `Trigger_Warning::normalize()`, `none` as `null`). `viewer_score` (1 to 5, two places) and `viewer_votes` come from `lezshows_viewer_score` and `lezshows_viewer_votes`, which `Schedulers\Viewer_Score_Task` writes weekly from the PWA's ratings (#757). Both are `null` below the **Minimum viewer ratings** setting, or if either is missing. The low/high split and the controversial flag are stored too, for editors, and never reach the catalogue. See [the viewer score spec](../superpowers/specs/2026-12-18-viewer-score-ingest-design.md).
 
+## Airing
+
+`airing` feeds the app's "On air this week" list. Each entry is one episode:
+
+| Field | Value |
+|---|---|
+| `show_id` | A catalogue `shows[].id` |
+| `airs_at` | UTC, `Y-m-d\TH:i:s\Z` |
+| `air_date` | `Y-m-d`, the date in the show's timezone (TVMaze `airdate`). The phone places all-day entries by this, because their UTC instant can fall on the previous day in the viewer's zone |
+| `season`, `episode` | Integers, or `null` |
+| `episode_title` | Plain text, or `null` (empty and TVMaze's `TBA` placeholder are `null`) |
+| `all_day` | `true` when TVMaze has no airtime **or** the show is a web channel (streaming) release. `airs_at` is then 00:00 on `air_date` in the show's timezone, in UTC |
+
+TVMaze's times for streaming drops are made up (a batch at the same hour), so a web channel episode is all-day even when TVMaze gives it a time. The show's timezone is `lezshows_tvmaze_timezone`, else TVMaze's network or web channel country timezone, else `LWTV_TIMEZONE`.
+
+The window is today plus the next 7 days in `LWTV_TIMEZONE`, worked out when the catalogue is built: timed entries by `airs_at` (today 00:00 to eight days later), all-day entries by `air_date` (today's date to seven days ahead), because a London or Sydney drop's local midnight is the evening before in New York. Nothing is filtered by station or country; the phone adds "Also on [service]" from availability. Entries are sorted by `airs_at`, then show, season and episode.
+
+**Where it comes from.** The ICS (`wp-content/uploads/tvmaze.ics`) has no show id, no web channel and no way to tell a real airtime from a filled-in one, so after each download `Calendar\Airing::refresh()` (run by `wp lwtv generate tvmaze` and the daily run) looks every episode from yesterday to ten days ahead up at TVMaze's `/episodes/<id>?embed=show`, normalizes it (`Calendar\Build\Airing_Episode`), and stores the rows in the option `lwtv_app_airing` (not autoloaded, read and written through `_Helpers\Uncached_Option`, because the refresh runs in CLI; see [caching.md](caching.md#cli-and-web-cache-tiers)). Each lookup is cached in `lwtv_tvmaze_episode_<id>` for 20 hours, so a daily run fetches fresh titles and times but one run never asks twice; uncached calls are spaced half a second apart for TVMaze's rate limit. A failed lookup is skipped and retried the next day, never filled in from the ICS. After three outage-shaped failures in a row (no response, or a 5xx) the run stops calling TVMaze and counts the rest as failed, so an outage can't add a timeout per episode to the daily cron. If every lookup fails, the stored list is kept. The refresh then flushes the catalogue. On production that CLI flush can't reach the Redis copy web requests read, so the catalogue also stores the option's `refreshed` stamp beside itself (`lwtv_app_catalogue_v1_airing`) and rebuilds when the stored stamp has moved on. It runs whenever an ICS file exists, even when that day's download failed, and a failure only warns.
+
+**Matching.** The catalogue build matches each stored episode by TVMaze show id against `lezshows_tvmaze_id` (the lowest post id wins a shared id), then falls back to the ICS show name through `Calendar\Names::resolve()`, the calendar page's lookup. Episodes that match no catalogue show are dropped. Binge drops stay one entry per episode.
+
 ## data_version
 
 `data_version` is the first 12 hex characters of the md5 of the JSON body, **excluding** `generated_at` (and the other envelope fields). It is deliberately not `MAX(post_modified)`: the watch-provider refresh and score recalculation write post meta and never touch `post_modified`, so a modified-date version would stay put while the data changed. Hashing the payload changes exactly when the app would see different data, and not when only the clock moved.
@@ -47,9 +69,11 @@ Show `trigger` uses the same lookup as `Theme\Content_Warning` (the `lez_trigger
 | Transient | Holds |
 |---|---|
 | `lwtv_app_catalogue_v1` | The encoded catalogue JSON string |
+| `lwtv_app_catalogue_v1_airing` | The airing `refreshed` stamp the cached catalogue was built from; a mismatch rebuilds it |
+| `lwtv_tvmaze_episode_<id>` | One resolved TVMaze episode for [airing](#airing), 20 hours |
 | `lwtv_app_availability_v1` | The encoded availability JSON string |
 
-Both last 24 hours (`DAY_IN_SECONDS`) and go through `lwtv_plugin()->get_transient()` / `set_transient()`.
+Both last 24 hours (`DAY_IN_SECONDS`) and go through `lwtv_plugin()->get_transient()` / `set_transient()`. The catalogue ends at the next midnight in `LWTV_TIMEZONE` if that comes sooner, so a cold rebuild moves the `airing` window on.
 
 **The transient holds the encoded string, not an array.** On a real HTTP request, `rest_pre_serve_request` echoes that string untouched, so a hit costs no decode and no re-encode. Consequence, on purpose: core's `_fields`, `_pretty` and `_envelope` are ignored on these routes. A `rest_do_request()` call (internal use, tests) is not an HTTP request, so it gets the decoded object instead, with empty dictionaries still `{}`.
 
@@ -64,6 +88,7 @@ A flush deletes the transient immediately and again on `shutdown`. The second de
 | Term created, edited or deleted in `lez_watch_urls` | Availability |
 | Meta added, updated or deleted on a show for `lezshows_the_score`, `lezshows_on_air`, `lezshows_triggerwarning`, `lezshows_similar_shows`, `lezshows_tmdb_id`, `lezshows_worthit_show_we_love`, `lezshows_seasons` and the three Airdates keys | Catalogue |
 | Meta written for the watch-provider data key (`Watch_Providers_Task::META_DATA`) | Availability |
+| `Calendar\Airing::refresh()` stores new airing rows (daily, after the TVMaze download) | Catalogue |
 
 **Known gaps.** `wp_set_object_terms()` called without a save, and `delete_post_meta_by_key()`, fire none of these hooks, so they do not flush. The 24 hour TTL covers them.
 
