@@ -177,6 +177,7 @@ class Plugin {
 			_Components\Debugger::class,
 			_Components\Features::class,
 			_Components\Grading::class,
+			_Components\Media::class,
 			_Components\Of_The_Day::class,
 			_Components\Postiz::class,
 			_Components\Queeries::class,

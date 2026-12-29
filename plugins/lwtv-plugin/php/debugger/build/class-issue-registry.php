@@ -37,7 +37,7 @@ class Issue_Registry {
 	/**
 	 * Every issue we know how to report.
 	 *
-	 * - level:     'show' | 'character' | 'actor'. Which CPT the finding is about.
+	 * - level:     'show' | 'character' | 'actor' | 'watch_term' | 'media'. What the finding is about.
 	 * - message:   default human copy. A finding may override it when the detail
 	 *              is per-post (a title, a bad value, a URL).
 	 * - fix:       optional array( class, method ) taking one post ID and
@@ -267,6 +267,19 @@ class Issue_Registry {
 		'actor-is-duplicate'          => array(
 			'level'   => 'actor',
 			'message' => 'This actor is a duplicate of another.',
+		),
+
+		/*
+		 * Media (the ai_images check). Uploads, not a CPT: the 'media' level has
+		 * no repair and no cache to prune, so neither issue is fixable.
+		 */
+		'media-ai-flagged'            => array(
+			'level'   => 'media',
+			'message' => 'Image is flagged as AI-generated.',
+		),
+		'media-ai-disputed'           => array(
+			'level'   => 'media',
+			'message' => 'The check found AI signals, but an editor said it is not AI.',
 		),
 
 		/*

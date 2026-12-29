@@ -125,6 +125,10 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/calendar/build/class-agenda.
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/calendar/build/class-ics-feed.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/calendar/build/class-airing-episode.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-issue-registry.php';
+// AI image check: signals from an upload's bytes, and the editor's answer.
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/media/build/class-ai-signals.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/media/build/class-ai-answer.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/media/build/class-ai-prompt.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-findings.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-baseline.php';
 /*
@@ -153,6 +157,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-actor-r
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-on-air-rules.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-byq-rules.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-duplicate-rules.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-ai-image-rules.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-imdb-rules.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-queer-rules.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-actor-completeness-rules.php';

@@ -18,6 +18,7 @@ use LWTV\Debugger\Build\Issue_Registry;
 use LWTV\Debugger\Characters;
 use LWTV\Debugger\Dupes;
 use LWTV\Debugger\Findings_Store;
+use LWTV\Debugger\Media;
 use LWTV\Debugger\Queers;
 use LWTV\Debugger\Shows;
 use LWTV\Debugger\OnAir;
@@ -139,6 +140,15 @@ class WP_CLI_LWTV_Debug {
 				'clean'    => 'Excellent! All character data is complete and correct.',
 				'dirty'    => 'character(s) need attention. Use --fix-it to repair the ones marked fixable.',
 				'done'     => 'Character check complete.',
+			),
+			'ai_images'   => array(
+				'findings' => Media::FINDINGS_AI,
+				'status'   => 'ai_images',
+				'scanner'  => array( Media::class, 'find_ai_images' ),
+				'running'  => 'Running AI image check...',
+				'clean'    => 'No uploaded images are flagged as AI.',
+				'dirty'    => 'image(s) flagged as AI or disputed.',
+				'done'     => 'AI image check complete.',
 			),
 			'shows'       => array(
 				'findings' => Shows::FINDINGS_PROBLEMS,
