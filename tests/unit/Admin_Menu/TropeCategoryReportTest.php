@@ -31,7 +31,7 @@ class TropeCategoryReportTest extends TestCase {
 			self::term( 2, 'Literary Inspired', 'literary-inspired', 493, null ),
 			self::term( 3, 'Bury Your Queers', 'dead-queers', 430, null ),
 			self::term( 4, 'None!', 'none', 224, null ),
-			self::term( 5, 'In Prison', 'prison', 27, null ),
+			self::term( 5, 'Cliffhanger', 'cliffhanger', 27, null ),
 			self::term( 6, 'Happy Ending', 'happy-ending', 90, 'good' ),
 			self::term( 7, 'Gal Pals', 'gal-pals', 50, 'na' ),
 		);
@@ -82,10 +82,10 @@ class TropeCategoryReportTest extends TestCase {
 
 	public function test_rows_are_most_shows_first_then_by_name(): void {
 		$terms   = self::terms();
-		$terms[] = self::term( 8, 'Background Queers', 'background', 50, null );
+		$terms[] = self::term( 8, 'Fake Relationship', 'fake-relationship', 50, null );
 		$report  = Trope_Category_Report::build( $terms, 'all' );
 		$this->assertSame(
-			array( 'literary-inspired', 'dead-queers', 'none', 'happy-ending', 'background', 'gal-pals', 'subtext', 'prison' ),
+			array( 'literary-inspired', 'dead-queers', 'none', 'happy-ending', 'fake-relationship', 'gal-pals', 'subtext', 'cliffhanger' ),
 			array_column( $report['rows'], 'slug' )
 		);
 	}
@@ -93,7 +93,7 @@ class TropeCategoryReportTest extends TestCase {
 	public function test_filter_keeps_one_category_but_totals_stay_whole(): void {
 		$report = Trope_Category_Report::build( self::terms(), 'na' );
 		$this->assertSame( 'na', $report['filter'] );
-		$this->assertSame( array( 'literary-inspired', 'none', 'gal-pals', 'prison' ), array_column( $report['rows'], 'slug' ) );
+		$this->assertSame( array( 'literary-inspired', 'none', 'gal-pals', 'cliffhanger' ), array_column( $report['rows'], 'slug' ) );
 		$this->assertSame( 7, $report['totals']['all'] );
 	}
 
@@ -112,7 +112,7 @@ class TropeCategoryReportTest extends TestCase {
 
 	public function test_na_tropes_below_the_threshold_are_not_flagged(): void {
 		$report = Trope_Category_Report::build( self::terms(), 'all' );
-		$this->assertFalse( self::row( $report, 'prison' )['gap'] );
+		$this->assertFalse( self::row( $report, 'cliffhanger' )['gap'] );
 	}
 
 	public function test_categorised_tropes_are_never_flagged(): void {

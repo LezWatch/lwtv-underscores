@@ -128,4 +128,23 @@ final class TropeCategoriesTest extends TestCase {
 	public function test_changed_empty_string_reads_as_no_row(): void {
 		$this->assertFalse( Trope_Categories::changed( 'coming-out', '', 'maybe' ) );
 	}
+
+	public function test_seed_uses_the_real_prison_and_background_slugs(): void {
+		// The pre-8.3.0 lists said in-prison and background-queers, which no
+		// term has, so those tropes never counted.
+		$map = Trope_Categories::resolve(
+			array(
+				'prison'     => null,
+				'background' => null,
+			)
+		);
+		$this->assertSame( 'bad', $map['prison'] );
+		$this->assertSame( 'ploy', $map['background'] );
+	}
+
+	public function test_seed_drops_the_slugs_no_term_has(): void {
+		$slugs = array_merge( ...array_values( Trope_Categories::SEED ) );
+		$this->assertNotContains( 'in-prison', $slugs );
+		$this->assertNotContains( 'background-queers', $slugs );
+	}
 }

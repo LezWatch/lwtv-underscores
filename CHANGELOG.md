@@ -21,6 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Label Bury Your Queers as Bad. Its effect on the show score is still only the death penalty, so no score changes, but the Tropes statistics now count those shows under Bad. (#910)
 - Update `@wordpress/scripts` to 38, `@wordpress/block-editor` to 20.3, webpack, postcss, lint-staged and phpstan, plus the setup-php and osv-scanner workflow actions. (#926)
 
+### Fixed
+
+- Count In Prison (Bad) and Background Queers (Ploy) toward show scores. The old trope lists used slugs no term had, so they never counted. About 108 shows score lower as a result. (#907)
+
 ## [8.1.21] - 2026-12-23
 
 ### Added

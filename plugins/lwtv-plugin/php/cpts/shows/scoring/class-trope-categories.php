@@ -44,6 +44,10 @@ class Trope_Categories {
 	 * same whether or not `wp lwtv migrate tropecategories` has run. It is
 	 * also what that migration writes.
 	 *
+	 * Two slugs are corrected from those lists: they said `in-prison` and
+	 * `background-queers`, which no term has, so In Prison (`prison`) and
+	 * Background Queers (`background`) never counted until 8.3.0.
+	 *
 	 * - good:  always good.
 	 * - maybe: good, unless the show has Queer-for-Ratings.
 	 * - bad:   always bad. dead-queers is Bad but untallied: see
@@ -53,8 +57,8 @@ class Trope_Categories {
 	const SEED = array(
 		'good'  => array( 'happy-ending', 'everyones-queer' ),
 		'maybe' => array( 'big-queer-wedding', 'coming-out', 'subtext' ),
-		'bad'   => array( 'queerbashing', 'in-prison', 'queerbaiting', 'big-bad-queers', 'dead-queers' ),
-		'ploy'  => array( 'queer-for-ratings', 'queer-laughs', 'happy-then-not', 'erasure', 'queer-of-the-week', 'background-queers' ),
+		'bad'   => array( 'queerbashing', 'prison', 'queerbaiting', 'big-bad-queers', 'dead-queers' ),
+		'ploy'  => array( 'queer-for-ratings', 'queer-laughs', 'happy-then-not', 'erasure', 'queer-of-the-week', 'background' ),
 	);
 
 	/**
