@@ -26,7 +26,7 @@ parameters:
 
 		-
 			message: '#^@param stdClass \$args does not accept actual type of parameter\: WP_Nav_Menu_Args\|null\.$#'
-			identifier: parameter.phpDocType
+			identifier: phpstanWP.hookDocs.paramType
 			count: 1
 			path: ../../inc/class-wp-bootstrap-6-navwalker.php
 
@@ -164,7 +164,7 @@ parameters:
 
 		-
 			message: '#^Action callback returns string but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/_components/class-admin-color-schemes.php
 
@@ -176,7 +176,7 @@ parameters:
 
 		-
 			message: '#^One or more @param tags has an invalid name or invalid syntax\.$#'
-			identifier: phpDoc.parseError
+			identifier: phpstanWP.hookDocs.invalidParamTag
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/_components/class-block-types-allowed.php
 
@@ -218,7 +218,7 @@ parameters:
 
 		-
 			message: '#^Filter callback return statement is missing\.$#'
-			identifier: return.missing
+			identifier: phpstanWP.hookCallback.filterReturnMissing
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/_components/class-features.php
 
@@ -476,7 +476,7 @@ parameters:
 
 		-
 			message: '#^Action callback returns array but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 2
 			path: ../../plugins/lwtv-plugin/php/_helpers/class-calendar-database-optimizer.php
 
@@ -638,7 +638,7 @@ parameters:
 
 		-
 			message: '#^Callback expects 1 parameter, \$accepted_args is set to 3\.$#'
-			identifier: arguments.count
+			identifier: phpstanWP.hookCallback.acceptedArgs
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/cpts/class-actors.php
 
@@ -674,7 +674,7 @@ parameters:
 
 		-
 			message: '#^Callback expects 1 parameter, \$accepted_args is set to 3\.$#'
-			identifier: arguments.count
+			identifier: phpstanWP.hookCallback.acceptedArgs
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/cpts/class-characters.php
 
@@ -770,13 +770,13 @@ parameters:
 
 		-
 			message: '#^Callback expects 3 parameters, \$accepted_args is set to 1\.$#'
-			identifier: arguments.count
+			identifier: phpstanWP.hookCallback.acceptedArgs
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/cpts/class-shows.php
 
 		-
 			message: '#^Filter callback return statement is missing\.$#'
-			identifier: return.missing
+			identifier: phpstanWP.hookCallback.filterReturnMissing
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/cpts/class-shows.php
 
@@ -1022,7 +1022,7 @@ parameters:
 
 		-
 			message: '#^Action callback returns void\|false but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/features/class-plugin-age.php
 
@@ -1058,7 +1058,7 @@ parameters:
 
 		-
 			message: '#^Callback expects 0 parameters, \$accepted_args is set to 2\.$#'
-			identifier: arguments.count
+			identifier: phpstanWP.hookCallback.acceptedArgs
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/features/class-user-profiles.php
 
@@ -1148,7 +1148,7 @@ parameters:
 
 		-
 			message: '#^Action callback returns string but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/plugins/class-related-posts-by-taxonomy.php
 
@@ -1184,7 +1184,7 @@ parameters:
 
 		-
 			message: '#^Callback expects 1 parameter, \$accepted_args is set to 2\.$#'
-			identifier: arguments.count
+			identifier: phpstanWP.hookCallback.acceptedArgs
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/plugins/facetwp/class-indexing.php
 
@@ -1298,7 +1298,7 @@ parameters:
 
 		-
 			message: '#^Action callback returns bool but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 1
 			path: ../../plugins/lwtv-plugin/php/plugins/gravity-forms/class-stop-spammers.php
 
