@@ -4,6 +4,37 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.3.1] - 2026-12-29
+
+### Changed
+
+- Upgrading phpcsstandards/phpcsutils (1.2.3 => 1.2.4)
+- Upgrading phpunit/php-code-coverage (14.6.4 => 14.7.3)
+- Upgrading phpunit/phpunit (13.5.4 => 13.5.7)
+- Upgrading sebastian/diff (9.0.1 => 9.0.2)
+- Upgrading sebastian/global-state (9.0.1 => 9.0.3)
+- Upgrading staabm/side-effects-detector (1.0.5 => 1.0.6)
+- Upgrading szepeviktor/phpstan-wordpress (v2.0.5 => v2.0.6)
+- Upgrading phpstan/phpstan (2.4.0 => 2.4.1): Extracting archive
+- Upgrading sebastian/global-state (9.0.1 => 9.0.3): Extracting archive
+- Upgrading phpunit/php-code-coverage (14.6.4 => 14.7.3): Extracting archive
+- Upgrading phpunit/phpunit (13.5.4 => 13.5.7): Extracting archive
+- Upgrading szepeviktor/phpstan-wordpress (v2.0.5 => v2.0.6): Extracting archive
+- Upgrading phpcsstandards/phpcsutils (1.2.3 => 1.2.4): Extracting archive
+- Upgrading @wordpress/api-fetch: ^8.3.0 -> ^8.4.1
+- Upgrading @wordpress/babel-plugin-import-jsx-pragma: ^6.2.0 -> ^6.4.1
+- Upgrading @wordpress/blocks: ^17.2.0 -> ^17.4.1
+- Upgrading @wordpress/components: ^45.1.0 -> ^45.2.1
+- Upgrading @wordpress/data: ^11.2.0 -> ^11.4.1
+- Upgrading @wordpress/editor: ^16.2.0 -> ^16.4.1
+- Upgrading @wordpress/element: ^10.2.0 -> ^10.4.1
+- Upgrading @wordpress/hooks: ^5.3.0 -> ^5.4.1
+- Upgrading @wordpress/i18n: ^7.3.0 -> ^7.4.1
+- Upgrading @wordpress/icons: ^21.1.0 -> ^21.2.1
+- Upgrading @wordpress/plugins: ^8.3.0 -> ^8.4.1
+- Upgrading @wordpress/server-side-render: ^7.2.0 -> ^7.4.1
+- bump google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml from 2.8.0 to 2.8.1
+
 ## [8.3.0] - 2026-12-29
 
 ### Added
