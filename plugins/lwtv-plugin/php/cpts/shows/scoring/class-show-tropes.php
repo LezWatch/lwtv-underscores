@@ -39,9 +39,11 @@ class Show_Tropes {
 	 *                                     set, which cancels the death
 	 *                                     deduction below.
 	 * @param int      $intersection_count Count of the show's lez_intersections terms.
+	 * @param array    $lists              [ 'good'|'maybe'|'bad'|'ploy' => slug[] ], as
+	 *                                     Trope_Categories::lists() returns.
 	 * @return float
 	 */
-	public static function score( array $trope_slugs, bool $death_override, int $intersection_count ): float {
+	public static function score( array $trope_slugs, bool $death_override, int $intersection_count, array $lists ): float {
 		$has_dead     = ! $death_override && in_array( 'dead-queers', $trope_slugs, true );
 		$is_happy_end = in_array( 'happy-ending', $trope_slugs, true );
 
@@ -49,10 +51,10 @@ class Show_Tropes {
 			$score = (float) self::NO_TROPES_SCORE;
 		} else {
 			$counts = array(
-				'good'  => count( array_intersect( $trope_slugs, Trope_Categories::GOOD ) ),
-				'maybe' => count( array_intersect( $trope_slugs, Trope_Categories::MAYBE ) ),
-				'bad'   => count( array_intersect( $trope_slugs, Trope_Categories::BAD ) ),
-				'ploy'  => count( array_intersect( $trope_slugs, Trope_Categories::PLOY ) ),
+				'good'  => count( array_intersect( $trope_slugs, $lists['good'] ?? array() ) ),
+				'maybe' => count( array_intersect( $trope_slugs, $lists['maybe'] ?? array() ) ),
+				'bad'   => count( array_intersect( $trope_slugs, $lists['bad'] ?? array() ) ),
+				'ploy'  => count( array_intersect( $trope_slugs, $lists['ploy'] ?? array() ) ),
 			);
 			$any    = $counts['good'] + $counts['maybe'] + $counts['bad'] + $counts['ploy'];
 

@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use LWTV\CPTs\Shows\{ Custom_Columns, Shows_Like_This, Viewer_Score_Box, Ways_To_Watch };
+use LWTV\CPTs\Shows\{ Custom_Columns, Shows_Like_This, Trope_Category_Store, Viewer_Score_Box, Ways_To_Watch };
 
 /**
  * class LWTV_CPT_Shows
@@ -67,6 +67,8 @@ class Shows {
 		// Owns the lez_watch_urls admin screen.
 		new Ways_To_Watch();
 		new Viewer_Score_Box();
+		// Trope categories: cached map + flush hooks.
+		new Trope_Category_Store();
 
 		add_action( 'admin_init', array( $this, 'admin_init' ) );
 		add_action( 'init', array( $this, 'init' ) );

@@ -11,6 +11,7 @@ namespace LWTV\Tests\Statistics;
 
 use PHPUnit\Framework\TestCase;
 use LWTV\Statistics\Build\Trope_Category_Coverage;
+use LWTV\CPTs\Shows\Scoring\Trope_Categories;
 
 class TropeCategoryCoverageTest extends TestCase {
 
@@ -21,7 +22,8 @@ class TropeCategoryCoverageTest extends TestCase {
 				2 => array( 'coming-out' ),             // maybe
 				3 => array( 'queerbashing' ),           // bad
 				4 => array( 'queer-for-ratings' ),      // ploy
-			)
+			),
+			Trope_Categories::SEED
 		);
 
 		$this->assertSame(
@@ -39,7 +41,8 @@ class TropeCategoryCoverageTest extends TestCase {
 		$out = Trope_Category_Coverage::count(
 			array(
 				1 => array( 'happy-ending', 'queerbashing' ), // good AND bad on the same show.
-			)
+			),
+			Trope_Categories::SEED
 		);
 
 		$this->assertSame( 1, $out['good'] );
@@ -52,7 +55,8 @@ class TropeCategoryCoverageTest extends TestCase {
 		$out = Trope_Category_Coverage::count(
 			array(
 				1 => array( 'happy-ending', 'happy-ending', 'everyones-queer' ),
-			)
+			),
+			Trope_Categories::SEED
 		);
 
 		$this->assertSame( 1, $out['good'] );
@@ -64,7 +68,8 @@ class TropeCategoryCoverageTest extends TestCase {
 				1 => array( 'literary-inspired' ), // not in any of the four lists.
 				2 => array( 'none' ),
 				3 => array(),
-			)
+			),
+			Trope_Categories::SEED
 		);
 
 		$this->assertSame(
@@ -86,7 +91,7 @@ class TropeCategoryCoverageTest extends TestCase {
 				'bad'   => 0,
 				'ploy'  => 0,
 			),
-			Trope_Category_Coverage::count( array() )
+			Trope_Category_Coverage::count( array(), Trope_Categories::SEED )
 		);
 	}
 
@@ -96,7 +101,8 @@ class TropeCategoryCoverageTest extends TestCase {
 				1 => array( 'happy-ending', 'queerbashing' ), // good + bad, same show.
 				2 => array( 'happy-ending' ),                  // good only.
 				3 => array( 'literary-inspired' ),             // uncategorized, dropped entirely.
-			)
+			),
+			Trope_Categories::SEED
 		);
 
 		$this->assertSame(
@@ -112,14 +118,15 @@ class TropeCategoryCoverageTest extends TestCase {
 		$out = Trope_Category_Coverage::category_sets(
 			array(
 				1 => array( 'happy-ending', 'coming-out', 'queerbashing' ), // good + maybe + bad.
-			)
+			),
+			Trope_Categories::SEED
 		);
 
 		$this->assertSame( array( 1 => array( 'good', 'maybe', 'bad' ) ), $out );
 	}
 
 	public function test_category_sets_empty_input(): void {
-		$this->assertSame( array(), Trope_Category_Coverage::category_sets( array() ) );
+		$this->assertSame( array(), Trope_Category_Coverage::category_sets( array(), Trope_Categories::SEED ) );
 	}
 
 	public function test_alignment_split_counts_pure_vs_mixed(): void {
@@ -127,7 +134,8 @@ class TropeCategoryCoverageTest extends TestCase {
 			array(
 				1 => array( 'happy-ending', 'queerbashing' ), // mixed.
 				2 => array( 'happy-ending' ),                  // pure.
-			)
+			),
+			Trope_Categories::SEED
 		);
 
 		$this->assertSame(
@@ -146,7 +154,8 @@ class TropeCategoryCoverageTest extends TestCase {
 				1 => array( 'happy-ending' ),
 				2 => array( 'coming-out' ),
 				3 => array( 'queerbashing' ),
-			)
+			),
+			Trope_Categories::SEED
 		);
 
 		$this->assertSame(
@@ -168,5 +177,20 @@ class TropeCategoryCoverageTest extends TestCase {
 			),
 			Trope_Category_Coverage::alignment_split( array() )
 		);
+	}
+
+	public function test_coverage_uses_given_lists(): void {
+		$out = Trope_Category_Coverage::count(
+			array( 1 => array( 'happy-ending' ) ),
+			array(
+				'good'  => array(),
+				'maybe' => array(),
+				'bad'   => array( 'happy-ending' ),
+				'ploy'  => array(),
+			)
+		);
+
+		$this->assertSame( 1, $out['bad'] );
+		$this->assertSame( 0, $out['good'] );
 	}
 }

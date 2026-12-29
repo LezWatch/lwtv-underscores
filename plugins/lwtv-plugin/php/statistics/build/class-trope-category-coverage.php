@@ -1,7 +1,8 @@
 <?php
 /**
  * Trope category coverage: how many distinct shows carry at least one
- * trope from each of Trope_Categories' good/maybe/bad/ploy buckets.
+ * trope from each of the good/maybe/bad/ploy buckets
+ * (CPTs\Shows\Scoring\Trope_Categories::lists(), passed in).
  *
  * Takes the same object → slugs map as Intersection_Pairs, so tropes.php
  * fetches it once. Pure transform. See docs/statistics/pages.md#build-layer.
@@ -15,8 +16,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use LWTV\CPTs\Shows\Scoring\Trope_Categories;
-
 class Trope_Category_Coverage {
 
 	/**
@@ -27,9 +26,10 @@ class Trope_Category_Coverage {
 	 * are not expected to sum to the show count.
 	 *
 	 * @param array $object_terms [ object_id => [ slug, … ] ], any order.
+	 * @param array $lists        [ category => slug[] ], as Trope_Categories::lists() returns.
 	 * @return array [ 'good'=>int, 'maybe'=>int, 'bad'=>int, 'ploy'=>int ]
 	 */
-	public static function count( array $object_terms ): array {
+	public static function count( array $object_terms, array $lists ): array {
 		$totals = array(
 			'good'  => 0,
 			'maybe' => 0,
@@ -37,12 +37,7 @@ class Trope_Category_Coverage {
 			'ploy'  => 0,
 		);
 
-		$category_slugs = array(
-			'good'  => Trope_Categories::GOOD,
-			'maybe' => Trope_Categories::MAYBE,
-			'bad'   => Trope_Categories::BAD,
-			'ploy'  => Trope_Categories::PLOY,
-		);
+		$category_slugs = self::four( $lists );
 
 		foreach ( $object_terms as $slugs ) {
 			$slugs = array_map( 'strval', (array) $slugs );
@@ -74,15 +69,11 @@ class Trope_Category_Coverage {
 	 * category names standing in for trope slugs.
 	 *
 	 * @param array $object_terms [ object_id => [ slug, … ] ], any order.
+	 * @param array $lists        [ category => slug[] ], as Trope_Categories::lists() returns.
 	 * @return array [ object_id => [ 'good', 'bad', … ] ] deduped category names touched; objects touching none are omitted entirely.
 	 */
-	public static function category_sets( array $object_terms ): array {
-		$category_slugs = array(
-			'good'  => Trope_Categories::GOOD,
-			'maybe' => Trope_Categories::MAYBE,
-			'bad'   => Trope_Categories::BAD,
-			'ploy'  => Trope_Categories::PLOY,
-		);
+	public static function category_sets( array $object_terms, array $lists ): array {
+		$category_slugs = self::four( $lists );
 
 		$sets = array();
 		foreach ( $object_terms as $id => $slugs ) {
@@ -132,5 +123,19 @@ class Trope_Category_Coverage {
 			'mixed'     => $mixed,
 			'mixed_pct' => ( $total > 0 ) ? round( ( $mixed / $total ) * 100, 1 ) : 0.0,
 		);
+	}
+
+	/**
+	 * The four scoring lists in a fixed order, empty when missing.
+	 *
+	 * @param array $lists [ category => slug[] ].
+	 * @return array [ 'good' => slug[], 'maybe' => slug[], 'bad' => slug[], 'ploy' => slug[] ]
+	 */
+	private static function four( array $lists ): array {
+		$four = array();
+		foreach ( array( 'good', 'maybe', 'bad', 'ploy' ) as $category ) {
+			$four[ $category ] = (array) ( $lists[ $category ] ?? array() );
+		}
+		return $four;
 	}
 }
