@@ -62,6 +62,23 @@ class RouteSchemasTest extends TestCase {
 		$this->assertSame( 'array', $properties['airing']['type'] );
 	}
 
+	public function test_app_catalogue_trope_entries_list_the_categories(): void {
+		$terms = App_Schema::catalogue()['properties']['terms'];
+		$entry = $terms['properties']['tropes']['additionalProperties'];
+
+		$this->assertSame( array( 'slug', 'name', 'category' ), array_keys( $entry['properties'] ) );
+		$this->assertSame( \LWTV\CPTs\Shows\Scoring\Trope_Categories::CATEGORIES, $entry['properties']['category']['enum'] );
+	}
+
+	public function test_app_catalogue_other_dictionaries_have_no_category(): void {
+		$terms = App_Schema::catalogue()['properties']['terms'];
+
+		$this->assertSame( array( 'tropes', 'genres', 'formats', 'countries', 'stations' ), array_keys( $terms['properties'] ) );
+		foreach ( array( 'genres', 'formats', 'countries', 'stations' ) as $dict ) {
+			$this->assertSame( array( 'slug', 'name' ), array_keys( $terms['properties'][ $dict ]['additionalProperties']['properties'] ), $dict );
+		}
+	}
+
 	#[DataProvider( 'schemas' )]
 	public function test_route_schema_has_title_description_and_shape( array $schema ): void {
 		$this->assertSame( 'http://json-schema.org/draft-04/schema#', $schema['$schema'] );
