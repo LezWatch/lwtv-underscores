@@ -18,6 +18,12 @@ class Show_Tropes {
 	/** Score when a show has no tropes tagged at all, or is tagged 'none'. */
 	const NO_TROPES_SCORE = 80;
 
+	/**
+	 * The trope that turns Maybe tropes bad: a Maybe trope is only good when
+	 * the show isn't queer for ratings (#908).
+	 */
+	const MAYBE_SPOILER = 'queer-for-ratings';
+
 	/** Score when a show has tropes, but none fall into good/maybe/bad/ploy. */
 	const UNCATEGORIZED_TROPES_SCORE = 70;
 
@@ -57,6 +63,13 @@ class Show_Tropes {
 				'ploy'  => count( array_intersect( $trope_slugs, $lists['ploy'] ?? array() ) ),
 			);
 			$any    = $counts['good'] + $counts['maybe'] + $counts['bad'] + $counts['ploy'];
+
+			// Queer-for-Ratings turns every Maybe trope bad. They stay
+			// categorised, so $any doesn't change.
+			if ( in_array( self::MAYBE_SPOILER, $trope_slugs, true ) ) {
+				$counts['bad']  += $counts['maybe'];
+				$counts['maybe'] = 0;
+			}
 
 			if ( 0 === $any ) {
 				$score = (float) self::UNCATEGORIZED_TROPES_SCORE;

@@ -75,4 +75,28 @@ final class ShowTropesTest extends TestCase {
 		);
 		$this->assertSame( 100.0, Show_Tropes::score( array( 'literary-inspired' ), false, 0, $lists ) );
 	}
+
+	public function test_maybe_counts_as_bad_with_queer_for_ratings(): void {
+		// coming-out + subtext (maybe -> bad) + queer-for-ratings (ploy): was
+		// (2 - 1) / 3 = 33.33; now bad=2, ploy=1, base=-3 => floors at 0.
+		$this->assertSame( 0.0, Show_Tropes::score( array( 'coming-out', 'subtext', 'queer-for-ratings' ), false, 0, Trope_Categories::SEED ) );
+	}
+
+	public function test_maybe_with_queer_for_ratings_loses_its_credit(): void {
+		// Was (1 good + 2 maybe - 1 ploy) / 4 = 50. With the maybes counted as
+		// bad: (1 - 2 - 1) / 4 < 0 => 0.
+		$this->assertSame( 0.0, Show_Tropes::score( array( 'happy-ending', 'coming-out', 'subtext', 'queer-for-ratings' ), false, 0, Trope_Categories::SEED ) );
+	}
+
+	public function test_maybe_turned_bad_still_counts_as_categorised(): void {
+		// happy-ending + everyones-queer (good=2) + subtext (maybe -> bad) +
+		// queer-for-ratings (ploy): base = 2 - 1 - 1 = 0 => 0. If the maybe
+		// were dropped instead, base would be 2 - 1 = 1 over 3 => 33.33.
+		$this->assertSame( 0.0, Show_Tropes::score( array( 'happy-ending', 'everyones-queer', 'subtext', 'queer-for-ratings' ), false, 0, Trope_Categories::SEED ) );
+	}
+
+	public function test_maybe_stays_good_without_queer_for_ratings(): void {
+		// happy-ending (good) + subtext (maybe) + erasure (ploy): (1 + 1 - 1) / 3 * 100.
+		$this->assertEqualsWithDelta( 100 / 3, Show_Tropes::score( array( 'happy-ending', 'subtext', 'erasure' ), false, 0, Trope_Categories::SEED ), 0.0001 );
+	}
 }
