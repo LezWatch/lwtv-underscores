@@ -62,7 +62,7 @@ Error: The daily run finished, but these steps failed: BYQ cache refresh; statis
 | Tue | `Characters::find_byq_problems()` | SQL |
 | Wed | `Dupes::find_duplicates()`, `OnAir::find_on_air_problems()`, `wp lwtv waystowatch enrich`, `Watch_Host_Collisions::find_host_collisions()` | SQL, plus capped HTTP (enrich) |
 | Thu | `Actors::find_actors_problems()`, `find_actors_no_imdb()`, `find_actors_incomplete()` | SQL |
-| Fri | `Characters::find_characters_problems()` | SQL |
+| Fri | `Characters::find_characters_problems()`, `Media::find_ai_images()` | SQL |
 | Sat | `Shows::find_shows_problems()`, `find_shows_no_imdb()` | SQL |
 | Sun | full FacetWP re-index (`FWP()->indexer->index()`), then `Watch_URLs::find_bad_watch_urls()` | HTTP, slow |
 

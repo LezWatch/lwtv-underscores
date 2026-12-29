@@ -304,6 +304,30 @@ class Meta_Registry {
 			'description' => 'Image credit, typed into the media modal (not an ACF field).',
 			'writer'      => '_Components\Features',
 		),
+		'lwtv_ai_signals'                    => array(
+			'post_types'  => array( 'attachment' ),
+			'label'       => 'AI Signals',
+			'description' => "AI-generation evidence read from the uploaded file's metadata. Absent when none was found.",
+			'writer'      => 'Media\Ai_Check',
+		),
+		'lwtv_ai_answer'                     => array(
+			'post_types'  => array( 'attachment' ),
+			'label'       => 'Is AI?',
+			'description' => "The editor's answer: yes, no or unsure.",
+			'writer'      => 'Media\Ai_Check',
+		),
+		'lwtv_ai_answered_by'                => array(
+			'post_types'  => array( 'attachment' ),
+			'label'       => 'AI Answered By',
+			'description' => 'User ID of whoever last changed the answer.',
+			'writer'      => 'Media\Ai_Check',
+		),
+		'lwtv_ai_answered_at'                => array(
+			'post_types'  => array( 'attachment' ),
+			'label'       => 'AI Answered At',
+			'description' => 'Unix time the answer last changed.',
+			'writer'      => 'Media\Ai_Check',
+		),
 	);
 
 	/**

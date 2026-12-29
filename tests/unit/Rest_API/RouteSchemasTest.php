@@ -27,7 +27,7 @@ class RouteSchemasTest extends TestCase {
 		foreach ( array( 'catalogue', 'availability' ) as $method ) {
 			$out[ 'app ' . $method ] = array( App_Schema::$method() );
 		}
-		foreach ( array( 'settings', 'status', 'tasks', 'jobs', 'typo', 'index_settings', 'dictionary', 'rules', 'rules_test', 'compare', 'analytics', 'dismissals', 'alias', 'search_log', 'search_terms', 'name_check' ) as $method ) {
+		foreach ( array( 'settings', 'status', 'tasks', 'jobs', 'typo', 'index_settings', 'dictionary', 'rules', 'rules_test', 'compare', 'analytics', 'dismissals', 'alias', 'search_log', 'search_terms', 'name_check', 'ai_answer' ) as $method ) {
 			$out[ 'admin ' . $method ] = array( Admin_Schema::$method() );
 		}
 		return $out;
@@ -52,6 +52,7 @@ class RouteSchemasTest extends TestCase {
 			'index_reset'    => array( Admin_Schema::index_key_args( false ) ),
 			'index_keep'     => array( Admin_Schema::index_key_args( true ) ),
 			'search_log'     => array( Admin_Schema::search_log_args() ),
+			'ai_answer'      => array( Admin_Schema::ai_answer_args() ),
 		);
 	}
 
@@ -109,6 +110,7 @@ class RouteSchemasTest extends TestCase {
 			Admin_Schema::type_only_args(),
 			Admin_Schema::index_key_args( true ),
 			Admin_Schema::search_log_args(),
+			Admin_Schema::ai_answer_args(),
 		);
 		foreach ( $bodies as $args ) {
 			foreach ( $args as $name => $arg ) {

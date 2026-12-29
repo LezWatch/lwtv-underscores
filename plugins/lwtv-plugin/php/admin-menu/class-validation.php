@@ -23,6 +23,7 @@ use LWTV\Debugger\Build\Findings;
 use LWTV\Debugger\Characters;
 use LWTV\Debugger\Dupes;
 use LWTV\Debugger\Findings_Store;
+use LWTV\Debugger\Media;
 use LWTV\Debugger\OnAir;
 use LWTV\Debugger\Queers;
 use LWTV\Debugger\Repair;
@@ -138,6 +139,21 @@ class Validation {
 			'dirty'    => array(
 				'The following character needs your attention.',
 				'The following characters need your attention.',
+			),
+		),
+		// Backlog, not attention: confirmed AI images stay listed as the record.
+		'ai_images'         => array(
+			'severity' => 'backlog',
+			'name'     => 'AI Images',
+			'desc'     => 'Uploaded images whose metadata says they may be AI-generated, or that an editor marked as AI, and any an editor said were not AI despite the evidence.',
+			'option'   => 'ai_images',
+			'findings' => Media::FINDINGS_AI,
+			'scanner'  => array( Media::class, 'find_ai_images' ),
+			'column'   => 'Image',
+			'clean'    => 'No uploaded images are flagged as AI.',
+			'dirty'    => array(
+				'The following image is flagged as AI or disputed.',
+				'The following images are flagged as AI or disputed.',
 			),
 		),
 		'show_checker'      => array(

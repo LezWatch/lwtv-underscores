@@ -18,6 +18,7 @@ use LWTV\Debugger\Watch_Host_Collisions;
 use LWTV\Debugger\OnAir as OnAir_Debugger;
 use LWTV\Debugger\Watch_URLs as Watch_URLs_Debugger;
 use LWTV\Debugger\Log;
+use LWTV\Debugger\Media as Media_Debugger;
 use LWTV\Features\Missed_Schedule;
 use LWTV\Meilisearch\Client as Meili_Client;
 use LWTV\Meilisearch\Config as Meili_Config;
@@ -355,6 +356,10 @@ class WP_CLI_LWTV_Generate {
 			case 'fri':
 				\WP_CLI::log( 'Debugger: Checking all characters...' );
 				( new Characters_Debugger() )->find_characters_problems();
+				// One indexed query. Uploads and answers also re-run it (Media\Ai_Check),
+				// but a quiet week needs this slot or Data Health calls it stale.
+				\WP_CLI::log( 'Debugger: Checking AI images...' );
+				( new Media_Debugger() )->find_ai_images();
 				break;
 			case 'sat':
 				\WP_CLI::log( 'Debugger: Checking all shows...' );
