@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\CPTs\Shows\Scoring\Trope_Categories;
 use LWTV\Rest_API\Build\Schema;
 
 class App_Schema {
@@ -40,11 +41,12 @@ class App_Schema {
 	public static function catalogue(): array {
 		return Schema::route(
 			__( 'App catalogue', 'lwtv-underscores' ),
-			__( 'Every published show, for the LezWatch.TV app. Field-level contract: docs/api/app-catalogue-v1.md in LezWatch/pwa.', 'lwtv-underscores' ),
+			__( 'Every published show, and the episodes airing this week, for the LezWatch.TV app. Field-level contract: docs/api/app-catalogue-v1.md in LezWatch/pwa.', 'lwtv-underscores' ),
 			self::envelope(
 				array(
-					'terms' => Schema::scalar( 'object', __( 'Dictionaries of the tropes, genres, formats, countries and stations the returned shows use.', 'lwtv-underscores' ) ),
-					'shows' => Schema::list_of( Schema::scalar( 'object' ), __( 'Show records, sorted by id.', 'lwtv-underscores' ) ),
+					'terms'  => self::dictionaries(),
+					'shows'  => Schema::list_of( Schema::scalar( 'object' ), __( 'Show records, sorted by id.', 'lwtv-underscores' ) ),
+					'airing' => Schema::list_of( Schema::scalar( 'object' ), __( 'Episodes airing today through the next 7 days (site time), sorted by airs_at. Field contract: docs/api/app-catalogue-v1.md in LezWatch/pwa.', 'lwtv-underscores' ) ),
 				)
 			)
 		);
@@ -68,6 +70,49 @@ class App_Schema {
 					'shows'       => Schema::scalar( 'object', __( 'Show id, then region, then offer type, then provider ids.', 'lwtv-underscores' ) ),
 				)
 			)
+		);
+	}
+
+	/**
+	 * The catalogue's term dictionaries, keyed by term id.
+	 *
+	 * Trope entries carry their category (#911); the others are { slug, name }.
+	 *
+	 * @return array
+	 */
+	private static function dictionaries(): array {
+		$slug = Schema::scalar( 'string' );
+		$name = Schema::scalar( 'string', __( 'Plain text, entities decoded.', 'lwtv-underscores' ) );
+		$term = Schema::obj(
+			array(
+				'slug' => $slug,
+				'name' => $name,
+			)
+		);
+		$keys = __( 'Keyed by term id.', 'lwtv-underscores' );
+
+		return Schema::obj(
+			array(
+				'tropes'    => Schema::keyed(
+					Schema::obj(
+						array(
+							'slug'     => $slug,
+							'name'     => $name,
+							'category' => Schema::scalar(
+								'string',
+								__( "The trope's category, as the show score uses it. 'na' when it has none.", 'lwtv-underscores' ),
+								array( 'enum' => Trope_Categories::CATEGORIES )
+							),
+						)
+					),
+					$keys
+				),
+				'genres'    => Schema::keyed( $term, $keys ),
+				'formats'   => Schema::keyed( $term, $keys ),
+				'countries' => Schema::keyed( $term, $keys ),
+				'stations'  => Schema::keyed( $term, $keys ),
+			),
+			__( 'Dictionaries of the tropes, genres, formats, countries and stations the returned shows use. An empty dictionary is {}.', 'lwtv-underscores' )
 		);
 	}
 

@@ -118,4 +118,93 @@ class IcsFeedTest extends TestCase {
 		// The daily cron doesn't start at the same second every day.
 		$this->assertGreaterThan( DAY_IN_SECONDS, Ics_Feed::STALE_AFTER );
 	}
+
+	/**
+	 * One VEVENT block.
+	 *
+	 * @param string $uid     UID value.
+	 * @param string $start   DTSTART value.
+	 * @param string $summary SUMMARY line, already folded if wanted.
+	 *
+	 * @return string
+	 */
+	private function event( string $uid, string $start, string $summary ): string {
+		return "BEGIN:VEVENT\r\nUID:" . $uid . "\r\nDTSTART:" . $start . "\r\nURL:https://www.tvmaze.com/episodes/1/x-1x01-pi\r\n lot\r\n" . $summary . "\r\nDESCRIPTION:Title\r\nEND:VEVENT\r\n";
+	}
+
+	/**
+	 * A calendar around the given events.
+	 *
+	 * @param string ...$events VEVENT blocks.
+	 *
+	 * @return string
+	 */
+	private function calendar( string ...$events ): string {
+		return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" . implode( '', $events ) . "END:VCALENDAR\r\n";
+	}
+
+	public function test_episodes_reads_uid_summary_and_start(): void {
+		$body = $this->calendar(
+			$this->event( 'episode3803444@ical.tvmaze.com', '20261123T013100Z', 'SUMMARY:Animal Control: 5x08' ),
+			$this->event( 'episode3695782@ical.tvmaze.com', '20261123T170000Z', 'SUMMARY:Dig: 1x01' )
+		);
+
+		$this->assertSame(
+			array(
+				array(
+					'episode_id' => 3803444,
+					'show_name'  => 'Animal Control',
+					'starts_at'  => gmmktime( 1, 31, 0, 11, 23, 2026 ),
+				),
+				array(
+					'episode_id' => 3695782,
+					'show_name'  => 'Dig',
+					'starts_at'  => gmmktime( 17, 0, 0, 11, 23, 2026 ),
+				),
+			),
+			Ics_Feed::episodes( $body, 0, PHP_INT_MAX )
+		);
+	}
+
+	public function test_episodes_unfolds_folded_lines(): void {
+		$body = $this->calendar( $this->event( 'episode1@ical.tvmaze.com', '20261123T013100Z', "SUMMARY:Star Trek: Disc\r\n overy: 5x01" ) );
+
+		$this->assertSame( 'Star Trek: Discovery', Ics_Feed::episodes( $body, 0, PHP_INT_MAX )[0]['show_name'] );
+	}
+
+	public function test_episodes_skips_non_episode_uids(): void {
+		$body = $this->calendar( $this->event( 'something-else@x', '20261123T013100Z', 'SUMMARY:Show: 1x01' ) );
+
+		$this->assertSame( array(), Ics_Feed::episodes( $body, 0, PHP_INT_MAX ) );
+	}
+
+	public function test_episodes_filters_by_range(): void {
+		$from = gmmktime( 12, 0, 0, 11, 23, 2026 );
+		$to   = gmmktime( 12, 0, 0, 11, 24, 2026 );
+		$body = $this->calendar(
+			$this->event( 'episode1@ical.tvmaze.com', '20261123T115959Z', 'SUMMARY:Before: 1x01' ),
+			$this->event( 'episode2@ical.tvmaze.com', '20261123T120000Z', 'SUMMARY:At start: 1x01' ),
+			$this->event( 'episode3@ical.tvmaze.com', '20261124T120000Z', 'SUMMARY:At end: 1x01' )
+		);
+
+		$this->assertSame( array( 2 ), array_column( Ics_Feed::episodes( $body, $from, $to ), 'episode_id' ) );
+	}
+
+	public function test_episodes_strips_only_trailing_episode_code(): void {
+		$body = $this->calendar(
+			$this->event( 'episode1@ical.tvmaze.com', '20261123T013100Z', 'SUMMARY:9-1-1: Lone Star: 5x12' ),
+			$this->event( 'episode2@ical.tvmaze.com', '20261123T013100Z', 'SUMMARY:A Special Without Code' )
+		);
+
+		$this->assertSame(
+			array( '9-1-1: Lone Star', 'A Special Without Code' ),
+			array_column( Ics_Feed::episodes( $body, 0, PHP_INT_MAX ), 'show_name' )
+		);
+	}
+
+	public function test_episodes_strips_special_code(): void {
+		$body = $this->calendar( $this->event( 'episode1@ical.tvmaze.com', '20261123T013100Z', 'SUMMARY:Ghosts: S06 Special' ) );
+
+		$this->assertSame( 'Ghosts', Ics_Feed::episodes( $body, 0, PHP_INT_MAX )[0]['show_name'] );
+	}
 }

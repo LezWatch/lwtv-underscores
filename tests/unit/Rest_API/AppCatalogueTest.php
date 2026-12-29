@@ -53,6 +53,29 @@ class AppCatalogueTest extends TestCase {
 		);
 	}
 
+	public function test_body_keys_are_terms_shows_airing(): void {
+		$out = App_Catalogue::build( array() );
+
+		$this->assertSame( array( 'terms', 'shows', 'airing' ), array_keys( $out ) );
+		$this->assertSame( array(), $out['airing'] );
+	}
+
+	public function test_airing_passes_through(): void {
+		$airing = array(
+			array(
+				'show_id'       => 10,
+				'airs_at'       => '2027-01-04T02:00:00Z',
+				'air_date'      => '2027-01-03',
+				'season'        => 5,
+				'episode'       => 8,
+				'episode_title' => 'Boas and Spiders',
+				'all_day'       => false,
+			),
+		);
+
+		$this->assertSame( $airing, App_Catalogue::build( array( $this->raw( 10 ) ), $airing )['airing'] );
+	}
+
 	public function test_shows_sorted_by_id(): void {
 		$out = App_Catalogue::build( array( $this->raw( 30 ), $this->raw( 10 ), $this->raw( 20 ) ) );
 
@@ -81,8 +104,9 @@ class AppCatalogueTest extends TestCase {
 		$this->assertArrayNotHasKey( 104, $tropes );
 		$this->assertSame(
 			array(
-				'slug' => 'cops',
-				'name' => 'Cops & Robbers',
+				'slug'     => 'cops',
+				'name'     => 'Cops & Robbers',
+				'category' => 'na',
 			),
 			$tropes[101]
 		);
@@ -166,30 +190,43 @@ class AppCatalogueTest extends TestCase {
 						),
 					)
 				),
+			),
+			array(),
+			array(
+				'law-enforcement' => 'na',
+				'period-drama'    => 'na',
+				'sex-workers'     => 'na',
+				'coming-out'      => 'maybe',
+				'dead-queers'     => 'bad',
 			)
 		);
 
 		$sample = array(
 			'tropes'    => array(
 				101 => array(
-					'slug' => 'law-enforcement',
-					'name' => 'Law enforcement',
+					'slug'     => 'law-enforcement',
+					'name'     => 'Law enforcement',
+					'category' => 'na',
 				),
 				102 => array(
-					'slug' => 'period-drama',
-					'name' => 'Period drama',
+					'slug'     => 'period-drama',
+					'name'     => 'Period drama',
+					'category' => 'na',
 				),
 				103 => array(
-					'slug' => 'sex-workers',
-					'name' => 'Sex workers',
+					'slug'     => 'sex-workers',
+					'name'     => 'Sex workers',
+					'category' => 'na',
 				),
 				105 => array(
-					'slug' => 'coming-out',
-					'name' => 'Coming out stories',
+					'slug'     => 'coming-out',
+					'name'     => 'Coming out stories',
+					'category' => 'maybe',
 				),
 				107 => array(
-					'slug' => 'dead-queers',
-					'name' => 'Queers died',
+					'slug'     => 'dead-queers',
+					'name'     => 'Queers died',
+					'category' => 'bad',
 				),
 			),
 			'genres'    => array(
@@ -233,5 +270,45 @@ class AppCatalogueTest extends TestCase {
 		$this->assertSame( $sample, json_decode( json_encode( $out['terms'] ), true ) );
 		$this->assertSame( array( 90002, 90005, 90006, 90008 ), array_column( $out['shows'], 'id' ) );
 		$this->assertSame( array( 90006 ), $out['shows'][0]['similar'] );
+	}
+
+	public function test_trope_entries_carry_their_category_after_name(): void {
+		$out = App_Catalogue::build(
+			array( $this->raw( 10, array( 'tropes' => array( 7 => $this->term( 'subtext', 'Subtext' ) ) ) ) ),
+			array(),
+			array( 'subtext' => 'maybe' )
+		);
+		$this->assertSame(
+			array(
+				'slug'     => 'subtext',
+				'name'     => 'Subtext',
+				'category' => 'maybe',
+			),
+			json_decode( json_encode( $out['terms']['tropes'] ), true )[7]
+		);
+	}
+
+	public function test_a_trope_missing_from_the_map_is_na(): void {
+		$out = App_Catalogue::build(
+			array( $this->raw( 10, array( 'tropes' => array( 7 => $this->term( 'gal-pals', 'Gal Pals' ) ) ) ) ),
+			array(),
+			array( 'subtext' => 'maybe' )
+		);
+		$this->assertSame( 'na', json_decode( json_encode( $out['terms']['tropes'] ), true )[7]['category'] );
+	}
+
+	public function test_other_dictionaries_carry_no_category(): void {
+		$out = App_Catalogue::build(
+			array( $this->raw( 10, array( 'genres' => array( 3 => $this->term( 'drama', 'Drama' ) ) ) ) ),
+			array(),
+			array( 'drama' => 'good' )
+		);
+		$this->assertSame(
+			array(
+				'slug' => 'drama',
+				'name' => 'Drama',
+			),
+			json_decode( json_encode( $out['terms']['genres'] ), true )[3]
+		);
 	}
 }

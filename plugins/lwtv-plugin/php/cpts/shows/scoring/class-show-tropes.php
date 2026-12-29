@@ -18,6 +18,12 @@ class Show_Tropes {
 	/** Score when a show has no tropes tagged at all, or is tagged 'none'. */
 	const NO_TROPES_SCORE = 80;
 
+	/**
+	 * The trope that turns Maybe tropes bad: a Maybe trope is only good when
+	 * the show isn't queer for ratings (#908).
+	 */
+	const MAYBE_SPOILER = 'queer-for-ratings';
+
 	/** Score when a show has tropes, but none fall into good/maybe/bad/ploy. */
 	const UNCATEGORIZED_TROPES_SCORE = 70;
 
@@ -34,27 +40,45 @@ class Show_Tropes {
 	const DEAD_HAPPY_ENDING_FACTOR = 0.75;
 
 	/**
+	 * Slugs left out of the good/maybe/bad/ploy tally, whatever their category.
+	 *
+	 * Bury Your Queers is labelled Bad (#910), but its penalty is the death
+	 * multiplier above. Tallying it too would charge for the same death twice.
+	 */
+	const UNTALLIED = array( 'dead-queers' );
+
+	/**
 	 * @param string[] $trope_slugs        Slugs of the show's lez_tropes terms.
 	 * @param bool     $death_override     True when lezshows_byq_override is
 	 *                                     set, which cancels the death
 	 *                                     deduction below.
 	 * @param int      $intersection_count Count of the show's lez_intersections terms.
+	 * @param array    $lists              [ 'good'|'maybe'|'bad'|'ploy' => slug[] ], as
+	 *                                     Trope_Categories::lists() returns.
 	 * @return float
 	 */
-	public static function score( array $trope_slugs, bool $death_override, int $intersection_count ): float {
+	public static function score( array $trope_slugs, bool $death_override, int $intersection_count, array $lists ): float {
 		$has_dead     = ! $death_override && in_array( 'dead-queers', $trope_slugs, true );
 		$is_happy_end = in_array( 'happy-ending', $trope_slugs, true );
 
 		if ( empty( $trope_slugs ) || in_array( 'none', $trope_slugs, true ) ) {
 			$score = (float) self::NO_TROPES_SCORE;
 		} else {
-			$counts = array(
-				'good'  => count( array_intersect( $trope_slugs, Trope_Categories::GOOD ) ),
-				'maybe' => count( array_intersect( $trope_slugs, Trope_Categories::MAYBE ) ),
-				'bad'   => count( array_intersect( $trope_slugs, Trope_Categories::BAD ) ),
-				'ploy'  => count( array_intersect( $trope_slugs, Trope_Categories::PLOY ) ),
+			$tallied = array_diff( $trope_slugs, self::UNTALLIED );
+			$counts  = array(
+				'good'  => count( array_intersect( $tallied, $lists['good'] ?? array() ) ),
+				'maybe' => count( array_intersect( $tallied, $lists['maybe'] ?? array() ) ),
+				'bad'   => count( array_intersect( $tallied, $lists['bad'] ?? array() ) ),
+				'ploy'  => count( array_intersect( $tallied, $lists['ploy'] ?? array() ) ),
 			);
-			$any    = $counts['good'] + $counts['maybe'] + $counts['bad'] + $counts['ploy'];
+			$any     = $counts['good'] + $counts['maybe'] + $counts['bad'] + $counts['ploy'];
+
+			// Queer-for-Ratings turns every Maybe trope bad. They stay
+			// categorised, so $any doesn't change.
+			if ( in_array( self::MAYBE_SPOILER, $trope_slugs, true ) ) {
+				$counts['bad']  += $counts['maybe'];
+				$counts['maybe'] = 0;
+			}
 
 			if ( 0 === $any ) {
 				$score = (float) self::UNCATEGORIZED_TROPES_SCORE;

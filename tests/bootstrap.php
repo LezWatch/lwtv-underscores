@@ -123,6 +123,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/_components/interface-templa
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/_components/class-transients.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/calendar/build/class-agenda.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/calendar/build/class-ics-feed.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/calendar/build/class-airing-episode.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-issue-registry.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-findings.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-baseline.php';
@@ -173,6 +174,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-api-k
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-tool-pages.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-health-report.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-site-pulse.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/admin-menu/build/class-trope-category-report.php';
 /*
  * Only css_class() is exercised here. set()/show() touch transients and echo,
  * and are verified on the running site; requiring the file only declares the
@@ -197,6 +199,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-death-m
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-death-date.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-complex-entries.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-envelope.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-airing.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-show-record.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-viewer-aggregates.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-viewer-guard.php';

@@ -14,13 +14,16 @@ $tropes_raw  = lwtv_plugin()->generate_shows_statistics( 'array', 'tropes' );
 $tropes_data = ( is_array( $tropes_raw ) && ! empty( $tropes_raw ) ) ? (array) reset( $tropes_raw ) : array();
 
 // Trope Alignment: how many shows carry at least one good/maybe/bad/ploy
-// trope (Trope_Categories — shared with Calculations::show_tropes_score(),
-// so this groups tropes exactly the way the score does). A show carrying
+// trope (each trope's category from Trope_Category_Store, the same lists
+// Calculations::show_tropes_score() uses, so this groups tropes the way the
+// score labels them. Bury Your Queers counts under Bad here, though the score
+// leaves it out of the tally: see Show_Tropes::UNTALLIED). A show carrying
 // tropes from more than one bucket counts toward each, so these four
 // totals are independent, not a partition — don't expect them to sum to
 // anything in particular.
+$tropes_lists     = \LWTV\CPTs\Shows\Trope_Category_Store::lists();
 $tropes_slug_map  = ( new \LWTV\Statistics\Build\Taxonomy_Optimized() )->get_object_term_slug_map( 'post_type_shows', 'lez_tropes' );
-$tropes_alignment = \LWTV\Statistics\Build\Trope_Category_Coverage::count( $tropes_slug_map );
+$tropes_alignment = \LWTV\Statistics\Build\Trope_Category_Coverage::count( $tropes_slug_map, $tropes_lists );
 
 if ( array_sum( $tropes_alignment ) > 0 ) {
 	$tropes_alignment_cards = array(
@@ -185,7 +188,7 @@ if ( $tropes_top['id'] > 0 && has_post_thumbnail( $tropes_top['id'] ) ) {
 		// Mixed Alignment: shows with tropes in more than one alignment
 		// category vs exactly one. category_sets() keeps each show's categories
 		// together, in the shape Intersection_Pairs pairs up.
-		$tropes_category_sets = \LWTV\Statistics\Build\Trope_Category_Coverage::category_sets( $tropes_slug_map );
+		$tropes_category_sets = \LWTV\Statistics\Build\Trope_Category_Coverage::category_sets( $tropes_slug_map, $tropes_lists );
 		$tropes_align_split   = \LWTV\Statistics\Build\Trope_Category_Coverage::alignment_split( $tropes_category_sets );
 
 		if ( $tropes_align_split['pure'] + $tropes_align_split['mixed'] > 0 ) {

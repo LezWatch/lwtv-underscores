@@ -4,6 +4,27 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.3.0] - 2026-12-29
+
+### Added
+
+- Add a **Trope Category** field to each trope: Good, Bad, Maybe, Ploy or N/A. It's the one flag the show score, the statistics and the app all use. Only administrators can change it; editors see it disabled. (#907)
+- Add `wp lwtv migrate tropecategories [--dry-run]`, which writes each trope's pre-8.3.0 category onto the term. It never overwrites a stored value, so it's safe to run again. (#907)
+- Rescore every show with a trope when that trope's category changes, from the trope screen or WP-CLI. Saving the same category queues nothing. The trope screen says how many shows were queued. (#909)
+- Add **LezWatch.TV → Trope Categories**, a read-only list of every trope with its category, show count and whether the value is stored. Filter by category, and N/A tropes used by 50 or more shows are flagged "Needs a category". Editors can view it; the Edit links are for administrators. (#910)
+- Send each trope's category in the app catalogue, as `category` on every `terms.tropes` entry. A category change updates the catalogue without a manual flush. (#911)
+- Add an `airing` list to the app catalogue: episodes of catalogue shows airing today through the next 7 days, for the app's "On air this week". (#925)
+
+### Changed
+
+- Count a show's Maybe tropes as bad when it also has Queer-for-Ratings. (#908)
+- Label Bury Your Queers as Bad. Its effect on the show score is still only the death penalty, so no score changes, but the Tropes statistics now count those shows under Bad. (#910)
+- Update `@wordpress/scripts` to 38, `@wordpress/block-editor` to 20.3, webpack, postcss, lint-staged and phpstan, plus the setup-php and osv-scanner workflow actions. (#926)
+
+### Fixed
+
+- Count In Prison (Bad) and Background Queers (Ploy) toward show scores. The old trope lists used slugs no term had, so they never counted. About 108 shows score lower as a result. (#907)
+
 ## [8.1.21] - 2026-12-23
 
 ### Added
