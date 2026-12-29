@@ -38,7 +38,7 @@ Options have the same problem one level down. Web requests cache non-autoloaded 
 - `get()` always reads the database row.
 - `set()` clears the cache first, because `update_option()` skips the write when the new value matches the cached one, and a stale copy can match.
 
-Every store uses it: `Queue_Store`, `Debugger\Findings_Store`, `Debugger\Status`, `Debugger\Baseline_Store`, the audit baselines in `Debugger\Audit`, and `Watch_Host_Names`. `delete_option()` needs nothing extra, because it reads the row from the database itself and every read now does too. It is also why the one-shot findings migration (`wp lwtv migrate acf debugfindings`, see [cmb2-to-acf.md](../operations/migrations/cmb2-to-acf.md#debugger-findings-to-options)) reads the option rows directly instead of calling `get_transient()`.
+Every store uses it: `Calendar\Airing` (`lwtv_app_airing`), `Queue_Store`, `Debugger\Findings_Store`, `Debugger\Status`, `Debugger\Baseline_Store`, the audit baselines in `Debugger\Audit`, and `Watch_Host_Names`. `delete_option()` needs nothing extra, because it reads the row from the database itself and every read now does too. It is also why the one-shot findings migration (`wp lwtv migrate acf debugfindings`, see [cmb2-to-acf.md](../operations/migrations/cmb2-to-acf.md#debugger-findings-to-options)) reads the option rows directly instead of calling `get_transient()`.
 
 ### Of the Day and the REST endpoint
 

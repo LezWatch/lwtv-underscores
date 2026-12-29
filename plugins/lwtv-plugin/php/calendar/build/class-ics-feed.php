@@ -83,6 +83,47 @@ class Ics_Feed {
 	}
 
 	/**
+	 * The TVMaze episodes in a feed that start in [$from, $to).
+	 *
+	 * Only events whose UID names a TVMaze episode (episode<ID>@...) count.
+	 * The show name is the SUMMARY minus its trailing ": <S>x<E>" or ": S<N> Special" code, so a
+	 * show name with its own colons ("9-1-1: Lone Star") stays whole.
+	 *
+	 * @param  string $body ICS body.
+	 * @param  int    $from First start time to include (UTC timestamp).
+	 * @param  int    $to   First start time to leave out (UTC timestamp).
+	 * @return array<int, array{episode_id: int, show_name: string, starts_at: int}>
+	 */
+	public static function episodes( string $body, int $from, int $to ): array {
+		// Unfold continuation lines (RFC 5545 §3.1): a line break followed by a space or tab.
+		$body = (string) preg_replace( '/\r?\n[ \t]/', '', $body );
+		$utc  = new \DateTimeZone( 'UTC' );
+		$rows = array();
+
+		foreach ( array_slice( preg_split( '/^BEGIN:VEVENT\r?$/mi', $body ) ?: array(), 1 ) as $event ) {
+			if ( ! preg_match( '/^UID:episode(\d+)@/mi', $event, $uid )
+				|| ! preg_match( '/^DTSTART[^:\r\n]*:(\d{8})(?:T(\d{6}))?/mi', $event, $start ) ) {
+				continue;
+			}
+
+			$time = \DateTimeImmutable::createFromFormat( '!Ymd His', $start[1] . ' ' . ( ( $start[2] ?? '' ) ?: '000000' ), $utc );
+			if ( false === $time || $time->getTimestamp() < $from || $time->getTimestamp() >= $to ) {
+				continue;
+			}
+
+			$summary = preg_match( '/^SUMMARY[^:\r\n]*:(.*?)\r?$/mi', $event, $match ) ? $match[1] : '';
+
+			$rows[] = array(
+				'episode_id' => (int) $uid[1],
+				'show_name'  => trim( (string) preg_replace( '/:\s*(?:\d+x\d+|S\d+ Special)\s*$/i', '', $summary ) ),
+				'starts_at'  => $time->getTimestamp(),
+			);
+		}
+
+		return $rows;
+	}
+
+	/**
 	 * Whether the saved file is older than STALE_AFTER.
 	 *
 	 * @param  int $mtime File modification time; 0 when the file is missing.

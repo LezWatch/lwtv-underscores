@@ -18,10 +18,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\_Helpers\Calendar_Object_Pool;
 use LWTV\_Helpers\Tmdb_Providers;
+use LWTV\Calendar\Airing;
 use LWTV\CPTs\Shows as CPT_Shows;
 use LWTV\CPTs\Shows\Airdates;
 use LWTV\Plugins\Cache;
+use LWTV\Rest_API\Build\App_Airing;
 use LWTV\Rest_API\Build\App_Availability;
 use LWTV\Rest_API\Build\App_Catalogue;
 use LWTV\Rest_API\Build\App_Envelope;
@@ -47,6 +50,14 @@ class App_JSON {
 	 * Transient holding the wrapped catalogue response.
 	 */
 	const CACHE_CATALOGUE = 'lwtv_app_catalogue_v1';
+
+	/**
+	 * Transient: the airing `refreshed` stamp the cached catalogue was built from.
+	 *
+	 * The airing refresh runs in CLI, which on production can't delete the
+	 * web side's cached catalogue, so a stamp mismatch rebuilds it instead.
+	 */
+	const CACHE_CATALOGUE_AIRING = 'lwtv_app_catalogue_v1_airing';
 
 	/**
 	 * Route, under ROUTE_NAMESPACE => the method that answers it.
@@ -200,14 +211,25 @@ class App_JSON {
 	 * @return WP_REST_Response
 	 */
 	public function catalogue( WP_REST_Request $request ): WP_REST_Response {
-		$json = lwtv_plugin()->get_transient( self::CACHE_CATALOGUE );
+		$json   = lwtv_plugin()->get_transient( self::CACHE_CATALOGUE );
+		$airing = Airing::stored();
+
+		// Built before the latest airing refresh: rebuild (see CACHE_CATALOGUE_AIRING).
+		if ( is_string( $json ) && (int) lwtv_plugin()->get_transient( self::CACHE_CATALOGUE_AIRING ) !== $airing['refreshed'] ) {
+			$json = false;
+		}
 
 		if ( ! is_string( $json ) || '' === $json ) {
-			$body = App_Envelope::wrap( App_Catalogue::build( $this->catalogue_raws() ), time() );
+			$raws = $this->catalogue_raws();
+			$body = App_Envelope::wrap( App_Catalogue::build( $raws, $this->airing( $raws, $airing['episodes'] ) ), time() );
+			unset( $raws );
 			// No flags: the same bytes WP_REST_Server::serve_request() would send.
 			$json = (string) wp_json_encode( $body );
 			unset( $body );
-			lwtv_plugin()->set_transient( self::CACHE_CATALOGUE, $json, DAY_IN_SECONDS );
+			// Ends at site midnight at the latest, so the airing window's "today" moves on.
+			$ttl = min( DAY_IN_SECONDS, App_Airing::seconds_to_midnight( time(), LWTV_TIMEZONE ) );
+			lwtv_plugin()->set_transient( self::CACHE_CATALOGUE, $json, $ttl );
+			lwtv_plugin()->set_transient( self::CACHE_CATALOGUE_AIRING, $airing['refreshed'], $ttl );
 		}
 
 		return $this->respond( $json, $request );
@@ -676,7 +698,61 @@ class App_JSON {
 			// Only score and votes: the low/high split and the controversial flag never reach the app.
 			'viewer_score' => get_post_meta( $id, Viewer_Score_Task::META_SCORE, true ),
 			'viewer_votes' => get_post_meta( $id, Viewer_Score_Task::META_VOTES, true ),
+			// For the airing list only; App_Show_Record ignores them.
+			'tvmaze_id'    => (int) get_post_meta( $id, 'lezshows_tvmaze_id', true ),
+			'tvmaze_tz'    => (string) get_post_meta( $id, 'lezshows_tvmaze_timezone', true ),
 		);
+	}
+
+	/**
+	 * The airing list: the stored TVMaze episodes matched to these shows.
+	 *
+	 * Episodes are matched by TVMaze show id, and only those that miss fall
+	 * back to the calendar's name lookup, which costs queries per name.
+	 *
+	 * @param array<int, array> $raws     Raw shows, as catalogue_raw() returns them.
+	 * @param array<int, mixed> $episodes Stored airing rows (Airing::stored()).
+	 *
+	 * @return array<int, array>
+	 */
+	private function airing( array $raws, array $episodes ): array {
+		if ( array() === $episodes ) {
+			return array();
+		}
+
+		$map = array(
+			'by_tvmaze' => array(),
+			'by_name'   => array(),
+			'timezones' => array(),
+			'catalogue' => array(),
+		);
+
+		// Raws come in ascending id order, so the lowest id keeps a shared TVMaze id.
+		foreach ( $raws as $raw ) {
+			$id                      = (int) $raw['id'];
+			$map['catalogue'][ $id ] = true;
+
+			if ( $raw['tvmaze_id'] > 0 && ! isset( $map['by_tvmaze'][ $raw['tvmaze_id'] ] ) ) {
+				$map['by_tvmaze'][ $raw['tvmaze_id'] ] = $id;
+			}
+			if ( '' !== $raw['tvmaze_tz'] ) {
+				$map['timezones'][ $id ] = $raw['tvmaze_tz'];
+			}
+		}
+
+		$names = Calendar_Object_Pool::get_names();
+		foreach ( $episodes as $row ) {
+			if ( ! is_array( $row ) || isset( $map['by_tvmaze'][ (int) ( $row['tvmaze_show_id'] ?? 0 ) ] ) ) {
+				continue;
+			}
+
+			$name = (string) ( $row['show_name'] ?? '' );
+			if ( '' !== $name && ! isset( $map['by_name'][ $name ] ) ) {
+				$map['by_name'][ $name ] = $names->resolve( $name )['id'];
+			}
+		}
+
+		return App_Airing::build( $episodes, $map, time(), LWTV_TIMEZONE );
 	}
 
 	/**

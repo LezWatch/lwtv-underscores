@@ -40,11 +40,12 @@ class App_Schema {
 	public static function catalogue(): array {
 		return Schema::route(
 			__( 'App catalogue', 'lwtv-underscores' ),
-			__( 'Every published show, for the LezWatch.TV app. Field-level contract: docs/api/app-catalogue-v1.md in LezWatch/pwa.', 'lwtv-underscores' ),
+			__( 'Every published show, and the episodes airing this week, for the LezWatch.TV app. Field-level contract: docs/api/app-catalogue-v1.md in LezWatch/pwa.', 'lwtv-underscores' ),
 			self::envelope(
 				array(
-					'terms' => Schema::scalar( 'object', __( 'Dictionaries of the tropes, genres, formats, countries and stations the returned shows use.', 'lwtv-underscores' ) ),
-					'shows' => Schema::list_of( Schema::scalar( 'object' ), __( 'Show records, sorted by id.', 'lwtv-underscores' ) ),
+					'terms'  => Schema::scalar( 'object', __( 'Dictionaries of the tropes, genres, formats, countries and stations the returned shows use.', 'lwtv-underscores' ) ),
+					'shows'  => Schema::list_of( Schema::scalar( 'object' ), __( 'Show records, sorted by id.', 'lwtv-underscores' ) ),
+					'airing' => Schema::list_of( Schema::scalar( 'object' ), __( 'Episodes airing today through the next 7 days (site time), sorted by airs_at. Field contract: docs/api/app-catalogue-v1.md in LezWatch/pwa.', 'lwtv-underscores' ) ),
 				)
 			)
 		);

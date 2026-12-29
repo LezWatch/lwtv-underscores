@@ -1,7 +1,7 @@
 <?php
 /**
  * Name: App Catalogue
- * Description: The catalogue body for lwtv/v2/app/catalogue: term dictionaries and show records.
+ * Description: The catalogue body for lwtv/v2/app/catalogue: term dictionaries, show records and airing episodes.
  *
  * Pure: raw shows in, a body out. The envelope is added by the caller.
  *
@@ -24,11 +24,12 @@ class App_Catalogue {
 	/**
 	 * Build the catalogue body.
 	 *
-	 * @param array $raws Raw shows, as App_Show_Record::build() takes them.
+	 * @param array $raws   Raw shows, as App_Show_Record::build() takes them.
+	 * @param array $airing Airing entries, as App_Airing::build() returns them.
 	 *
-	 * @return array{terms: array<string, object>, shows: array<int, array>}
+	 * @return array{terms: array<string, object>, shows: array<int, array>, airing: array<int, array>}
 	 */
-	public static function build( array $raws ): array {
+	public static function build( array $raws, array $airing = array() ): array {
 		$shows = array();
 		$known = array();
 
@@ -50,8 +51,9 @@ class App_Catalogue {
 		usort( $shows, static fn( array $a, array $b ): int => $a['id'] <=> $b['id'] );
 
 		return array(
-			'terms' => self::dictionaries( $raws ),
-			'shows' => $shows,
+			'terms'  => self::dictionaries( $raws ),
+			'shows'  => $shows,
+			'airing' => array_values( $airing ),
 		);
 	}
 

@@ -53,6 +53,29 @@ class AppCatalogueTest extends TestCase {
 		);
 	}
 
+	public function test_body_keys_are_terms_shows_airing(): void {
+		$out = App_Catalogue::build( array() );
+
+		$this->assertSame( array( 'terms', 'shows', 'airing' ), array_keys( $out ) );
+		$this->assertSame( array(), $out['airing'] );
+	}
+
+	public function test_airing_passes_through(): void {
+		$airing = array(
+			array(
+				'show_id'       => 10,
+				'airs_at'       => '2027-01-04T02:00:00Z',
+				'air_date'      => '2027-01-03',
+				'season'        => 5,
+				'episode'       => 8,
+				'episode_title' => 'Boas and Spiders',
+				'all_day'       => false,
+			),
+		);
+
+		$this->assertSame( $airing, App_Catalogue::build( array( $this->raw( 10 ) ), $airing )['airing'] );
+	}
+
 	public function test_shows_sorted_by_id(): void {
 		$out = App_Catalogue::build( array( $this->raw( 30 ), $this->raw( 10 ), $this->raw( 20 ) ) );
 

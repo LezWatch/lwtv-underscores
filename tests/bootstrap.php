@@ -123,6 +123,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/_components/interface-templa
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/_components/class-transients.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/calendar/build/class-agenda.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/calendar/build/class-ics-feed.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/calendar/build/class-airing-episode.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-issue-registry.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-findings.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/debugger/build/class-baseline.php';
@@ -197,6 +198,7 @@ require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-death-m
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-death-date.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-complex-entries.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-envelope.php';
+require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-airing.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-app-show-record.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-viewer-aggregates.php';
 require_once __DIR__ . '/../plugins/lwtv-plugin/php/rest-api/build/class-viewer-guard.php';
