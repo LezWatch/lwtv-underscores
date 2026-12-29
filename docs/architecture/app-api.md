@@ -25,7 +25,7 @@ Conventions the builders enforce: missing values are `null` (never `""`, `0` or 
 |---|---|
 | `App_Envelope` | The envelope, `data_version`, and plain-text helpers |
 | `App_Show_Record` | One show in contract field order: `added` (ISO 8601 UTC or null), terms to ids, `trigger`, `star`, `queer_death`, score rounding, years, similar ids as ints, `we_love` (`'on'` only) and `seasons` (positive int or null) |
-| `App_Catalogue` | Records sorted by id, similar ids that point at no catalogue show dropped, the used-terms-only dictionaries, and the `airing` list passed through |
+| `App_Catalogue` | Records sorted by id, similar ids that point at no catalogue show dropped, the used-terms-only dictionaries, and the `airing` list passed through. Dictionary entries are `{ slug, name }`; trope entries add `category` (`good`, `bad`, `maybe`, `ploy` or `na`, from `Trope_Category_Store::map()`, the same resolution the show score uses; a trope missing from the map is `na`). See [Trope categories](#trope-categories) |
 | `App_Airing` | The `airing` list from the stored TVMaze episodes (see [Airing](#airing)), and `seconds_to_midnight()` for the catalogue cache lifetime |
 | `Service_Map` | Provider-to-service grouping (see [Grouping](#grouping-providers-into-services)) |
 | `App_Availability` | Stored provider meta compacted into ids, with provider, service and region dictionaries; empty types, regions and shows left out; ranks each region's services by streamable shows (`flatrate`, `free`, `ads` only) |
@@ -88,9 +88,18 @@ A flush deletes the transient immediately and again on `shutdown`. The second de
 | Term created, edited or deleted in `lez_watch_urls` | Availability |
 | Meta added, updated or deleted on a show for `lezshows_the_score`, `lezshows_on_air`, `lezshows_triggerwarning`, `lezshows_similar_shows`, `lezshows_tmdb_id`, `lezshows_worthit_show_we_love`, `lezshows_seasons` and the three Airdates keys | Catalogue |
 | Meta written for the watch-provider data key (`Watch_Providers_Task::META_DATA`) | Availability |
+| Term meta added, updated or deleted for `lez_termsmeta_trope_category` (a trope's category, from the trope screen, WP-CLI or `wp lwtv migrate tropecategories`) | Catalogue |
 | `Calendar\Airing::refresh()` stores new airing rows (daily, after the TVMaze download) | Catalogue |
 
 **Known gaps.** `wp_set_object_terms()` called without a save, and `delete_post_meta_by_key()`, fire none of these hooks, so they do not flush. The 24 hour TTL covers them.
+
+### Trope categories
+
+Each `terms.tropes` entry carries `category` (#911), placed after `name`. App side: LezWatch/pwa#228.
+
+- It's the same flag the show score uses: `good` and `maybe` count in a show's favour, and `bad` and `ploy` count against. A Maybe trope counts against on a show with `queer-for-ratings`. `na` is descriptive and doesn't count either way.
+- Bury Your Queers (`dead-queers`) is `bad`, and `none` is `na`. The score treats both specially; see [docs/scoring/show-score.md](../scoring/show-score.md#where-the-categories-come-from).
+- Adding the field doesn't break anything, so `schema_version` stays 1. A category change flushes the catalogue (above), so `data_version` changes and the app re-syncs. Changing it back restores the old `data_version`.
 
 ### Memory
 

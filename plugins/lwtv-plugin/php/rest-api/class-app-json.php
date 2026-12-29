@@ -23,6 +23,8 @@ use LWTV\_Helpers\Tmdb_Providers;
 use LWTV\Calendar\Airing;
 use LWTV\CPTs\Shows as CPT_Shows;
 use LWTV\CPTs\Shows\Airdates;
+use LWTV\CPTs\Shows\Scoring\Trope_Categories;
+use LWTV\CPTs\Shows\Trope_Category_Store;
 use LWTV\Plugins\Cache;
 use LWTV\Rest_API\Build\App_Airing;
 use LWTV\Rest_API\Build\App_Availability;
@@ -160,6 +162,12 @@ class App_JSON {
 		add_action( 'added_post_meta', array( $this, 'flush_for_meta' ), 10, 3 );
 		add_action( 'updated_post_meta', array( $this, 'flush_for_meta' ), 10, 3 );
 		add_action( 'deleted_post_meta', array( $this, 'flush_for_meta' ), 10, 3 );
+
+		// A trope's category is in the catalogue (#911), and WP-CLI or the
+		// migration can change it without touching the term itself.
+		add_action( 'added_term_meta', array( $this, 'flush_for_term_meta' ), 10, 3 );
+		add_action( 'updated_term_meta', array( $this, 'flush_for_term_meta' ), 10, 3 );
+		add_action( 'deleted_term_meta', array( $this, 'flush_for_term_meta' ), 10, 3 );
 	}
 
 	/**
@@ -221,7 +229,7 @@ class App_JSON {
 
 		if ( ! is_string( $json ) || '' === $json ) {
 			$raws = $this->catalogue_raws();
-			$body = App_Envelope::wrap( App_Catalogue::build( $raws, $this->airing( $raws, $airing['episodes'] ) ), time() );
+			$body = App_Envelope::wrap( App_Catalogue::build( $raws, $this->airing( $raws, $airing['episodes'] ), Trope_Category_Store::map() ), time() );
 			unset( $raws );
 			// No flags: the same bytes WP_REST_Server::serve_request() would send.
 			$json = (string) wp_json_encode( $body );
@@ -503,6 +511,19 @@ class App_JSON {
 			$this->flush_catalogue();
 		} else {
 			$this->flush_availability();
+		}
+	}
+
+	/**
+	 * A trope's category meta was added, updated or deleted.
+	 *
+	 * @param mixed  $meta_id   Meta ID (or IDs, for deleted_term_meta).
+	 * @param int    $object_id Term ID.
+	 * @param string $meta_key  Meta key.
+	 */
+	public function flush_for_term_meta( $meta_id, $object_id, $meta_key ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed
+		if ( Trope_Categories::META_KEY === $meta_key ) {
+			$this->flush_catalogue();
 		}
 	}
 
