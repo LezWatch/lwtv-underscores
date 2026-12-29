@@ -46,6 +46,7 @@ class Admin_Menu implements Component {
 	 */
 	public function init() {
 		add_action( 'admin_menu', array( $this, 'add_settings_page' ) );
+		add_action( 'admin_menu', array( $this, 'add_scheduled_actions_link' ), 100 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'admin_enqueue_scripts' ) );
 		( new Auto_Posting() )->init();
 		( new Debugging() )->init();
@@ -69,26 +70,47 @@ class Admin_Menu implements Component {
 	 * Create our settings page
 	 */
 	public function add_settings_page() {
-		global $submenu;
-
 		// Add main menu
 		add_menu_page( 'lwtv-plugin', 'LezWatch.TV', 'read', 'lwtv', array( $this, 'settings_page' ), lwtv_plugin()->get_menu_icon( 'logo', lwtv_plugin()->get_icon_svg( true ) ), 2 );
+
+		// Submenu order follows the order these are added in. Auto-Posting and
+		// Debugging Tools are ACF options pages, which ACF adds at `admin_menu`
+		// priority 99, so they always follow everything here; Scheduled
+		// Actions is added after them in add_scheduled_actions_link().
+		$is_admin = current_user_can( 'activate_plugins' );
 
 		add_submenu_page( 'lwtv', 'Welcome', 'Welcome', 'read', 'lwtv', array( $this, 'settings_page' ) );
 
 		( new Validation() )->init();
-		( new Trope_Categories_Page() )->init();
-		( new Pwa_Menu( new Streaming_Services(), new Pwa_Settings(), new Viewer_Scores_Page() ) )->init();
 
-		// Only admins can access this part:
-		if ( current_user_can( 'activate_plugins' ) ) {
-			//phpcs:ignore WordPress.WP.GlobalVariablesOverride
-			$submenu['lwtv'][] = array( 'Scheduled Actions', 'read', admin_url( 'tools.php?page=action-scheduler' ) );
-
+		if ( $is_admin ) {
 			( new Exclusions() )->init();
 			( new Watch_Data_Check() )->init();
+		}
+
+		( new Trope_Categories_Page() )->init();
+
+		if ( $is_admin ) {
 			( new Api_Usage() )->init();
 		}
+
+		( new Pwa_Menu( new Streaming_Services(), new Pwa_Settings(), new Viewer_Scores_Page() ) )->init();
+	}
+
+	/*
+	 * Scheduled Actions link
+	 *
+	 * Runs after ACF's options pages (priority 99) so it sits last.
+	 */
+	public function add_scheduled_actions_link() {
+		global $submenu;
+
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+
+		//phpcs:ignore WordPress.WP.GlobalVariablesOverride
+		$submenu['lwtv'][] = array( 'Scheduled Actions', 'read', admin_url( 'tools.php?page=action-scheduler' ) );
 	}
 
 	/*
