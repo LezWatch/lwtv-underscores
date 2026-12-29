@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use LWTV\CPTs\Shows\{ Custom_Columns, Shows_Like_This, Trope_Category_Store, Viewer_Score_Box, Ways_To_Watch };
+use LWTV\CPTs\Shows\{ Custom_Columns, Shows_Like_This, Trope_Category_Store, Trope_Rescore, Viewer_Score_Box, Ways_To_Watch };
 
 /**
  * class LWTV_CPT_Shows
@@ -69,6 +69,8 @@ class Shows {
 		new Viewer_Score_Box();
 		// Trope categories: cached map + flush hooks.
 		new Trope_Category_Store();
+		// Trope categories: rescore a trope's shows when its category changes.
+		new Trope_Rescore();
 
 		add_action( 'admin_init', array( $this, 'admin_init' ) );
 		add_action( 'init', array( $this, 'init' ) );

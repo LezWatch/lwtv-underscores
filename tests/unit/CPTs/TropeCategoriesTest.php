@@ -98,4 +98,34 @@ final class TropeCategoriesTest extends TestCase {
 		// Otherwise the browser picks the first option, Good, and a save writes it.
 		$this->assertSame( 'na', Trope_Categories::field_value( 'coming-out', true, 'excellent' ) );
 	}
+
+	public function test_changed_seeding_to_the_fallback_is_no_change(): void {
+		// No row -> the seed value it already falls back to (the migration).
+		$this->assertFalse( Trope_Categories::changed( 'coming-out', null, 'maybe' ) );
+	}
+
+	public function test_changed_no_row_to_a_different_value_is_a_change(): void {
+		$this->assertTrue( Trope_Categories::changed( 'coming-out', null, 'bad' ) );
+	}
+
+	public function test_changed_same_value_is_no_change(): void {
+		$this->assertFalse( Trope_Categories::changed( 'coming-out', 'maybe', 'maybe' ) );
+	}
+
+	public function test_changed_deleting_back_to_the_seed_is_no_change(): void {
+		$this->assertFalse( Trope_Categories::changed( 'coming-out', 'maybe', null ) );
+	}
+
+	public function test_changed_deleting_a_non_seed_value_is_a_change(): void {
+		// literary-inspired isn't in the seed, so deleting 'good' makes it 'na'.
+		$this->assertTrue( Trope_Categories::changed( 'literary-inspired', 'good', null ) );
+	}
+
+	public function test_changed_garbage_to_na_is_no_change(): void {
+		$this->assertFalse( Trope_Categories::changed( 'coming-out', 'excellent', 'na' ) );
+	}
+
+	public function test_changed_empty_string_reads_as_no_row(): void {
+		$this->assertFalse( Trope_Categories::changed( 'coming-out', '', 'maybe' ) );
+	}
 }

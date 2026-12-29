@@ -50,7 +50,7 @@ Since 8.3.0 each `lez_tropes` term stores its category in the **Trope Category**
 - **Only administrators can change it.** Editors see it on the trope screen, but disabled. A save by a non-admin leaves it untouched, even if the value was posted by hand (`ACF::keep_trope_category()`).
 - **Fallback.** A trope with no stored value uses its pre-8.3.0 category from `Trope_Categories::SEED`, or N/A if it isn't in the seed. Because of that, deploying the field changed no score. `wp lwtv migrate tropecategories [--dry-run]` writes the seed onto the terms and never overwrites a stored value.
 - **Reading.** `CPTs\Shows\Trope_Category_Store::lists()` reads every trope's value in one query, resolves it with `Trope_Categories::resolve()`, and caches the map in the object cache (`lwtv_trope_category_map`) for up to a day. The cache is cleared when a trope is created, edited or deleted, or when the field changes. On production wp-cli doesn't share the web's Redis cache, so after changing a category from the CLI, flush the object cache from wp-admin.
-- **Changing a category changes scores.** Every show with that trope gets a new trope score on its next recalculation (`wp lwtv calc`, or a save). Until #909 queues those recalculations automatically, run `wp lwtv calc --all` after changing one.
+- **Changing a category rescores its shows on its own** (#909). `CPTs\Shows\Trope_Rescore` watches writes and deletes of the field's term meta, whether they come from the trope screen, ACF or WP-CLI. When the category it resolves to really changes (`Trope_Categories::changed()`), it queues one `lwtv_trope_rescore_task` for the term. That task (`Schedulers\Trope_Rescore_Task`) queues the normal per-show calculation task for every show tagged with the trope, in any status but trash. Writing a value that resolves to the same category queues nothing, so `wp lwtv migrate tropecategories` rescores nothing: it only writes the seed, which is what those tropes already resolved to. On the trope screen a notice says how many shows were queued; from WP-CLI it's logged instead. You don't need `wp lwtv calc --all` after changing a category.
 - The `dead-queers`, `happy-ending` and `none` slugs are special cases in the steps below, whatever their category.
 
 
@@ -122,6 +122,7 @@ The score lives in post meta, so a change to how it is calculated does nothing u
 
 | Trigger | Path |
 |---|---|
+| Changing a trope's category | `Trope_Rescore` → `schedule_task( 'trope_rescore', $term_id )` → `Schedulers\Trope_Rescore_Task`, which queues the calculation task for each show with that trope |
 | Saving a show, character or actor | `save_post_*` → `schedule_task( 'calculation', … )` → `Schedulers\Calculation_Task` (Action Scheduler), which also re-indexes the post in FacetWP |
 | Recalculating a character | `CPTs\Characters\Calculations::do_the_math()` recalculates every show the character belongs to |
 | Editor "Do the Math" button on the front end | `Theme\Do_Math::make( $post_id, true )` |

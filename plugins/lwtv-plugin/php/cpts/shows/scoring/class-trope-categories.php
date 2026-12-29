@@ -132,6 +132,25 @@ class Trope_Categories {
 	}
 
 	/**
+	 * Whether a write changes the trope's effective category.
+	 *
+	 * Compares what the score sees before and after, not the raw values, so
+	 * seeding a trope with its own fallback or deleting a value that equals
+	 * the seed isn't a change (#909).
+	 *
+	 * @param string      $slug      Trope term slug.
+	 * @param string|null $old_value Stored value before the write; null when there was no row.
+	 * @param string|null $new_value Stored value after the write; null when the row is deleted.
+	 * @return bool
+	 */
+	public static function changed( string $slug, ?string $old_value, ?string $new_value ): bool {
+		$before = self::resolve( array( $slug => $old_value ) )[ $slug ];
+		$after  = self::resolve( array( $slug => $new_value ) )[ $slug ];
+
+		return $before !== $after;
+	}
+
+	/**
 	 * SEED as [ slug => category ].
 	 *
 	 * @return array

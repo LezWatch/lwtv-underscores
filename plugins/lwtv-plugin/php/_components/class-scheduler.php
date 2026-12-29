@@ -17,6 +17,7 @@ use LWTV\Schedulers\TMDB_Task;
 use LWTV\Schedulers\TMDB_Batch_Task;
 use LWTV\Schedulers\Cache_Queue;
 use LWTV\Schedulers\Calculation_Task;
+use LWTV\Schedulers\Trope_Rescore_Task;
 use LWTV\Schedulers\Cache_Batch_Task;
 use LWTV\Schedulers\FixCharShows_Task;
 use LWTV\Schedulers\Facet_Reindex_Task;
@@ -57,6 +58,7 @@ class Scheduler implements Component, Templater {
 			new TMDB_Task();
 			new Cache_Queue();
 			new Calculation_Task();
+			new Trope_Rescore_Task();
 			new FixCharShows_Task();
 			new Facet_Reindex_Task();
 			new Statistics_Cache_Warming();
