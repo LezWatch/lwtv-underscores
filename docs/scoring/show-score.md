@@ -56,7 +56,7 @@ Since 8.3.0 each `lez_tropes` term stores its category in the **Trope Category**
 
 1. No tropes, or the `none` trope: 80 (`NO_TROPES_SCORE`).
 2. Tropes, but none in any category: 70 (`UNCATEGORIZED_TROPES_SCORE`).
-3. Otherwise: `( good + maybe − bad − ploy ) / categorised × 100`, or 0 if that numerator is not positive.
+3. Otherwise: `( good + maybe − bad − ploy ) / categorised × 100`, or 0 if that numerator is not positive. If the show has `queer-for-ratings`, its Maybe tropes count as bad (`Show_Tropes::MAYBE_SPOILER`, #908). They stay categorised, so the denominator doesn't change.
 4. Add 3 per `lez_intersections` term, up to 15.
 5. Floor at 0.
 6. If the show has the `dead-queers` trope and `lezshows_byq_override` is not set, multiply by 0.75 when it also has `happy-ending`, otherwise by 0.66.
