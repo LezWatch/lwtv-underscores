@@ -12,7 +12,7 @@ For what the server crontab runs each day, see [cron-schedule.md](../operations/
 
 | Always registered | Only when Action Scheduler is available |
 |---|---|
-| `TMDB_Task`, `Cache_Queue`, `Calculation_Task`, `FixCharShows_Task`, `Facet_Reindex_Task`, `Statistics_Cache_Warming` | `TMDB_Batch_Task`, `Cache_Batch_Task`, `BYQ_Task`, `Imdb_Verify_Task`, `Watch_URLs_Task`, `Watch_Providers_Task`, `Wikidata_Qid_Task` |
+| `TMDB_Task`, `Cache_Queue`, `Calculation_Task`, `Trope_Rescore_Task`, `FixCharShows_Task`, `Facet_Reindex_Task`, `Statistics_Cache_Warming` | `TMDB_Batch_Task`, `Cache_Batch_Task`, `BYQ_Task`, `Imdb_Verify_Task`, `Watch_URLs_Task`, `Watch_Providers_Task`, `Wikidata_Qid_Task` |
 
 Code that runs on `save_post` must not assume the second set exists. `CPTs\Characters` checks `is_action_scheduler_available()` before scheduling `BYQ_Task::AS_INVALIDATE_HOOK`. The `Scheduler::queue_*()` helpers guard themselves:
 
