@@ -40,6 +40,14 @@ class Show_Tropes {
 	const DEAD_HAPPY_ENDING_FACTOR = 0.75;
 
 	/**
+	 * Slugs left out of the good/maybe/bad/ploy tally, whatever their category.
+	 *
+	 * Bury Your Queers is labelled Bad (#910), but its penalty is the death
+	 * multiplier above. Tallying it too would charge for the same death twice.
+	 */
+	const UNTALLIED = array( 'dead-queers' );
+
+	/**
 	 * @param string[] $trope_slugs        Slugs of the show's lez_tropes terms.
 	 * @param bool     $death_override     True when lezshows_byq_override is
 	 *                                     set, which cancels the death
@@ -56,13 +64,14 @@ class Show_Tropes {
 		if ( empty( $trope_slugs ) || in_array( 'none', $trope_slugs, true ) ) {
 			$score = (float) self::NO_TROPES_SCORE;
 		} else {
-			$counts = array(
-				'good'  => count( array_intersect( $trope_slugs, $lists['good'] ?? array() ) ),
-				'maybe' => count( array_intersect( $trope_slugs, $lists['maybe'] ?? array() ) ),
-				'bad'   => count( array_intersect( $trope_slugs, $lists['bad'] ?? array() ) ),
-				'ploy'  => count( array_intersect( $trope_slugs, $lists['ploy'] ?? array() ) ),
+			$tallied = array_diff( $trope_slugs, self::UNTALLIED );
+			$counts  = array(
+				'good'  => count( array_intersect( $tallied, $lists['good'] ?? array() ) ),
+				'maybe' => count( array_intersect( $tallied, $lists['maybe'] ?? array() ) ),
+				'bad'   => count( array_intersect( $tallied, $lists['bad'] ?? array() ) ),
+				'ploy'  => count( array_intersect( $tallied, $lists['ploy'] ?? array() ) ),
 			);
-			$any    = $counts['good'] + $counts['maybe'] + $counts['bad'] + $counts['ploy'];
+			$any     = $counts['good'] + $counts['maybe'] + $counts['bad'] + $counts['ploy'];
 
 			// Queer-for-Ratings turns every Maybe trope bad. They stay
 			// categorised, so $any doesn't change.

@@ -15,8 +15,9 @@ $tropes_data = ( is_array( $tropes_raw ) && ! empty( $tropes_raw ) ) ? (array) r
 
 // Trope Alignment: how many shows carry at least one good/maybe/bad/ploy
 // trope (each trope's category from Trope_Category_Store, the same lists
-// Calculations::show_tropes_score() uses, so this groups tropes exactly the
-// way the score does). A show carrying
+// Calculations::show_tropes_score() uses, so this groups tropes the way the
+// score labels them. Bury Your Queers counts under Bad here, though the score
+// leaves it out of the tally: see Show_Tropes::UNTALLIED). A show carrying
 // tropes from more than one bucket counts toward each, so these four
 // totals are independent, not a partition — don't expect them to sum to
 // anything in particular.
