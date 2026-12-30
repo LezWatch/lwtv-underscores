@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "LezWatch.TV API",
-        "version": "8.1.6",
+        "version": "8.3.1",
         "description": "Data about queer female, non-binary and transgender characters on TV, and the shows and actors they belong to. No API key is needed. Responses are JSON; an object keyed by slug, ID or year is sent as an empty array ([]) when it has no entries, and some counts arrive as strings (the schemas say which)."
     },
     "servers": [
@@ -9546,7 +9546,7 @@
                     "app"
                 ],
                 "summary": "App catalogue",
-                "description": "Every published show, for the LezWatch.TV app. Field-level contract: docs/api/app-catalogue-v1.md in LezWatch/pwa.",
+                "description": "Every published show, and the episodes airing this week, for the LezWatch.TV app. Field-level contract: docs/api/app-catalogue-v1.md in LezWatch/pwa.",
                 "parameters": [
                     {
                         "name": "schema",
@@ -9581,7 +9581,100 @@
                                         },
                                         "terms": {
                                             "type": "object",
-                                            "description": "Dictionaries of the tropes, genres, formats, countries and stations the returned shows use."
+                                            "properties": {
+                                                "tropes": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "slug": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string",
+                                                                "description": "Plain text, entities decoded."
+                                                            },
+                                                            "category": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "good",
+                                                                    "bad",
+                                                                    "maybe",
+                                                                    "ploy",
+                                                                    "na"
+                                                                ],
+                                                                "description": "The trope's category, as the show score uses it. 'na' when it has none."
+                                                            }
+                                                        }
+                                                    },
+                                                    "description": "Keyed by term id."
+                                                },
+                                                "genres": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "slug": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string",
+                                                                "description": "Plain text, entities decoded."
+                                                            }
+                                                        }
+                                                    },
+                                                    "description": "Keyed by term id."
+                                                },
+                                                "formats": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "slug": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string",
+                                                                "description": "Plain text, entities decoded."
+                                                            }
+                                                        }
+                                                    },
+                                                    "description": "Keyed by term id."
+                                                },
+                                                "countries": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "slug": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string",
+                                                                "description": "Plain text, entities decoded."
+                                                            }
+                                                        }
+                                                    },
+                                                    "description": "Keyed by term id."
+                                                },
+                                                "stations": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "slug": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string",
+                                                                "description": "Plain text, entities decoded."
+                                                            }
+                                                        }
+                                                    },
+                                                    "description": "Keyed by term id."
+                                                }
+                                            },
+                                            "description": "Dictionaries of the tropes, genres, formats, countries and stations the returned shows use. An empty dictionary is {}."
                                         },
                                         "shows": {
                                             "type": "array",
@@ -9589,6 +9682,13 @@
                                                 "type": "object"
                                             },
                                             "description": "Show records, sorted by id."
+                                        },
+                                        "airing": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            },
+                                            "description": "Episodes airing today through the next 7 days (site time), sorted by airs_at. Field contract: docs/api/app-catalogue-v1.md in LezWatch/pwa."
                                         }
                                     }
                                 }
