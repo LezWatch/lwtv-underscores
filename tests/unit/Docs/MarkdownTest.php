@@ -80,14 +80,9 @@ class MarkdownTest extends TestCase {
 				),
 			),
 			array(
-				'lez_gender'            => array(
+				'lez_gender' => array(
 					'label'      => 'Gender',
 					'post_types' => array( 'post_type_characters' ),
-				),
-				'shadow_tax_characters' => array(
-					'label'      => 'SHADOW Characters',
-					'post_types' => array( 'post_type_characters' ),
-					'deprecated' => true,
 				),
 			)
 		);
@@ -144,12 +139,11 @@ class MarkdownTest extends TestCase {
 		$this->assertStringContainsString( '| Birth | date_picker | `lezchars_birth` | Stored as Ymd. |', $this->render() );
 	}
 
-	public function test_taxonomy_reference_marks_deprecated_taxonomies(): void {
+	public function test_taxonomy_reference_lists_taxonomies(): void {
 		$out = $this->render();
 
 		$this->assertStringContainsString( "| Data | Name | Custom Icons | Used By | Fields |\n", $out );
 		$this->assertStringContainsString( '| Gender | `lez_gender` | No | `post_type_characters` | `lezchars_gender` |', $out );
-		$this->assertStringContainsString( '| SHADOW Characters (deprecated) | `shadow_tax_characters` | No | `post_type_characters` | — |', $out );
 	}
 
 	public function test_no_changelog_says_so(): void {

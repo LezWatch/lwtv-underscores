@@ -310,33 +310,16 @@ class AcfSchemaTest extends TestCase {
 					'post_types'   => array( 'post_type_shows' ),
 					'custom_icons' => true,
 					'fields'       => array( 'lezshows_tropes' ),
-					'deprecated'   => false,
 				),
 				'lez_stars'  => array(
 					'label'        => 'Stars',
 					'post_types'   => array( 'post_type_shows' ),
 					'custom_icons' => false,
 					'fields'       => array(),
-					'deprecated'   => false,
 				),
 			),
 			$model['taxonomies']
 		);
-	}
-
-	public function test_deprecated_taxonomies_are_flagged(): void {
-		$model = Acf_Schema::model(
-			array(),
-			array(
-				'shadow_tax_characters' => array(
-					'label'      => 'SHADOW Characters',
-					'post_types' => array( 'post_type_characters' ),
-					'deprecated' => true,
-				),
-			)
-		);
-
-		$this->assertTrue( $model['taxonomies']['shadow_tax_characters']['deprecated'] );
 	}
 
 	/**

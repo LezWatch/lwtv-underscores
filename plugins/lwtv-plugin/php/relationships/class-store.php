@@ -23,18 +23,6 @@ class Store {
 	const DB_VERSION_OPTION = 'lwtv_char_links_db_version';
 
 	/**
-	 * The retired read-source switch (shadow or table), deleted by the
-	 * version 2 upgrade. The table is the only source now.
-	 */
-	const LEGACY_SOURCE_OPTION = 'lwtv_char_links_source';
-
-	/**
-	 * The retired daily shadow-term drift check, unscheduled by the version 2
-	 * upgrade.
-	 */
-	const LEGACY_DRIFT_HOOK = 'lwtv_shadow_tax_drift_check';
-
-	/**
 	 * Transient set when the table could not be created, to stop retries.
 	 */
 	const INSTALL_FAILED_TRANSIENT = 'lwtv_char_links_install_failed';
@@ -98,32 +86,7 @@ class Store {
 
 		delete_transient( self::INSTALL_FAILED_TRANSIENT );
 
-		// Version 2: the shadow taxonomy is no longer a read source or synced.
-		delete_option( self::LEGACY_SOURCE_OPTION );
-		self::unschedule_drift_check();
-
 		update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
-	}
-
-	/**
-	 * Remove the retired drift check from Action Scheduler.
-	 *
-	 * maybe_install() runs on init, which can be before Action Scheduler's
-	 * data store is ready, so wait for it when needed.
-	 *
-	 * @return void
-	 */
-	public static function unschedule_drift_check(): void {
-		if ( ! function_exists( 'as_unschedule_all_actions' ) ) {
-			return;
-		}
-
-		if ( ! did_action( 'action_scheduler_init' ) ) {
-			add_action( 'action_scheduler_init', array( self::class, 'unschedule_drift_check' ) );
-			return;
-		}
-
-		as_unschedule_all_actions( self::LEGACY_DRIFT_HOOK );
 	}
 
 	/**
@@ -180,23 +143,6 @@ class Store {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Transaction control.
 		$wpdb->query( 'ROLLBACK' );
 		lwtv_plugin()->debug_log( 'char-links', sprintf( 'replace_for_character(%d) failed and was rolled back: %s', $character_id, $error ) );
-	}
-
-	/**
-	 * Insert rows, ignoring duplicates. Used by the legacy import.
-	 *
-	 * @param array $rows Link rows.
-	 *
-	 * @return void
-	 */
-	public static function insert( array $rows ): void {
-		global $wpdb;
-
-		foreach ( array_chunk( array_values( $rows ), self::BATCH_SIZE ) as $chunk ) {
-			if ( false === self::insert_chunk( $chunk ) ) {
-				lwtv_plugin()->debug_log( 'char-links', 'insert() failed: ' . $wpdb->last_error );
-			}
-		}
 	}
 
 	/**

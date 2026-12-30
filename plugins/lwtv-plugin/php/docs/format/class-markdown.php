@@ -127,7 +127,7 @@ class Markdown {
 			$rows  = array();
 			foreach ( $model['taxonomies'] as $slug => $taxonomy ) {
 				$rows[] = array(
-					$taxonomy['label'] . ( $taxonomy['deprecated'] ? ' (deprecated)' : '' ),
+					$taxonomy['label'],
 					self::code( $slug ),
 					$taxonomy['custom_icons'] ? 'Yes' : 'No',
 					self::codes( $taxonomy['post_types'] ),

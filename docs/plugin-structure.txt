@@ -699,5 +699,4 @@ This document describes the structure and contents of the custom LezWatch.TV Plu
         │   └── class-link-rows.php - Character link rows from ACF field values
         ├── class-character-links.php - The one place that answers "which characters link to what"; every reader goes through it (published posts only)
         ├── class-store.php - The custom link table: install and queries
-        ├── class-sync.php - Writes a character's show and actor links into the link table on save
-        └── class-shadow-purge.php - Counts and deletes the retired shadow taxonomy's data (`wp lwtv links purge-shadow`)
+        └── class-sync.php - Writes a character's show and actor links into the link table on save
