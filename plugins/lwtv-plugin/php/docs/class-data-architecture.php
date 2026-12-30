@@ -13,7 +13,6 @@
 
 namespace LWTV\Docs;
 
-use LWTV\CPTs\Characters;
 use LWTV\Docs\Build\Acf_Diff;
 use LWTV\Docs\Build\Acf_Schema;
 use LWTV\Docs\Build\Meta_Registry;
@@ -41,13 +40,6 @@ class Data_Architecture {
 			'used_by' => 'Actors, Characters, Shows',
 			'name'    => '`{prefix}lwtv_char_links`',
 			'notes'   => 'Which characters link to which shows and actors. Rebuilt from character saves; replaced the shadow taxonomy in 7.5.1.',
-		),
-		array(
-			'data'    => 'Shadow Characters',
-			'type'    => 'taxonomy (deprecated)',
-			'used_by' => 'Actors, Characters, Shows',
-			'name'    => '`shadow_tax_characters`',
-			'notes'   => 'Retired in 7.5.1 and purged. Still registered read-only until the legacy cleanup.',
 		),
 	);
 
@@ -182,10 +174,9 @@ class Data_Architecture {
 	}
 
 	/**
-	 * Registered taxonomies on the documented post types (and tags), with the
-	 * retired shadow taxonomy flagged.
+	 * Registered taxonomies on the documented post types (and tags).
 	 *
-	 * @return array slug => [ label, post_types, deprecated ].
+	 * @return array slug => [ label, post_types ].
 	 */
 	public static function taxonomies(): array {
 		$out = array();
@@ -197,7 +188,6 @@ class Data_Architecture {
 			$out[ $slug ] = array(
 				'label'      => (string) $taxonomy->label,
 				'post_types' => $post_types,
-				'deprecated' => Characters::SHADOW_TAXONOMY === $slug,
 			);
 		}
 

@@ -1,5 +1,7 @@
 # Shadow Taxonomy Purge
 
+> **Done.** This ran on staging and production on 2026-11-24. 8.3.2 removed `wp lwtv links purge-shadow`, `rebuild --legacy-characters` and the taxonomy's registration, so the commands below no longer exist. This page is kept as a record.
+
 Phase 6 of [retiring the shadow taxonomy](../../plans/completed/shadow-taxonomy-removal.md). 7.5.0 stopped writing `shadow_tax_characters`, but its rows are still in the database. `wp lwtv links purge-shadow` deletes them.
 
 **This can't be undone.** Back up the database first.
@@ -87,4 +89,4 @@ Run it on staging first, then production. On each server:
 
 ## After it has run on production
 
-Once production is clean, a later release can finish Phase 6: unregister the taxonomy (`Characters::create_shadow_taxonomies()` and `SHADOW_TAXONOMY`), then remove `rebuild --legacy-characters`, `Character_Links::legacy_holders()`, `legacy_chart_targets()` and their meta constants, and `Link_Rows::legacy_characters()`. After that the legacy check can't run, so `purge-shadow` needs `--skip-legacy-check`, or it can be removed too.
+8.3.2 finished Phase 6. Before that, the plan was to finish it this way: unregister the taxonomy (`Characters::create_shadow_taxonomies()` and `SHADOW_TAXONOMY`), then remove `rebuild --legacy-characters`, `Character_Links::legacy_holders()`, `legacy_chart_targets()` and their meta constants, and `Link_Rows::legacy_characters()`. After that the legacy check can't run, so `purge-shadow` needs `--skip-legacy-check`, or it can be removed too.
