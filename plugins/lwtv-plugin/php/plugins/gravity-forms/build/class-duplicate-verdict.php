@@ -57,6 +57,39 @@ class Duplicate_Verdict {
 	}
 
 	/**
+	 * Tabs whose rows can make a submission a duplicate. Questionable is left out on purpose.
+	 */
+	const SHOW_TABS = array( 'to_add', 'completed', 'legacy_new', 'legacy_existing' );
+
+	/**
+	 * Does any sheet row that could make a duplicate belong to this show?
+	 *
+	 * Every verdict other than NONE needs the show to match: on LWTV for a
+	 * live character, or in the Show column of one of SHOW_TABS. So when the
+	 * show is on neither, decide() can only say NONE, and the submit-time
+	 * check can skip Gemini without changing any verdict.
+	 *
+	 * @param string $show Show title from the submission.
+	 * @param array  $tabs Sheet_Table::rows() results keyed as for Triage_Decision.
+	 * @return bool
+	 */
+	public static function show_on_sheet( string $show, array $tabs ): bool {
+		if ( '' === trim( $show ) ) {
+			return false;
+		}
+
+		foreach ( self::SHOW_TABS as $tab ) {
+			foreach ( (array) ( $tabs[ $tab ] ?? array() ) as $row ) {
+				if ( Name_Match::titles_match( (string) ( $row['cells']['Show'] ?? '' ), $show ) ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Is every named character already handled?
 	 *
 	 * @param string[] $names       Character names the submission mentions.
