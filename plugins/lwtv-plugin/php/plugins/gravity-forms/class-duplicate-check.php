@@ -51,7 +51,7 @@ class Duplicate_Check {
 	/**
 	 * Timeout in seconds for each Google call made during the form submission.
 	 */
-	const SUBMIT_TIMEOUT = 12;
+	const SUBMIT_TIMEOUT = 20;
 
 	/**
 	 * Verdicts made this request, by entry ID.

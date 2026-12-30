@@ -114,7 +114,7 @@ Questionable rows don't count as duplicates. Spam and moderated entries, and any
 
 ### Speed and timeouts
 
-The submitter waits for one sheet read and one Gemini call. Each Google call gets its own limit: `Duplicate_Check::SUBMIT_TIMEOUT` (12 seconds), changeable with the `lwtv_duplicate_check_timeout` filter. The limit is per call, not for the whole check. The sheet read can be two calls (a token request, which is cached for most of an hour, then the read), so the worst case is about three times the limit.
+The submitter waits for one sheet read and one Gemini call. Each Google call gets its own limit: `Duplicate_Check::SUBMIT_TIMEOUT` (20 seconds), changeable with the `lwtv_duplicate_check_timeout` filter. It was 12 seconds until 8.4.0, when Gemini took 11.5–12.7 seconds in testing and timed out at 12. The limit is per call, not for the whole check. The sheet read can be two calls (a token request, which is cached for most of an hour, then the read), so the worst case is about three times the limit.
 
 Gemini is skipped when the show is neither live on LWTV nor in the Show column of To Add, Completed or a legacy tab. No character can match then, so the verdict is the same without it. The background job asks Gemini later, as it would after a timeout.
 
@@ -125,7 +125,7 @@ When the sheet read or Gemini times out or fails, the entry gets a warning note 
 Every checked entry gets a timing record in the entry meta `lwtv_duplicate_check_timing`, as JSON:
 
 ```json
-{"outcome":"answered","sheet_ms":412,"gemini_ms":7013,"timeout":12}
+{"outcome":"answered","sheet_ms":412,"gemini_ms":7013,"timeout":20}
 ```
 
 | `outcome` | Meaning |
