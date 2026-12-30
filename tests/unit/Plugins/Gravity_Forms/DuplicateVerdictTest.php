@@ -129,8 +129,32 @@ class DuplicateVerdictTest extends TestCase {
 		$this->assertSame( Duplicate_Verdict::TODO, $v['verdict'] );
 	}
 
-	public function test_completed_is_not_a_duplicate(): void {
+	public function test_added_when_on_completed(): void {
 		$tabs = $this->tabs( array( 'completed' => array( $this->row( 5, 'Morgan', 'Blue', 'Added' ) ) ) );
+		$v    = Duplicate_Verdict::decide( array( 'Morgan' ), 'Blue', array(), $tabs );
+		$this->assertSame( Duplicate_Verdict::ADDED, $v['verdict'] );
+		$this->assertSame( array( 'Morgan (Blue): on Completed row 5.' ), $v['lines'] );
+	}
+
+	public function test_added_when_mixed_lwtv_and_completed(): void {
+		$tabs = $this->tabs( array( 'completed' => array( $this->row( 5, 'Morgan', 'Blue', 'Added' ) ) ) );
+		$v    = Duplicate_Verdict::decide( array( 'Satya', 'Morgan' ), 'Blue', array( 'Satya Patel' ), $tabs );
+		$this->assertSame( Duplicate_Verdict::ADDED, $v['verdict'] );
+	}
+
+	public function test_todo_when_mixed_completed_and_to_add(): void {
+		$tabs = $this->tabs(
+			array(
+				'completed' => array( $this->row( 5, 'Morgan', 'Blue', 'Added' ) ),
+				'to_add'    => array( $this->row( 8, 'Jo', 'Blue' ) ),
+			)
+		);
+		$v    = Duplicate_Verdict::decide( array( 'Morgan', 'Jo' ), 'Blue', array(), $tabs );
+		$this->assertSame( Duplicate_Verdict::TODO, $v['verdict'] );
+	}
+
+	public function test_completed_needs_the_show_to_match_too(): void {
+		$tabs = $this->tabs( array( 'completed' => array( $this->row( 5, 'Morgan', 'Red', 'Added' ) ) ) );
 		$v    = Duplicate_Verdict::decide( array( 'Morgan' ), 'Blue', array(), $tabs );
 		$this->assertSame( Duplicate_Verdict::NONE, $v['verdict'] );
 	}
@@ -161,5 +185,59 @@ class DuplicateVerdictTest extends TestCase {
 	public function test_lines_are_empty_when_not_a_duplicate(): void {
 		$v = Duplicate_Verdict::decide( array( 'Morgan' ), 'Blue', array(), $this->tabs() );
 		$this->assertSame( array(), $v['lines'] );
+	}
+
+	// Is the show anywhere a duplicate could come from?
+
+	public function test_show_on_sheet_when_on_to_add(): void {
+		$tabs = $this->tabs( array( 'to_add' => array( $this->row( 4, 'Morgan', 'The Blue Hour' ) ) ) );
+		$this->assertTrue( Duplicate_Verdict::show_on_sheet( 'blue hour', $tabs ) );
+	}
+
+	public function test_show_on_sheet_when_on_completed(): void {
+		$tabs = $this->tabs( array( 'completed' => array( $this->row( 9, 'Morgan', 'Blue' ) ) ) );
+		$this->assertTrue( Duplicate_Verdict::show_on_sheet( 'Blue', $tabs ) );
+	}
+
+	public function test_show_on_sheet_when_on_a_legacy_tab(): void {
+		$legacy = array(
+			'row'   => 3,
+			'cells' => array(
+				'Show' => 'Blue',
+				'Info' => 'Morgan is a lesbian.',
+			),
+		);
+		$this->assertTrue( Duplicate_Verdict::show_on_sheet( 'Blue', $this->tabs( array( 'legacy_existing' => array( $legacy ) ) ) ) );
+		$this->assertTrue( Duplicate_Verdict::show_on_sheet( 'Blue', $this->tabs( array( 'legacy_new' => array( $legacy ) ) ) ) );
+	}
+
+	public function test_show_only_on_questionable_is_not_on_sheet(): void {
+		// Questionable rows never make a duplicate, so they must not stop the skip.
+		$tabs = $this->tabs( array( 'questionable' => array( $this->row( 2, 'Morgan', 'Blue' ) ) ) );
+		$this->assertFalse( Duplicate_Verdict::show_on_sheet( 'Blue', $tabs ) );
+	}
+
+	public function test_other_show_is_not_on_sheet(): void {
+		$tabs = $this->tabs( array( 'to_add' => array( $this->row( 4, 'Morgan', 'Red' ) ) ) );
+		$this->assertFalse( Duplicate_Verdict::show_on_sheet( 'Blue', $tabs ) );
+	}
+
+	public function test_empty_show_is_not_on_sheet(): void {
+		$tabs = $this->tabs( array( 'to_add' => array( $this->row( 4, 'Morgan', '' ) ) ) );
+		$this->assertFalse( Duplicate_Verdict::show_on_sheet( ' ', $tabs ) );
+	}
+
+	public function test_unknown_show_can_never_be_a_duplicate(): void {
+		// The skip is only safe if decide() agrees: a show that is not on LWTV
+		// (no titles) and not on the sheet is NONE whatever the names are.
+		$tabs = $this->tabs(
+			array(
+				'to_add'    => array( $this->row( 4, 'Morgan', 'Red' ) ),
+				'completed' => array( $this->row( 5, 'Satya Patel', 'Red' ) ),
+			)
+		);
+		$this->assertFalse( Duplicate_Verdict::show_on_sheet( 'Blue', $tabs ) );
+		$v = Duplicate_Verdict::decide( array( 'Morgan', 'Satya Patel' ), 'Blue', array(), $tabs );
+		$this->assertSame( Duplicate_Verdict::NONE, $v['verdict'] );
 	}
 }

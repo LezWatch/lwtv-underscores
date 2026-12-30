@@ -432,7 +432,7 @@ class Submission_Triage {
 		if ( ! self::is_triage_entry( $entry ) ) {
 			$status = __( 'Not applicable: this entry is not about a new show, actor or character.', 'lwtv-underscores' );
 		} elseif ( Duplicate_Verdict::ADDED === $verdict ) {
-			$status = __( 'Skipped: every character named is already on LWTV. No email was sent.', 'lwtv-underscores' );
+			$status = __( 'Skipped: every character named is already on LWTV or the Completed tab. No email was sent.', 'lwtv-underscores' );
 		} elseif ( Duplicate_Verdict::TODO === $verdict ) {
 			$status = __( 'Skipped: every character named is already on LWTV or the sheet. No email was sent.', 'lwtv-underscores' );
 		} elseif ( $done > 0 ) {

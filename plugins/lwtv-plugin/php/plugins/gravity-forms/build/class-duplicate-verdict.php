@@ -4,9 +4,9 @@
  * Description: Pure submit-time duplicate check for contact-form suggestions.
  *
  * Decides whether every character a submitter names is already live on LWTV
- * (ADDED) or already waiting on the Content to Add sheet (TODO). Anything
- * else, including a single unknown character, is NONE and the submission is
- * handled as normal. No WordPress calls, so it is unit-testable.
+ * or on the sheet's Completed tab (ADDED), or already waiting on the Content
+ * to Add sheet (TODO). Anything else, including a single unknown character,
+ * is NONE and the submission is handled as normal. No WordPress calls, so it is unit-testable.
  *
  * @package LWTV
  */
@@ -29,8 +29,8 @@ class Duplicate_Verdict {
 	/**
 	 * Triage_Decision reasons that mean "already queued on the sheet".
 	 *
-	 * Completed and Questionable rows are not here: those were already
-	 * reviewed, so a fresh mention of them is worth a human look.
+	 * Completed rows count as added instead. Questionable rows count as
+	 * neither: those were turned down, so a fresh mention is worth a human look.
 	 */
 	const QUEUED_REASONS = array( 'to_add', 'ambiguous', 'legacy_new', 'legacy_existing' );
 
@@ -54,6 +54,39 @@ class Duplicate_Verdict {
 		}
 
 		return $ids;
+	}
+
+	/**
+	 * Tabs whose rows can make a submission a duplicate. Questionable is left out on purpose.
+	 */
+	const SHOW_TABS = array( 'to_add', 'completed', 'legacy_new', 'legacy_existing' );
+
+	/**
+	 * Does any sheet row that could make a duplicate belong to this show?
+	 *
+	 * Every verdict other than NONE needs the show to match: on LWTV for a
+	 * live character, or in the Show column of one of SHOW_TABS. So when the
+	 * show is on neither, decide() can only say NONE, and the submit-time
+	 * check can skip Gemini without changing any verdict.
+	 *
+	 * @param string $show Show title from the submission.
+	 * @param array  $tabs Sheet_Table::rows() results keyed as for Triage_Decision.
+	 * @return bool
+	 */
+	public static function show_on_sheet( string $show, array $tabs ): bool {
+		if ( '' === trim( $show ) ) {
+			return false;
+		}
+
+		foreach ( self::SHOW_TABS as $tab ) {
+			foreach ( (array) ( $tabs[ $tab ] ?? array() ) as $row ) {
+				if ( Name_Match::titles_match( (string) ( $row['cells']['Show'] ?? '' ), $show ) ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -91,6 +124,10 @@ class Duplicate_Verdict {
 
 			if ( 'lwtv' === $reason ) {
 				$lines[] = $label . 'already on LWTV.';
+				continue;
+			}
+			if ( 'completed' === $reason ) {
+				$lines[] = $label . 'on Completed row ' . (int) ( $decision['row'] ?? 0 ) . '.';
 				continue;
 			}
 
