@@ -3,8 +3,7 @@
  * Name: Sync
  * Description: Writes a character's show and actor links into the link table.
  *
- * The table is the only index of these links; the shadow taxonomy is no
- * longer written.
+ * The table is the only index of these links.
  *
  * @package LWTV
  */

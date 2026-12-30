@@ -238,7 +238,7 @@ class Features implements Component {
 		$form_fields['lwtv_attribution'] = array(
 			'value' => $field_value ? $field_value : '',
 			'label' => __( 'Attribution', 'lwtv-underscores' ),
-			'helps' => __( 'Insert image attribution here (i.e. "NBCUniversal" etc)', 'lwtv-underscores' ),
+			'helps' => __( 'Where did this image come from? The outlet, photographer, or "self" if an editor took it.', 'lwtv-underscores' ),
 		);
 		return $form_fields;
 	}

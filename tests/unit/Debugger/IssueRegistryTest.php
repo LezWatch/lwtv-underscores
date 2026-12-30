@@ -153,7 +153,7 @@ class IssueRegistryTest extends TestCase {
 		foreach ( Issue_Registry::ISSUES as $issue_type => $issue ) {
 			$this->assertArrayHasKey( 'level', $issue, $issue_type );
 			$this->assertArrayHasKey( 'message', $issue, $issue_type );
-			$this->assertContains( $issue['level'], array( 'show', 'character', 'actor', 'watch_term' ), $issue_type );
+			$this->assertContains( $issue['level'], array( 'show', 'character', 'actor', 'watch_term', 'media' ), $issue_type );
 			$this->assertNotSame( '', $issue['message'], $issue_type );
 		}
 	}

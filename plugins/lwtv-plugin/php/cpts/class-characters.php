@@ -39,14 +39,6 @@ class Characters {
 	);
 
 	/**
-	 * Shadow Taxonomy. Still registered so the old terms can be inspected and
-	 * read by `wp lwtv links rebuild --legacy-characters`. Nothing writes it.
-	 *
-	 * @deprecated 7.5.0 Unregister in Phase 6, after the terms are purged.
-	 */
-	const SHADOW_TAXONOMY = 'shadow_tax_characters';
-
-	/**
 	 * Taxonomies that use Select2
 	 */
 	const SELECT2_TAXONOMIES = array(
@@ -64,7 +56,6 @@ class Characters {
 		// Create CPT and Taxes
 		add_action( 'init', array( $this, 'create_post_type' ), 0 );
 		add_action( 'init', array( $this, 'create_taxonomies' ), 0 );
-		add_action( 'init', array( $this, 'create_shadow_taxonomies' ), 0 );
 
 		// phpcs:disable
 		// Hide taxonomies from Gutenberg.
@@ -220,34 +211,6 @@ class Characters {
 			// Register taxonomy
 			register_taxonomy( $tax_slug, self::SLUG, $arguments );
 		}
-	}
-
-	/**
-	 * Registers the retired shadow taxonomy, read-only.
-	 *
-	 * Character links live in the lwtv_char_links table now. The taxonomy
-	 * stays registered for one more release so its terms can be inspected and
-	 * imported by `wp lwtv links rebuild --legacy-characters`.
-	 *
-	 * @deprecated 7.5.0 Remove in Phase 6, after the terms are purged.
-	 */
-	public function create_shadow_taxonomies() {
-		$show_ui = ( defined( 'WP_DEBUG' ) && true === WP_DEBUG ) ? true : false;
-
-		register_taxonomy(
-			self::SHADOW_TAXONOMY,
-			array( Actors::SLUG, Shows::SLUG, self::SLUG ),
-			array(
-				'label'         => 'SHADOW Characters',
-				'rewrite'       => false,
-				'show_tagcloud' => false,
-				'show_ui'       => $show_ui,
-				'public'        => false,
-				'hierarchical'  => false,
-				'show_in_menu'  => $show_ui,
-				'meta_box_cb'   => false,
-			)
-		);
 	}
 
 	/*

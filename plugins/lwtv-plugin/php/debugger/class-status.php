@@ -115,6 +115,37 @@ class Status {
 	}
 
 	/**
+	 * Change a check's count without counting it as a run.
+	 *
+	 * For a refresh between scheduled runs (an upload, an editor's answer).
+	 * The last-run time stays, so Data Health still notices a scheduled run
+	 * that stopped. The breakdown is dropped, as record() does without one.
+	 *
+	 * @param string $key   Status key for this check.
+	 * @param string $name  Human label shown in the admin summary.
+	 * @param int    $count How many findings there are now.
+	 *
+	 * @return void
+	 */
+	public static function update_count( string $key, string $name, int $count ): void {
+		$entry = Uncached_Option::get( self::PREFIX . $key );
+
+		if ( ! is_array( $entry ) || ! isset( $entry['last'] ) ) {
+			self::record( $key, $name, $count );
+			return;
+		}
+
+		Uncached_Option::set(
+			self::PREFIX . $key,
+			array(
+				'name'  => $name,
+				'count' => $count,
+				'last'  => (int) $entry['last'],
+			)
+		);
+	}
+
+	/**
 	 * Drop entries for checks that no longer exist.
 	 *
 	 * @param array<string> $keys Status keys to remove.

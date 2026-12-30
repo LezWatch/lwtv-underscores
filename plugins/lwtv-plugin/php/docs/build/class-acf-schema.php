@@ -39,7 +39,7 @@ class Acf_Schema {
 	 * Build the doc model.
 	 *
 	 * @param array $groups     Decoded acf-json field groups.
-	 * @param array $taxonomies Registered taxonomies: slug => [ label, post_types, deprecated? ].
+	 * @param array $taxonomies Registered taxonomies: slug => [ label, post_types ].
 	 *
 	 * @return array {
 	 *     @type array $post_types    post type => list of groups.
@@ -47,7 +47,7 @@ class Acf_Schema {
 	 *     @type array $term_groups   list of groups, each with a `taxonomies` list.
 	 *     @type array $user_groups   list of groups.
 	 *     @type array $other_groups  list of groups on any other location.
-	 *     @type array $taxonomies    slug => [ label, post_types, custom_icons, fields, deprecated ].
+	 *     @type array $taxonomies    slug => [ label, post_types, custom_icons, fields ].
 	 * }
 	 */
 	public static function model( array $groups, array $taxonomies = array() ): array {
@@ -255,7 +255,6 @@ class Acf_Schema {
 				'post_types'   => array_values( (array) ( $taxonomy['post_types'] ?? array() ) ),
 				'custom_icons' => in_array( $slug, $icons, true ),
 				'fields'       => array_values( array_unique( $fields[ $slug ] ?? array() ) ),
-				'deprecated'   => ! empty( $taxonomy['deprecated'] ),
 			);
 		}
 		return $out;

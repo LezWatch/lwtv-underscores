@@ -75,7 +75,7 @@ class Calculations {
 		Sync::character( (int) $character_id );
 
 		// Recalculate every show and actor the character's ACF lists, whatever
-		// their status, as the shadow-term sync used to.
+		// their status.
 		$rows = Link_Rows::from_fields(
 			(int) $character_id,
 			get_field( 'lezchars_show_group', $character_id ),

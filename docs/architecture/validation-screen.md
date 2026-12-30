@@ -38,6 +38,8 @@ The watch checks are admin-only because they create, assign and retire provider 
 
 `wp lwtv debug` keeps a parallel registry (`WP_CLI_LWTV_Debug::get_checks()`) for the CLI and cron rotation.
 
+**AI Images** (`ai_images`, `Debugger\Media`) is the one check about attachments rather than a CPT. Its issues use the `media` level, which has no repair. It is `backlog`, not `attention`: confirmed AI images stay listed as the record. It runs in the Friday rotation like any other check, and `Media\Ai_Check` also refreshes it (`refresh_ai_images()`) whenever an upload has AI signals or an editor changes an answer, so Data Health shows those straight away. A refresh stores the findings and the count but leaves the baseline and the last-run time alone (`Status::update_count()`), so "new" still means new since the last Friday run, and a Friday run that stopped still shows as stale. It drops the new/open/resolved breakdown until the next full run. Design: [2026-12-29-ai-image-check-design.md](../superpowers/specs/2026-12-29-ai-image-check-design.md).
+
 ## Findings store vs status option
 
 Each check writes two things:

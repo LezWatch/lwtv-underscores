@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.3.2] - 2026-12-30
+
+### Added
+
+- Ask whether each uploaded image is AI-generated, with an optional attribution; images whose metadata flags them as AI must be answered
+- Add an AI Images check to Data Check and Data Health, listing flagged images and who answered
+- Print a reminder to upload the API reference after `npm run docs:api`
+
+### Changed
+
+- Reorder the LezWatch.TV admin submenu so Scheduled Actions comes last
+- Update the OpenAPI reference for the new media route
+- Explain the `WP_PATH` and MySQL socket setup needed to run `docs:api`
+
+### Removed
+
+- Remove the retired shadow character taxonomy, `wp lwtv links purge-shadow` and `wp lwtv links rebuild --legacy-characters`
+
 ## [8.3.1] - 2026-12-29
 
 ### Changed

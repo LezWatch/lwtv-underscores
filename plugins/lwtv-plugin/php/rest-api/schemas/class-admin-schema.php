@@ -28,6 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\Media\Build\Ai_Answer;
 use LWTV\Meilisearch\Build\Index_Defaults;
 use LWTV\Meilisearch\Build\Index_Job;
 use LWTV\Meilisearch\Build\Search_Log_Entry;
@@ -542,6 +543,41 @@ class Admin_Schema {
 				array(
 					'name'    => Schema::scalar( 'string' ),
 					'matches' => Schema::list_of( Schema::scalar( 'object' ), __( 'Candidate actors, each with an edit_url.', 'lwtv-underscores' ) ),
+				)
+			)
+		);
+	}
+
+	/**
+	 * POST /media-ai/{id} body.
+	 *
+	 * @return array
+	 */
+	public static function ai_answer_args(): array {
+		return array(
+			'answer'      => self::body( 'string', __( 'The editor\'s answer to "Is this image AI-generated?".', 'lwtv-underscores' ), array( 'enum' => Ai_Answer::ANSWERS ) ),
+			'attribution' => self::body( 'string', __( 'Where the image came from. Left alone when absent.', 'lwtv-underscores' ) ),
+		);
+	}
+
+	/**
+	 * /media-ai/{id} response.
+	 *
+	 * @return array
+	 */
+	public static function ai_answer(): array {
+		return Schema::route(
+			__( 'AI image answer', 'lwtv-underscores' ),
+			__( 'What the after-upload pop-up shows for one image, and the answer to save. Needs permission to edit the attachment; POST answers 400 lwtv_ai_answer_invalid with errors.', 'lwtv-underscores' ),
+			Schema::obj(
+				array(
+					'id'          => Schema::scalar( 'integer' ),
+					'title'       => Schema::scalar( 'string' ),
+					'filename'    => Schema::scalar( 'string' ),
+					'thumb'       => Schema::scalar( 'string', __( 'Thumbnail URL.', 'lwtv-underscores' ) ),
+					'warning'     => Schema::scalar( 'string', __( 'What the file\'s metadata says, or empty.', 'lwtv-underscores' ) ),
+					'answer'      => Schema::scalar( 'string', '', array( 'enum' => array_merge( Ai_Answer::ANSWERS, array( '' ) ) ) ),
+					'attribution' => Schema::scalar( 'string' ),
 				)
 			)
 		);

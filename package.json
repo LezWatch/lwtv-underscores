@@ -1,6 +1,6 @@
 {
   "name": "lwtv-underscores",
-  "version": "8.3.1",
+  "version": "8.3.2",
   "description": "LezWatch.TV Custom Theme.",
   "main": "index.js",
   "workspaces": [
@@ -21,7 +21,8 @@
     "buildquick": "npm run build:assets && npm run build:mover",
     "docs:structure": "node _build_scripts/structure-docs.js",
     "docs:structure:check": "node _build_scripts/structure-docs.js --check",
-    "docs:api": "npm run docs:api:spec && npm run docs:api:build",
+    "docs:api": "npm run docs:api:spec && npm run docs:api:build && npm run docs:api:remind",
+    "docs:api:remind": "printf '\\n\\033[1;33mREMINDER:\\033[0m upload docs/openapi/index.html to https://docs.lezwatchtv.com/api/ by hand. The deploy does not ship docs/.\\n\\n'",
     "docs:api:spec": "wp lwtv api-docs --path=\"${WP_PATH:-.}\" --server=https://lezwatchtv.com/wp-json --output=\"$PWD/docs/openapi/openapi.json\"",
     "docs:api:build": "npx --yes @redocly/cli@2.88.0 build-docs docs/openapi/openapi.json -o docs/openapi/index.html",
     "symbolicons:prod": "LWTV_BRANCH=production node ./_build_scripts/symbolicons.js",
@@ -36,6 +37,7 @@
     "lint:js:theme": "wp-scripts lint-js 'inc/js/**/*.js'",
     "lint:js:plugin": "wp-scripts lint-js 'plugins/lwtv-plugin/assets/js/**/*.js'",
     "lint:js:meili": "wp-scripts lint-js 'plugins/lwtv-plugin/php/meilisearch/admin/src/**/*.js' 'plugins/lwtv-plugin/php/meilisearch/assets/**/*.js'",
+    "lint:js:media": "wp-scripts lint-js 'plugins/lwtv-plugin/php/media/assets/**/*.js'",
     "lint:php": "composer lint",
     "fix": "npm-run-all fix:*",
     "fix:css": "wp-scripts lint-style '**/*.scss' --fix ",
@@ -44,6 +46,7 @@
     "fix:js:theme": "wp-scripts lint-js 'inc/js/**/*.js' --fix",
     "fix:js:plugin": "wp-scripts lint-js 'plugins/lwtv-plugin/assets/js/**/*.js' --fix",
     "fix:js:meili": "wp-scripts lint-js 'plugins/lwtv-plugin/php/meilisearch/admin/src/**/*.js' 'plugins/lwtv-plugin/php/meilisearch/assets/**/*.js' --fix",
+    "fix:js:media": "wp-scripts lint-js 'plugins/lwtv-plugin/php/media/assets/**/*.js' --fix",
     "start": "npm-run-all start:*",
     "start:blocks": "npm run start --workspace=@lwtv/blocks",
     "test": "./vendor/bin/phpunit && composer lint",
