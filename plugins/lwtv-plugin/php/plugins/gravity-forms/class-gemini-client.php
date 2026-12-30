@@ -1,7 +1,7 @@
 <?php
 /**
  * Name: Gemini Client
- * Description: Asks Gemini to pull character details out of free text.
+ * Description: Asks Gemini to pull character details out of free text, or to propose a diff for a page edit suggestion.
  *
  * Network errors, 429, 5xx and unusable responses throw Transient_Error (worth
  * retrying); other failures throw a plain RuntimeException. The API key is sent
@@ -18,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\Plugins\Gravity_Forms\Build\Edit_Diff;
 use LWTV\Plugins\Gravity_Forms\Build\Extraction;
 
 class Gemini_Client {
@@ -94,6 +95,34 @@ class Gemini_Client {
 	 * @throws \RuntimeException On other failures.
 	 */
 	public function extract( string $show, string $text, array $allowed ): string {
+		return $this->generate( Extraction::prompt( $show, $text, $allowed ), Extraction::schema() );
+	}
+
+	/**
+	 * Propose a structured diff for a page edit suggestion.
+	 *
+	 * @param string $post_type shows, characters or actors.
+	 * @param string $title     Page title.
+	 * @param array  $fields    Field key => label and current value (Edit_Context::fields()).
+	 * @param string $text      Submitted text.
+	 * @return string The model's JSON text, for Edit_Diff::parse().
+	 * @throws Transient_Error On retryable failures.
+	 * @throws \RuntimeException On other failures.
+	 */
+	public function suggest_edit( string $post_type, string $title, array $fields, string $text ): string {
+		return $this->generate( Edit_Diff::prompt( $post_type, $title, $fields, $text ), Edit_Diff::schema() );
+	}
+
+	/**
+	 * Send one prompt with a response schema and return the JSON text.
+	 *
+	 * @param string $prompt Prompt.
+	 * @param array  $schema responseSchema.
+	 * @return string
+	 * @throws Transient_Error On retryable failures.
+	 * @throws \RuntimeException On other failures.
+	 */
+	private function generate( string $prompt, array $schema ): string {
 		$response = wp_remote_post(
 			$this->api_base . rawurlencode( $this->model ) . ':generateContent',
 			array(
@@ -107,13 +136,13 @@ class Gemini_Client {
 						'contents'         => array(
 							array(
 								'parts' => array(
-									array( 'text' => Extraction::prompt( $show, $text, $allowed ) ),
+									array( 'text' => $prompt ),
 								),
 							),
 						),
 						'generationConfig' => array(
 							'responseMimeType' => 'application/json',
-							'responseSchema'   => Extraction::schema(),
+							'responseSchema'   => $schema,
 							'temperature'      => 0,
 						),
 					)

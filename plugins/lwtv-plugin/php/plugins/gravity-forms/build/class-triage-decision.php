@@ -183,7 +183,7 @@ class Triage_Decision {
 	 * @param int    $entry_id Entry ID.
 	 * @return bool
 	 */
-	private static function entry_listed( string $cell, int $entry_id ): bool {
+	public static function entry_listed( string $cell, int $entry_id ): bool {
 		foreach ( explode( ',', $cell ) as $id ) {
 			if ( trim( $id ) === (string) $entry_id ) {
 				return true;

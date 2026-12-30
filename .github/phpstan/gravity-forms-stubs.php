@@ -18,6 +18,19 @@
 
 class GFForms {
 	public static function __callStatic( $name, $args ) {}
+
+	/** @return string|false */
+	public static function get_page() {}
+}
+
+class GF_Fields {
+	/** @return \GF_Field */
+	public static function create( $properties ) {}
+}
+
+class GF_Field {
+	public $id;
+	public function __call( $name, $args ) {}
 }
 
 class GFAddOn {

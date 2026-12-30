@@ -81,4 +81,11 @@ class SheetTableTest extends TestCase {
 		$this->assertSame( 0, Sheet_Table::range_row( '' ) );
 		$this->assertSame( 0, Sheet_Table::range_row( 'nonsense' ) );
 	}
+
+	public function test_optional_header_map_keeps_found_labels_only(): void {
+		$header = array( 'Status', 'Name', "Already\u{2060} Exists " );
+
+		$this->assertSame( array( 'Already Exists' => 2 ), Sheet_Table::optional_header_map( $header, array( 'Already Exists', 'Missing' ) ) );
+		$this->assertSame( array(), Sheet_Table::optional_header_map( array(), array( 'Already Exists' ) ) );
+	}
 }
