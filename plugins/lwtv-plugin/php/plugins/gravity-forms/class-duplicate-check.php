@@ -132,7 +132,7 @@ class Duplicate_Check {
 
 		try {
 			if ( $entry_id <= 0
-				|| ! Submission_Triage::is_triage_entry( $entry )
+				|| ! Submission_Triage::is_new_content_entry( $entry )
 				|| 'spam' === ( $entry['status'] ?? '' )
 				|| Submission_Triage::is_moderated( $entry )
 				|| ! Submission_Triage::is_configured() ) {

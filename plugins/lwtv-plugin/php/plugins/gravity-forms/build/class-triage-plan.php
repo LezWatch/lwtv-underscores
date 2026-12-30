@@ -37,6 +37,7 @@ class Triage_Plan {
 	 * @param array                            $tabs        Sheet_Table::rows() results by tab key.
 	 * @param array<string,int>                $to_add_map  To Add header label => 0-based column.
 	 * @param int                              $last_row    Last sheet row the To Add read returned (header included).
+	 * @param string                           $exists      Already Exists value for new rows (and blank cells of updated ones), or '' for none.
 	 * @return array{
 	 *     items: array<int, array{name:string, decision:array}>,
 	 *     updates: array<int, array{item:int, row:int, letters:array<string,string>}>,
@@ -44,7 +45,7 @@ class Triage_Plan {
 	 * }
 	 * @throws \UnexpectedValueException When an append targets a row that was not read from the sheet.
 	 */
-	public static function build( array $characters, string $show, string $info, int $entry_id, string $date, array $lwtv_titles, array $tabs, array $to_add_map, int $last_row ): array {
+	public static function build( array $characters, string $show, string $info, int $entry_id, string $date, array $lwtv_titles, array $tabs, array $to_add_map, int $last_row, string $exists = '' ): array {
 		$items   = array();
 		$updates = array();
 		$appends = array();
@@ -60,7 +61,7 @@ class Triage_Plan {
 			);
 
 			if ( 'new' === $decision['action'] ) {
-				$values = Row_Builder::new_row( $to_add_map, $character, $show, $info, $entry_id );
+				$values = Row_Builder::new_row( $to_add_map, $character, $show, $info, $entry_id, $exists );
 				$row    = $last_row + 1 + count( $appends );
 
 				$appends[] = array(
@@ -86,7 +87,7 @@ class Triage_Plan {
 					throw new \UnexpectedValueException( 'To Add row ' . $row . ' is not a row read from the sheet.' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- internal diagnostic, never rendered.
 				}
 
-				$changes = Row_Builder::append_changes( $to_add_map, $tabs['to_add'][ $index ]['cells'], $character, $info, $entry_id, $date );
+				$changes = Row_Builder::append_changes( $to_add_map, $tabs['to_add'][ $index ]['cells'], $character, $info, $entry_id, $date, $exists );
 				$letters = array();
 				foreach ( $changes as $label => $value ) {
 					if ( isset( $to_add_map[ $label ] ) ) {

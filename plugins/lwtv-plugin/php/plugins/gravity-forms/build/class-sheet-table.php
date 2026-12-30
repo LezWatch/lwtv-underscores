@@ -54,6 +54,28 @@ class Sheet_Table {
 	}
 
 	/**
+	 * Map optional header labels to 0-based column indexes, leaving out any that are missing.
+	 *
+	 * For columns added after the sheet was set up (Already Exists), so a
+	 * sheet without them keeps working and the column is simply not written.
+	 *
+	 * @param array    $header_row First row of the sheet.
+	 * @param string[] $optional   Header labels to look for.
+	 * @return array<string,int>
+	 */
+	public static function optional_header_map( array $header_row, array $optional ): array {
+		$map = array();
+		foreach ( $optional as $label ) {
+			try {
+				$map += self::header_map( $header_row, array( $label ) );
+			} catch ( \UnexpectedValueException $e ) {
+				continue;
+			}
+		}
+		return $map;
+	}
+
+	/**
 	 * Data rows keyed by header label, with their 1-based sheet row numbers.
 	 *
 	 * @param array              $values Sheet values; the first row is the header.

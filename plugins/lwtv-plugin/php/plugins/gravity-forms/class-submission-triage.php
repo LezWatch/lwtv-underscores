@@ -1,7 +1,7 @@
 <?php
 /**
  * Name: Submission Triage
- * Description: Queues "new show/actor/character" contact-form entries for the Content to Add sheet.
+ * Description: Queues "new show/actor/character" contact-form entries and page edit suggestions for the Content to Add sheet.
  *
  * Holds spam and moderation-flagged entries until an admin un-spams or
  * releases them, then queues the entry ID for Sheet_Triage_Task. Nothing slow
@@ -31,6 +31,18 @@ class Submission_Triage {
 	const FIELD_EMAIL = 4;
 	const FIELD_SHOW  = 12;
 	const FIELD_INFO  = 14;
+
+	/**
+	 * Suggest an Edit form (shown on show, character and actor pages) and its fields.
+	 * FIELD_EDIT_POST_ID is added in code by Edit_Form_Fields; the rest live in Gravity Forms.
+	 */
+	const EDIT_FORM_ID       = 1;
+	const FIELD_EDIT_NAME    = 1;
+	const FIELD_EDIT_EMAIL   = 2;
+	const FIELD_EDIT_TEXT    = 4;
+	const FIELD_EDIT_TITLE   = 7;
+	const FIELD_EDIT_URL     = 8;
+	const FIELD_EDIT_POST_ID = 100;
 
 	/**
 	 * Entry meta keys.
@@ -96,28 +108,42 @@ class Submission_Triage {
 	/**
 	 * Form config, passed through the lwtv_submission_triage_config filter once.
 	 *
-	 * @return array{form_id:int, field_topic:int, topic_value:string, field_email:int, field_show:int, field_info:int}
+	 * @return array{form_id:int, field_topic:int, topic_value:string, field_email:int, field_show:int, field_info:int, edit_form_id:int, field_edit_name:int, field_edit_email:int, field_edit_text:int, field_edit_title:int, field_edit_url:int, field_edit_post_id:int}
 	 */
 	public static function config(): array {
 		if ( null === self::$config ) {
 			$defaults = array(
-				'form_id'     => self::FORM_ID,
-				'field_topic' => self::FIELD_TOPIC,
-				'topic_value' => self::TOPIC_VALUE,
-				'field_email' => self::FIELD_EMAIL,
-				'field_show'  => self::FIELD_SHOW,
-				'field_info'  => self::FIELD_INFO,
+				'form_id'            => self::FORM_ID,
+				'field_topic'        => self::FIELD_TOPIC,
+				'topic_value'        => self::TOPIC_VALUE,
+				'field_email'        => self::FIELD_EMAIL,
+				'field_show'         => self::FIELD_SHOW,
+				'field_info'         => self::FIELD_INFO,
+				'edit_form_id'       => self::EDIT_FORM_ID,
+				'field_edit_name'    => self::FIELD_EDIT_NAME,
+				'field_edit_email'   => self::FIELD_EDIT_EMAIL,
+				'field_edit_text'    => self::FIELD_EDIT_TEXT,
+				'field_edit_title'   => self::FIELD_EDIT_TITLE,
+				'field_edit_url'     => self::FIELD_EDIT_URL,
+				'field_edit_post_id' => self::FIELD_EDIT_POST_ID,
 			);
 			$filtered = apply_filters( 'lwtv_submission_triage_config', $defaults );
 			$filtered = is_array( $filtered ) ? array_merge( $defaults, $filtered ) : $defaults;
 
 			self::$config = array(
-				'form_id'     => (int) $filtered['form_id'],
-				'field_topic' => (int) $filtered['field_topic'],
-				'topic_value' => (string) $filtered['topic_value'],
-				'field_email' => (int) $filtered['field_email'],
-				'field_show'  => (int) $filtered['field_show'],
-				'field_info'  => (int) $filtered['field_info'],
+				'form_id'            => (int) $filtered['form_id'],
+				'field_topic'        => (int) $filtered['field_topic'],
+				'topic_value'        => (string) $filtered['topic_value'],
+				'field_email'        => (int) $filtered['field_email'],
+				'field_show'         => (int) $filtered['field_show'],
+				'field_info'         => (int) $filtered['field_info'],
+				'edit_form_id'       => (int) $filtered['edit_form_id'],
+				'field_edit_name'    => (int) $filtered['field_edit_name'],
+				'field_edit_email'   => (int) $filtered['field_edit_email'],
+				'field_edit_text'    => (int) $filtered['field_edit_text'],
+				'field_edit_title'   => (int) $filtered['field_edit_title'],
+				'field_edit_url'     => (int) $filtered['field_edit_url'],
+				'field_edit_post_id' => (int) $filtered['field_edit_post_id'],
 			);
 		}
 
@@ -180,12 +206,35 @@ class Submission_Triage {
 	}
 
 	/**
-	 * Is this entry from the contact form, about a new show/actor/character?
+	 * Does this entry go to the sheet: a new-content contact entry, or a page edit suggestion?
 	 *
 	 * @param array $entry Entry.
 	 * @return bool
 	 */
 	public static function is_triage_entry( array $entry ): bool {
+		return self::is_new_content_entry( $entry ) || self::is_edit_entry( $entry );
+	}
+
+	/**
+	 * Is this entry from the Suggest an Edit form on a show, character or actor page?
+	 *
+	 * @param array $entry Entry.
+	 * @return bool
+	 */
+	public static function is_edit_entry( array $entry ): bool {
+		$form_id = self::config()['edit_form_id'];
+		return $form_id > 0 && (int) ( $entry['form_id'] ?? 0 ) === $form_id;
+	}
+
+	/**
+	 * Is this entry from the contact form, about a new show/actor/character?
+	 *
+	 * Only these go through the submit-time duplicate check.
+	 *
+	 * @param array $entry Entry.
+	 * @return bool
+	 */
+	public static function is_new_content_entry( array $entry ): bool {
 		$config = self::config();
 
 		if ( (int) ( $entry['form_id'] ?? 0 ) !== $config['form_id'] ) {
@@ -419,7 +468,7 @@ class Submission_Triage {
 	 */
 	public function sidebar_box( $form, $entry ): void {
 		$config = self::config();
-		if ( ! is_array( $form ) || ! is_array( $entry ) || (int) ( $form['id'] ?? 0 ) !== $config['form_id'] ) {
+		if ( ! is_array( $form ) || ! is_array( $entry ) || ! in_array( (int) ( $form['id'] ?? 0 ), array( $config['form_id'], $config['edit_form_id'] ), true ) ) {
 			return;
 		}
 
@@ -431,6 +480,9 @@ class Submission_Triage {
 
 		if ( ! self::is_triage_entry( $entry ) ) {
 			$status = __( 'Not applicable: this entry is not about a new show, actor or character.', 'lwtv-underscores' );
+		} elseif ( $done > 0 && self::is_edit_entry( $entry ) ) {
+			/* translators: %s: date and time the entry was added to the sheet. */
+			$status = sprintf( __( 'Done: edit suggestion added to the sheet on %s.', 'lwtv-underscores' ), (string) wp_date( (string) get_option( 'date_format' ) . ' ' . (string) get_option( 'time_format' ), $done ) );
 		} elseif ( Duplicate_Verdict::ADDED === $verdict ) {
 			$status = __( 'Skipped: every character named is already on LWTV or the Completed tab. No email was sent.', 'lwtv-underscores' );
 		} elseif ( Duplicate_Verdict::TODO === $verdict ) {
@@ -472,7 +524,9 @@ class Submission_Triage {
 	 * @return bool
 	 */
 	public static function is_moderated( array $entry ): bool {
-		$email = trim( (string) ( $entry[ (string) self::config()['field_email'] ] ?? '' ) );
+		$config = self::config();
+		$field  = self::is_edit_entry( $entry ) ? $config['field_edit_email'] : $config['field_email'];
+		$email  = trim( (string) ( $entry[ (string) $field ] ?? '' ) );
 		if ( '' !== $email && is_email( $email ) && Spammers::is_spammer( $email, 'email', 'moderated_keys' ) ) {
 			return true;
 		}
