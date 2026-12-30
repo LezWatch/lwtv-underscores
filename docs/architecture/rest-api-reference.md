@@ -107,8 +107,10 @@ npm run docs:api:build   # Redoc -> docs/openapi/index.html (needs only Node)
 `wp lwtv api-docs` only exists inside a WordPress install that runs this theme and plugin, and this repo is not one. Point the script at your local site with `WP_PATH`, which defaults to the current directory:
 
 ```bash
-WP_PATH="$HOME/Local Sites/lwtv/app/public" npm run docs:api
+WP_PATH="$HOME/Websites/Local/lwtv-new/app/public" npm run docs:api
 ```
+
+Run it from Local's Site Shell, or homebrew `wp` can't find Local's MySQL socket and fails with `Error establishing a database connection`. To run it from any terminal instead, see `docs/openapi/readme.md`.
 
 Both files in `docs/openapi/` are committed; `docs/` is not deployed to the servers. Upload `index.html` to the docs site. Run this when routes change, a couple of times a year, and bump the pinned Redocly version on purpose: Redoc 3's output differs from Redoc 2's.
 
