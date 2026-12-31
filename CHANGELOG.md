@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.4.1] - 2026-12-31
+
+### Added
+
+- Add `all_day_reason` to each app catalogue airing entry (`"streaming"`, `"no_time"` or `null`), so the app can word streaming drops differently from broadcasts with no airtime (#947)
+
+### Fixed
+
+- Fix missing space under lists and galleries, and list bullets sitting outside the text, in the block editor
+
 ## [8.4.0] - 2026-12-31
 
 ### Added
