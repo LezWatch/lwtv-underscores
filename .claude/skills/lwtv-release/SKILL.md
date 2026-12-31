@@ -84,16 +84,20 @@ merge stops halfway. Merge without touching any checkout instead:
 ```bash
 cd "$(git rev-parse --show-toplevel)"
 REL=$(git branch --show-current)
-git fetch origin development "$REL"
-git rev-parse --verify -q "origin/$REL" >/dev/null || { echo "RELEASE NOT PUSHED"; exit 1; }
-if git merge-base --is-ancestor "origin/$REL" origin/development; then
+git fetch origin development "${REL}"
+git rev-parse --verify -q "origin/${REL}" >/dev/null || { echo "RELEASE NOT PUSHED"; exit 1; }
+if git merge-base --is-ancestor "origin/${REL}" origin/development; then
   echo "ALREADY IN DEVELOPMENT"
-elif git merge-base --is-ancestor origin/development "origin/$REL"; then
-  git push origin "origin/$REL:refs/heads/development" && echo "FAST-FORWARDED"
+elif git merge-base --is-ancestor origin/development "origin/${REL}"; then
+  git push origin "origin/${REL}:refs/heads/development" && echo "FAST-FORWARDED"
 else
   echo "NEEDS MERGE COMMIT"
 fi
 ```
+
+Keep `${REL}` braced. In zsh, `:r` (and `:h`, `:t`, `:e`) right after a bare `$REL` is a
+modifier, so `"origin/$REL:refs/heads/development"` turns `release/8.4.1` into `release/8.4`
+plus `efs/heads/development`, and the push fails.
 
 On `NEEDS MERGE COMMIT`, use a throwaway worktree detached at `origin/development`:
 
@@ -102,7 +106,7 @@ cd "$(git rev-parse --show-toplevel)"
 REL=$(git branch --show-current)
 TMP="$(git rev-parse --git-common-dir)/../.claude/worktrees/lwtv-release-develop"
 git worktree add --detach "$TMP" origin/development \
-  && git -C "$TMP" merge --no-ff --no-edit "origin/$REL" \
+  && git -C "$TMP" merge --no-ff --no-edit "origin/${REL}" \
   && git -C "$TMP" push origin HEAD:development \
   && echo "MERGED" || echo "MERGE OR PUSH FAILED"
 ```
