@@ -19,6 +19,17 @@ if ( ! $show_id ) {
 	return;
 }
 
+/**
+ * Filters whether the show page displays the viewer score. The plugin's
+ * PWA Settings page (Display Viewer Scores) switches it off.
+ *
+ * @param bool $show    True to show it.
+ * @param int  $show_id The show.
+ */
+if ( ! apply_filters( 'lwtv_show_viewer_score', true, $show_id ) ) {
+	return;
+}
+
 $viewer = lwtv_plugin()->get_viewer_score( $show_id );
 $line   = ( $viewer['summary'] ) ? $viewer['summary']['text'] : __( 'Not enough ratings yet', 'lwtv-underscores' );
 ?>

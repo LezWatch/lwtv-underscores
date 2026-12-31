@@ -39,6 +39,28 @@
 	--lwtv-input-focus-ring: #{colors.$lwtv-pink-light};
 
 	/*
+		Gravity Forms (Orbital theme) colours the text around its fields with
+		these tokens, tuned for a white page: navy labels (#112337) and grey
+		descriptions/counters (#585e6a) all but vanish on #333. Each form's
+		label colours are printed inline as `#gform_wrapper_N[data-form-index]`,
+		an ID selector outside our layer, hence !important. The fields keep
+		their white surfaces, so the in-control tokens are untouched.
+		Contrast on the #333 page / a grey-medium (#6a5d5d) widget:
+		labels grey-light 11.4:1 / 5.7:1; descriptions grey 9.4:1 / 4.7:1;
+		required and errors red-light 9.5:1 / 4.7:1.
+	*/
+	.gform-theme--framework {
+		--gf-ctrl-label-color-primary: #{colors.$lwtv-grey-light} !important;
+		--gf-ctrl-label-color-secondary: #{colors.$lwtv-grey-light} !important;
+		--gf-ctrl-label-color-tertiary: #{colors.$lwtv-grey} !important;
+		--gf-ctrl-label-color-quaternary: #{colors.$lwtv-grey} !important;
+		--gf-ctrl-label-color-req: #{colors.$lwtv-red-light} !important;
+		--gf-ctrl-desc-color: #{colors.$lwtv-grey} !important;
+		--gf-ctrl-desc-color-error: #{colors.$lwtv-red-light} !important;
+		--gf-ctrl-file-prog-text-color: #{colors.$lwtv-grey} !important;
+	}
+
+	/*
 		Text-shadow preset tokens (light values in _layout.scss). Core's
 		black presets vanish on the #333 page, and a light shadow would blur
 		light text. On #f3f3f3 text: Lift (solid black) 18.93:1; Pink
