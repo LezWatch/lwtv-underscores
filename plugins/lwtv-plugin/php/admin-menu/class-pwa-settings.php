@@ -3,8 +3,8 @@
  * PWA Settings: site options for the companion app.
  *
  * Whether the theme shows the web app banner that points visitors to
- * pwa.lezwatchtv.com, and the Minimum viewer ratings for the viewer score
- * (#757). Saved through the Settings API (options.php), so settings_fields()
+ * pwa.lezwatchtv.com, whether show pages display the viewer score, and the
+ * Minimum viewer ratings for it (#757). Saved through the Settings API (options.php), so settings_fields()
  * supplies the nonce. Editors can open the page and see the values; only
  * administrators can change them, and options.php checks that server-side.
  * See docs/architecture/app-api.md#pwa-settings-page.
@@ -45,6 +45,13 @@ class Pwa_Settings {
 	const OPTION_BANNER = 'lwtv_pwa_show_banner';
 
 	/**
+	 * Whether show pages display the viewer score line under the score discs.
+	 * Missing means off: the scores are still pulled, reviewed and sent to
+	 * the app, only the show page leaves them out.
+	 */
+	const OPTION_DISPLAY_VIEWER = 'lwtv_pwa_display_viewer_scores';
+
+	/**
 	 * Fewest viewer ratings a show needs before its viewer score is published.
 	 * Missing means Viewer_Aggregates::DEFAULT_MIN_VOTES; never below its FLOOR.
 	 */
@@ -77,8 +84,9 @@ class Pwa_Settings {
 		// Editors open this page, but only administrators may save it.
 		add_filter( 'option_page_capability_' . self::GROUP, array( $this, 'capability' ) );
 		add_filter( 'lwtv_show_app_banner', array( $this, 'filter_banner' ) );
+		add_filter( 'lwtv_show_viewer_score', array( $this, 'filter_viewer_score' ) );
 
-		foreach ( array( self::OPTION_MIN_VOTES, self::OPTION_HOLD_DELTA, self::OPTION_HOLD_VOTES ) as $option ) {
+		foreach ( array( self::OPTION_DISPLAY_VIEWER, self::OPTION_MIN_VOTES, self::OPTION_HOLD_DELTA, self::OPTION_HOLD_VOTES ) as $option ) {
 			add_action( 'update_option_' . $option, array( $this, 'log_change' ), 10, 3 );
 			add_action( 'add_option_' . $option, array( $this, 'log_added' ), 10, 2 );
 		}
@@ -131,6 +139,18 @@ class Pwa_Settings {
 
 		register_setting(
 			self::GROUP,
+			self::OPTION_DISPLAY_VIEWER,
+			array(
+				'type'              => 'boolean',
+				'description'       => __( 'Whether show pages display the viewer score.', 'lwtv-underscores' ),
+				'sanitize_callback' => array( self::class, 'sanitize_bool' ),
+				'default'           => false,
+				'show_in_rest'      => false,
+			)
+		);
+
+		register_setting(
+			self::GROUP,
 			self::OPTION_MIN_VOTES,
 			array(
 				'type'              => 'integer',
@@ -146,6 +166,15 @@ class Pwa_Settings {
 			__( 'Viewer Score', 'lwtv-underscores' ),
 			array( $this, 'section_viewer' ),
 			self::SLUG
+		);
+
+		add_settings_field(
+			self::OPTION_DISPLAY_VIEWER,
+			__( 'Display Viewer Scores', 'lwtv-underscores' ),
+			array( $this, 'field_display_viewer' ),
+			self::SLUG,
+			'lwtv_pwa_viewer',
+			array( 'label_for' => self::OPTION_DISPLAY_VIEWER )
 		);
 
 		add_settings_field(
@@ -334,12 +363,20 @@ class Pwa_Settings {
 	 */
 	public static function settings_log_line( array $row ): string {
 		$labels = array(
-			self::OPTION_MIN_VOTES  => __( 'Minimum viewer ratings', 'lwtv-underscores' ),
-			self::OPTION_HOLD_DELTA => __( 'Hold if it moves by more than', 'lwtv-underscores' ),
-			self::OPTION_HOLD_VOTES => __( 'Hold if fewer ratings than', 'lwtv-underscores' ),
+			self::OPTION_DISPLAY_VIEWER => __( 'Display Viewer Scores', 'lwtv-underscores' ),
+			self::OPTION_MIN_VOTES      => __( 'Minimum viewer ratings', 'lwtv-underscores' ),
+			self::OPTION_HOLD_DELTA     => __( 'Hold if it moves by more than', 'lwtv-underscores' ),
+			self::OPTION_HOLD_VOTES     => __( 'Hold if fewer ratings than', 'lwtv-underscores' ),
 		);
 		$option = (string) ( $row['option'] ?? '' );
 		$old    = $row['old'] ?? '';
+		$new    = $row['new'] ?? null;
+
+		// A checkbox saves true/false, which would print as 1 and nothing.
+		if ( self::OPTION_DISPLAY_VIEWER === $option ) {
+			$old = ( '' === (string) $old ) ? '' : ( wp_validate_boolean( $old ) ? __( 'on', 'lwtv-underscores' ) : __( 'off', 'lwtv-underscores' ) );
+			$new = wp_validate_boolean( $new ) ? __( 'on', 'lwtv-underscores' ) : __( 'off', 'lwtv-underscores' );
+		}
 
 		return sprintf(
 			/* translators: 1: date and time; 2: user login; 3: setting name; 4: new value; 5: old value. */
@@ -347,7 +384,7 @@ class Pwa_Settings {
 			wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) ( $row['time'] ?? 0 ) ),
 			(string) ( $row['user_login'] ?? '' ),
 			$labels[ $option ] ?? $option,
-			is_scalar( $row['new'] ?? null ) ? (string) $row['new'] : '',
+			is_scalar( $new ) ? (string) $new : '',
 			( is_scalar( $old ) && '' !== (string) $old ) ? (string) $old : __( 'unset', 'lwtv-underscores' )
 		);
 	}
@@ -383,6 +420,26 @@ class Pwa_Settings {
 	 */
 	public function filter_banner( $show ): bool {
 		return (bool) $show && self::show_banner();
+	}
+
+	/**
+	 * Whether show pages display the viewer score. Defaults to off.
+	 *
+	 * @return bool
+	 */
+	public static function display_viewer_scores(): bool {
+		return wp_validate_boolean( get_option( self::OPTION_DISPLAY_VIEWER, false ) );
+	}
+
+	/**
+	 * Hide the show page's viewer score line when the setting is off.
+	 *
+	 * @param bool $show Whether the theme would show it.
+	 *
+	 * @return bool
+	 */
+	public function filter_viewer_score( $show ): bool {
+		return (bool) $show && self::display_viewer_scores();
 	}
 
 	/**
@@ -453,6 +510,21 @@ class Pwa_Settings {
 					(string) $last['error']
 				)
 			)
+		);
+	}
+
+	/**
+	 * The Display Viewer Scores checkbox.
+	 *
+	 * @return void
+	 */
+	public function field_display_viewer(): void {
+		printf(
+			'<input type="checkbox" id="%1$s" name="%1$s" value="1" %2$s %3$s /> <span class="description">%4$s</span>',
+			esc_attr( self::OPTION_DISPLAY_VIEWER ),
+			checked( self::display_viewer_scores(), true, false ),
+			disabled( self::can_save(), false, false ),
+			esc_html__( 'When unchecked, show pages leave out the viewer score under the Show Scores. Scores are still pulled, held for review and sent to the app.', 'lwtv-underscores' )
 		);
 	}
 
