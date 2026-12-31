@@ -145,4 +145,32 @@ class RowBuilderTest extends TestCase {
 		$this->assertSame( array(), array_diff( array_keys( $changes ), $allowed ) );
 		$this->assertCount( 8, $changes );
 	}
+
+	public function test_new_row_fills_already_exists_when_mapped(): void {
+		$map                   = $this->map();
+		$map['Already Exists'] = 11;
+
+		$row = Row_Builder::new_row( $map, $this->character( array( 'name' => 'Satya' ) ), 'Blue', 'Desc', 4521, 'No' );
+
+		$this->assertCount( 12, $row );
+		$this->assertSame( 'No', $row[11] );
+		$this->assertSame( '4521', $row[10] );
+	}
+
+	public function test_new_row_without_already_exists_column_ignores_the_value(): void {
+		$row = Row_Builder::new_row( $this->map(), $this->character(), 'Blue', 'Desc', 1, 'Yes' );
+		$this->assertCount( 11, $row );
+		$this->assertNotContains( 'Yes', $row );
+	}
+
+	public function test_append_fills_blank_already_exists_only(): void {
+		$changes = Row_Builder::append_changes( $this->map(), array( 'Already Exists' => '' ), $this->character(), 'x', 1, '2026-11-09', 'Yes' );
+		$this->assertSame( 'Yes', $changes['Already Exists'] );
+
+		$changes = Row_Builder::append_changes( $this->map(), array( 'Already Exists' => 'No' ), $this->character(), 'x', 1, '2026-11-09', 'Yes' );
+		$this->assertArrayNotHasKey( 'Already Exists', $changes );
+
+		$changes = Row_Builder::append_changes( $this->map(), array(), $this->character(), 'x', 1, '2026-11-09' );
+		$this->assertArrayNotHasKey( 'Already Exists', $changes );
+	}
 }

@@ -1,7 +1,12 @@
 <?php
 /**
  * Name: Triage Runner
- * Description: Puts one contact-form entry on the "LWTV: Content to Add" sheet.
+ * Description: Puts one contact-form entry or page edit suggestion on the "LWTV: Content to Add" sheet.
+ *
+ * An edit suggestion (Suggest an Edit form) gets one new To Add row: the
+ * page it is about, Gemini's proposed diff against that page's current
+ * values, and the submitted text. Already Exists is Yes. The rest of this
+ * comment is about new-content entries (Contact Us form).
  *
  * Reads the sheet once, extracts characters with Gemini, checks each against
  * live LWTV and every sheet tab, then appends the submission to existing To
@@ -24,6 +29,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use LWTV\Plugins\Gravity_Forms\Build\Already_Exists;
+use LWTV\Plugins\Gravity_Forms\Build\Edit_Diff;
+use LWTV\Plugins\Gravity_Forms\Build\Edit_Row;
 use LWTV\Plugins\Gravity_Forms\Build\Extraction;
 use LWTV\Plugins\Gravity_Forms\Build\Name_Match;
 use LWTV\Plugins\Gravity_Forms\Build\Row_Builder;
@@ -59,6 +67,16 @@ class Triage_Runner {
 	 * Headers Completed and Questionable must have for matching.
 	 */
 	const MATCH_LABELS = array( 'Status', 'Queerness', 'Name', 'Show' );
+
+	/**
+	 * Headers To Add may have. A sheet without them still works; the column is not written.
+	 */
+	const TO_ADD_OPTIONAL = array( Already_Exists::HEADER );
+
+	/**
+	 * Note line when To Add has no Already Exists column.
+	 */
+	const NOTE_NO_EXISTS_COLUMN = 'To Add has no "Already Exists" column, so it was left out.';
 
 	/**
 	 * Allowed-values field => Lists header.
@@ -165,14 +183,19 @@ class Triage_Runner {
 			throw new \RuntimeException( 'Entry not found.' );
 		}
 
-		$config = Submission_Triage::config();
-		if ( (int) ( $entry['form_id'] ?? 0 ) !== $config['form_id'] ) {
-			throw new \RuntimeException( 'Entry is not from the contact form.' );
+		$config  = Submission_Triage::config();
+		$is_edit = Submission_Triage::is_edit_entry( $entry );
+		if ( ! $is_edit && (int) ( $entry['form_id'] ?? 0 ) !== $config['form_id'] ) {
+			throw new \RuntimeException( 'Entry is not from the contact form or the Suggest an Edit form.' );
 		}
 
 		$held = (string) gform_get_meta( $entry_id, Submission_Triage::META_HELD );
 		if ( '' !== $held ) {
 			throw new \RuntimeException( 'Entry is held (' . $held . '); release it first.' );
+		}
+
+		if ( $is_edit ) {
+			return $this->run_edit( $entry_id, $entry, $final_attempt );
 		}
 
 		$show = trim( (string) ( $entry[ (string) $config['field_show'] ] ?? '' ) );
@@ -208,7 +231,9 @@ class Triage_Runner {
 
 		// 6. Decide every character, then write: updates to existing rows first, new rows last.
 		// The values array starts at row 1 (the header) and keeps blank rows, so its length is the last row.
-		$plan    = Triage_Plan::build( $characters, $show, $info, $entry_id, (string) wp_date( 'Y-m-d' ), $lwtv_titles, $tabs, $to_add_map, $sheet['last_row'] );
+		// Already Exists: is the show live on LWTV (the duplicate check's own lookup)?
+		$exists  = isset( $to_add_map[ Already_Exists::HEADER ] ) ? Already_Exists::for_new_content( '' === $show ? array() : $this->lookup()->live_show_ids( $show ) ) : '';
+		$plan    = Triage_Plan::build( $characters, $show, $info, $entry_id, (string) wp_date( 'Y-m-d' ), $lwtv_titles, $tabs, $to_add_map, $sheet['last_row'], $exists );
 		$row_map = array();
 		$landed  = array();
 
@@ -239,12 +264,93 @@ class Triage_Runner {
 				$lines[] = self::NOTE_SHOW_EXISTS;
 			}
 		}
+		if ( ! isset( $to_add_map[ Already_Exists::HEADER ] ) && ! empty( $plan['appends'] ) ) {
+			$lines[] = self::NOTE_NO_EXISTS_COLUMN;
+		}
 
 		// 8. Note and finish.
 		\GFAPI::add_note( $entry_id, 0, 'LWTV Robot', implode( "\n", $lines ), 'success', Submission_Triage::NOTE_SUB_TYPE );
 		gform_update_meta( $entry_id, Submission_Triage::META_DONE, time() );
 
 		Submission_Triage::debug( 'Sheet triage done for entry ' . $entry_id . ': ' . implode( ' | ', $lines ) );
+
+		return $lines;
+	}
+
+	/**
+	 * Put one edit suggestion on To Add, under the entry's lock.
+	 *
+	 * @param int   $entry_id      Entry ID.
+	 * @param array $entry         Entry.
+	 * @param bool  $final_attempt True on the last retry: a Gemini failure writes the row without a diff.
+	 * @return string[]
+	 * @throws Transient_Error When a retry may succeed.
+	 * @throws \RuntimeException When it will not.
+	 */
+	private function run_edit( int $entry_id, array $entry, bool $final_attempt ): array {
+		$config    = Submission_Triage::config();
+		$text      = trim( (string) ( $entry[ (string) $config['field_edit_text'] ] ?? '' ) );
+		$name_id   = (string) $config['field_edit_name'];
+		$submitter = trim( (string) ( $entry[ $name_id . '.3' ] ?? '' ) . ' ' . trim( (string) ( $entry[ $name_id . '.6' ] ?? '' ) ) );
+		$post_id   = Edit_Context::post_id( $entry );
+		$context   = Edit_Context::context( $post_id, $entry );
+		$label     = ( Edit_Row::TYPE_NAMES[ $context['post_type'] ] ?? 'page' ) . ' "' . $context['title'] . '"';
+
+		$sheet = $this->load_sheet();
+		$map   = $sheet['to_add_map'];
+
+		// Retry safety: this entry's row is already on the sheet.
+		$written = Edit_Row::written_row( $sheet['tabs']['to_add'], $entry_id );
+		if ( $written > 0 ) {
+			$lines = array( 'Edit suggestion for ' . $label . ': already written by this entry (row ' . $written . ').' );
+		} else {
+			$diff     = Edit_Diff::empty_diff();
+			$ai_error = '';
+			if ( '' === $text ) {
+				$ai_error = 'no suggestion text';
+			} else {
+				try {
+					$fields = Edit_Context::fields( $post_id );
+					$diff   = Edit_Diff::parse( $this->gemini()->suggest_edit( $context['post_type'], $context['title'], $fields, $text ), $fields, $text );
+				} catch ( Transient_Error $e ) {
+					if ( ! $final_attempt ) {
+						throw $e;
+					}
+					$ai_error = $this->short_error( $e->getMessage() );
+				} catch ( \RuntimeException $e ) {
+					// Includes \UnexpectedValueException from parse().
+					$ai_error = $this->short_error( $e->getMessage() );
+				}
+			}
+			if ( '' !== $ai_error ) {
+				Submission_Triage::debug( 'Edit suggestion ' . $entry_id . ': AI step skipped or failed (' . $ai_error . '); writing the row without a diff.' );
+			}
+
+			$values  = Edit_Row::new_row( $map, $context, $diff, $text, $submitter, $entry_id, $ai_error );
+			$written = $this->sheets()->append_row( self::TO_ADD_TAB, $values, $sheet['last_row'] + 1 );
+
+			$lines = array( 'Edit suggestion for ' . $label . ': new row ' . $written . ' on To Add.' );
+			if ( 0 === $post_id ) {
+				$lines[] = 'Could not tell which LWTV post this is about; the row has the page title and URL only.';
+			}
+			if ( '' !== $ai_error ) {
+				$lines[] = 'AI review unavailable (' . $ai_error . '); the row has the raw text.';
+			} else {
+				$count   = count( $diff['changes'] );
+				$lines[] = $count . ' proposed ' . ( 1 === $count ? 'change' : 'changes' ) . '.';
+				if ( $diff['spam'] ) {
+					$lines[] = 'Gemini flagged it as possible spam: ' . ( '' !== $diff['spam_reason'] ? $diff['spam_reason'] : 'no reason given.' );
+				}
+			}
+			if ( ! isset( $map[ Already_Exists::HEADER ] ) ) {
+				$lines[] = self::NOTE_NO_EXISTS_COLUMN;
+			}
+		}
+
+		\GFAPI::add_note( $entry_id, 0, 'LWTV Robot', implode( "\n", $lines ), 'success', Submission_Triage::NOTE_SUB_TYPE );
+		gform_update_meta( $entry_id, Submission_Triage::META_DONE, time() );
+
+		Submission_Triage::debug( 'Sheet triage done for edit entry ' . $entry_id . ': ' . implode( ' | ', $lines ) );
 
 		return $lines;
 	}
@@ -266,6 +372,8 @@ class Triage_Runner {
 		};
 
 		$to_add_map = $this->header_map( 'To Add', $tab( 'to_add' ), self::TO_ADD_LABELS );
+		$to_add_hdr = isset( $tab( 'to_add' )[0] ) && is_array( $tab( 'to_add' )[0] ) ? $tab( 'to_add' )[0] : array();
+		$to_add_map = $to_add_map + Sheet_Table::optional_header_map( $to_add_hdr, self::TO_ADD_OPTIONAL );
 		$maps       = array(
 			'to_add'          => $to_add_map,
 			'completed'       => $this->header_map( 'Completed', $tab( 'completed' ), self::MATCH_LABELS ),

@@ -5,7 +5,8 @@
  *
  * Builds a whole new row, or the set of cell changes for appending a
  * submission to an existing row. Never overwrites a filled cell other than
- * Status, Description (append) and Form Entry (append). No WordPress calls,
+ * Status, Description (append) and Form Entry (append); Already Exists is
+ * filled only when blank. No WordPress calls,
  * so it is unit-testable.
  *
  * @package LWTV
@@ -43,9 +44,10 @@ class Row_Builder {
 	 * @param string               $show        Show title.
 	 * @param string               $description Description text.
 	 * @param int                  $entry_id    Form entry ID.
+	 * @param string               $exists      Already Exists value (Already_Exists::YES or ::NO), or '' to leave it blank.
 	 * @return string[]
 	 */
-	public static function new_row( array $map, array $character, string $show, string $description, int $entry_id ): array {
+	public static function new_row( array $map, array $character, string $show, string $description, int $entry_id, string $exists = '' ): array {
 		$row = array_fill( 0, ( $map ? max( $map ) : -1 ) + 1, '' );
 
 		$values = array(
@@ -56,6 +58,9 @@ class Row_Builder {
 			'Image'       => '',
 			'Form Entry'  => (string) $entry_id,
 		);
+		if ( '' !== $exists ) {
+			$values[ Already_Exists::HEADER ] = $exists;
+		}
 		foreach ( self::FILL_FIELDS as $field => $header ) {
 			$values[ $header ] = (string) ( $character[ $field ] ?? '' );
 		}
@@ -78,9 +83,10 @@ class Row_Builder {
 	 * @param string               $description Description text.
 	 * @param int                  $entry_id    Form entry ID.
 	 * @param string               $date        Y-m-d date for the separator.
+	 * @param string               $exists      Already Exists value, written only when that cell is blank ('' writes nothing).
 	 * @return array<string,string> Header label => new value.
 	 */
-	public static function append_changes( array $map, array $cells, array $character, string $description, int $entry_id, string $date ): array {
+	public static function append_changes( array $map, array $cells, array $character, string $description, int $entry_id, string $date, string $exists = '' ): array {
 		unset( $map ); // Changes are keyed by label; the caller maps to columns.
 
 		$changes           = array();
@@ -101,6 +107,10 @@ class Row_Builder {
 			if ( ! self::is_blank( $value ) && self::is_blank( (string) ( $cells[ $header ] ?? '' ) ) ) {
 				$changes[ $header ] = $value;
 			}
+		}
+
+		if ( '' !== $exists && self::is_blank( (string) ( $cells[ Already_Exists::HEADER ] ?? '' ) ) ) {
+			$changes[ Already_Exists::HEADER ] = $exists;
 		}
 
 		return $changes;

@@ -8,7 +8,8 @@
  * gform_entry_post_save, then notifications, then the confirmation, then
  * gform_after_submission, so the verdict made here drives all of them:
  *
- * - ADDED: every named character is already on a published show. No email,
+ * - ADDED: every named character is already on a published show or on
+ *   the sheet's Completed tab. No email,
  *   "Already Added" confirmation, entry marked read, nothing queued.
  * - TODO: every named character is on LWTV or waiting on the Content to Add
  *   sheet. No email, "Already to-do" confirmation, entry marked read, nothing
@@ -16,8 +17,12 @@
  * - Anything else, or any error: normal behaviour.
  *
  * This is the one place the triage does slow work during the request (one
- * sheet read and one Gemini call, each with a short timeout). The Gemini
- * answer is saved on the entry so the background triage never asks twice.
+ * sheet read and one Gemini call, each with a short timeout). Gemini is
+ * skipped when the show is neither live on LWTV nor on the sheet, since no
+ * character can match then. The Gemini answer is saved on the entry so the
+ * background triage never asks twice. A timeout or error leaves an entry note
+ * (the entry may be a missed duplicate), and every checked entry gets a
+ * timing record in META_TIMING for tuning the timeout.
  *
  * @package LWTV
  */
@@ -29,6 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use LWTV\Plugins\Gravity_Forms\Build\Duplicate_Verdict;
+use LWTV\Plugins\Gravity_Forms\Build\Submit_Check_Log;
 
 class Duplicate_Check {
 
@@ -38,9 +44,14 @@ class Duplicate_Check {
 	const META_VERDICT = 'lwtv_duplicate_verdict';
 
 	/**
+	 * Entry meta holding the check's timing record (JSON from Submit_Check_Log::timing()).
+	 */
+	const META_TIMING = 'lwtv_duplicate_check_timing';
+
+	/**
 	 * Timeout in seconds for each Google call made during the form submission.
 	 */
-	const SUBMIT_TIMEOUT = 12;
+	const SUBMIT_TIMEOUT = 20;
 
 	/**
 	 * Verdicts made this request, by entry ID.
@@ -121,7 +132,7 @@ class Duplicate_Check {
 
 		try {
 			if ( $entry_id <= 0
-				|| ! Submission_Triage::is_triage_entry( $entry )
+				|| ! Submission_Triage::is_new_content_entry( $entry )
 				|| 'spam' === ( $entry['status'] ?? '' )
 				|| Submission_Triage::is_moderated( $entry )
 				|| ! Submission_Triage::is_configured() ) {
@@ -138,7 +149,7 @@ class Duplicate_Check {
 			gform_update_meta( $entry_id, self::META_VERDICT, $result['verdict'] );
 			\GFAPI::update_entry_property( $entry_id, 'is_read', 1 );
 
-			$where = Duplicate_Verdict::ADDED === $result['verdict'] ? 'already on LWTV' : 'already on LWTV or the Content to Add sheet';
+			$where = Duplicate_Verdict::ADDED === $result['verdict'] ? 'already on LWTV or the Completed tab' : 'already on LWTV or the Content to Add sheet';
 			Submission_Triage::note( $entry_id, 'Duplicate: every character named is ' . $where . '. Notification email skipped, not added to the sheet, marked read.' . "\n" . implode( "\n", $result['lines'] ) );
 			Submission_Triage::debug( 'Duplicate check: entry ' . $entry_id . ' is ' . $result['verdict'] . '.' );
 		} catch ( \Throwable $e ) {
@@ -206,9 +217,11 @@ class Duplicate_Check {
 	/**
 	 * Read the sheet, ask Gemini who is named, and check them against LWTV and the sheet.
 	 *
+	 * A sheet or Gemini failure is noted on the entry and returns NONE; check()
+	 * catches anything else.
+	 *
 	 * @param array $entry Entry.
 	 * @return array{verdict:string, lines:string[]}
-	 * @throws \RuntimeException When the sheet or Gemini cannot be reached.
 	 */
 	private function evaluate( array $entry ): array {
 		$none = array(
@@ -237,26 +250,46 @@ class Duplicate_Check {
 			new Gemini_Client( defined( 'LWTV_GEMINI_API_KEY' ) ? (string) LWTV_GEMINI_API_KEY : '', '', '', $timeout )
 		);
 
-		$sheet = $runner->load_sheet();
+		// 1. The sheet. A failure here means normal behaviour, with a note saying so.
+		$started = microtime( true );
+		try {
+			$sheet = $runner->load_sheet();
+		} catch ( \RuntimeException $e ) {
+			$this->failed( $entry_id, 'sheet', $e->getMessage(), $timeout, microtime( true ) - $started, null );
+			return $none;
+		}
+		$sheet_time = microtime( true ) - $started;
 
-		// Final attempt: a Gemini failure returns no characters instead of throwing.
+		// 2. No character can match a show that is neither live nor on the sheet, so skip Gemini.
+		$lookup   = new Lwtv_Lookup();
+		$show_ids = $lookup->live_show_ids( $show );
+		if ( empty( $show_ids ) && ! Duplicate_Verdict::show_on_sheet( $show, $sheet['tabs'] ) ) {
+			$this->record( $entry_id, Submit_Check_Log::timing( Submit_Check_Log::SKIPPED, $sheet_time, null, $timeout ) );
+			Submission_Triage::debug( 'Duplicate check: show for entry ' . $entry_id . ' is not on LWTV or the sheet; Gemini skipped, handled as normal.' );
+			return $none;
+		}
+
+		// 3. Gemini. Final attempt: a failure returns no characters instead of throwing.
 		$error      = '';
 		$raw        = '';
+		$started    = microtime( true );
 		$characters = $runner->characters( $show, $info, $sheet['allowed'], true, $error, 0, $raw );
+		$gem_time   = microtime( true ) - $started;
 
 		if ( '' !== $raw ) {
 			// The background triage reuses this answer instead of asking Gemini again.
 			gform_update_meta( $entry_id, Submission_Triage::META_GEMINI, $raw );
 		}
+		if ( '' !== $error ) {
+			$this->failed( $entry_id, 'gemini', $error, $timeout, $sheet_time, $gem_time );
+			return $none;
+		}
+		$this->record( $entry_id, Submit_Check_Log::timing( Submit_Check_Log::ANSWERED, $sheet_time, $gem_time, $timeout ) );
 		if ( empty( $characters ) ) {
-			if ( '' !== $error ) {
-				Submission_Triage::debug( 'Duplicate check: no Gemini answer for entry ' . $entry_id . ' (' . $error . '); handled as normal.' );
-			}
 			return $none;
 		}
 
-		$lookup = new Lwtv_Lookup();
-		$titles = $lookup->live_character_titles( $lookup->live_show_ids( $show ) );
+		$titles = $lookup->live_character_titles( $show_ids );
 		$names  = array_map(
 			static function ( array $character ): string {
 				return (string) ( $character['name'] ?? '' );
@@ -265,5 +298,35 @@ class Duplicate_Check {
 		);
 
 		return Duplicate_Verdict::decide( $names, $show, $titles, $sheet['tabs'] );
+	}
+
+	/**
+	 * Note, log and record a check that could not finish.
+	 *
+	 * @param int        $entry_id Entry ID.
+	 * @param string     $stage    'sheet' or 'gemini'.
+	 * @param string     $error    Error message.
+	 * @param int        $timeout  Seconds allowed per Google call.
+	 * @param float      $sheet    Seconds the sheet read took (so far, if it failed).
+	 * @param float|null $gemini   Seconds the Gemini call took, or null if it was not made.
+	 * @return void
+	 */
+	private function failed( int $entry_id, string $stage, string $error, int $timeout, float $sheet, ?float $gemini ): void {
+		$outcome = Submit_Check_Log::failure_outcome( $stage, $error );
+
+		$this->record( $entry_id, Submit_Check_Log::timing( $outcome, $sheet, $gemini, $timeout ) );
+		Submission_Triage::note( $entry_id, Submit_Check_Log::failure_note( $outcome, $error, $timeout ), 'warning' );
+		Submission_Triage::debug( 'Duplicate check: ' . $outcome . ' for entry ' . $entry_id . ' (' . $error . '); handled as normal.' );
+	}
+
+	/**
+	 * Save the timing record on the entry.
+	 *
+	 * @param int   $entry_id Entry ID.
+	 * @param array $timing   Submit_Check_Log::timing() result.
+	 * @return void
+	 */
+	private function record( int $entry_id, array $timing ): void {
+		gform_update_meta( $entry_id, self::META_TIMING, (string) wp_json_encode( $timing ) );
 	}
 }

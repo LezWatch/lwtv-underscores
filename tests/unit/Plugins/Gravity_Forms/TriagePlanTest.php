@@ -195,4 +195,22 @@ class TriagePlanTest extends TestCase {
 
 		$this->assertSame( array( 'Satya (Blue): appended to To Add row 200.' ), $lines );
 	}
+
+	public function test_already_exists_is_written_to_new_rows_and_blank_existing_cells(): void {
+		$map                   = self::MAP;
+		$map['Already Exists'] = 11;
+		$to_add                = array( $this->row( 200, 'Satya', 'Blue', array( 'Already Exists' => '' ) ) );
+
+		$plan = Triage_Plan::build( array( $this->character( 'Satya' ), $this->character( 'Lara' ) ), 'Blue', 'x', self::ENTRY, '2026-11-09', array(), $this->tabs( $to_add ), $map, self::LAST_ROW, 'Yes' );
+
+		$this->assertSame( 'Yes', $plan['updates'][0]['letters']['L'] );
+		$this->assertCount( 12, $plan['appends'][0]['values'] );
+		$this->assertSame( 'Yes', $plan['appends'][0]['values'][11] );
+	}
+
+	public function test_already_exists_defaults_to_nothing_written(): void {
+		$plan = $this->plan( array( $this->character( 'Lara' ) ), array() );
+
+		$this->assertCount( 11, $plan['appends'][0]['values'] );
+	}
 }

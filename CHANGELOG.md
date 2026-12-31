@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.4.0] - 2026-12-31
+
+### Added
+
+- Send edit suggestions from show, character and actor pages to the Content to Add sheet, with an AI-proposed list of field changes checked against the post's current data (#921)
+- Add a hidden Post ID field to the Suggest an Edit form so each sheet row links back to its post
+- Add an Already Exists column (Yes/No) to the Content to Add sheet for edit suggestions and new-content submissions
+- Add a Display Viewer Scores setting to PWA Mgmt. > Settings (off by default) that controls whether show pages show the viewer score
+
+### Changed
+
+- Count characters on the sheet's Completed tab as Already Added in the Contact Us duplicate check (#922)
+- Skip the Gemini call in the duplicate check when the show is neither on LWTV nor on the sheet, and raise the submit-time limit to 20 seconds (#923)
+- Note on the entry when the submit-time duplicate check times out or fails, and save its timing for review
+
+### Fixed
+
+- Fix unreadable Gravity Forms labels, descriptions and character counters in dark mode
+
 ## [8.3.2] - 2026-12-30
 
 ### Added

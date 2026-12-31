@@ -65,7 +65,7 @@ class WP_CLI_LWTV_Triage {
 		}
 
 		if ( ! Submission_Triage::is_triage_entry( $entry ) ) {
-			\WP_CLI::error( 'Entry ' . $entry_id . ' is not a contact form entry about a new show, actor or character.' );
+			\WP_CLI::error( 'Entry ' . $entry_id . ' is neither a contact form entry about a new show, actor or character nor a page edit suggestion.' );
 		}
 
 		if ( ! Submission_Triage::is_configured() ) {
