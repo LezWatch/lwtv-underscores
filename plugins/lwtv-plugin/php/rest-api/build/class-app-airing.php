@@ -38,7 +38,9 @@ class App_Airing {
 	 *
 	 * An entry is all-day when TVMaze has no airtime, or when the show is a
 	 * web channel release: TVMaze's times for those are made up. An all-day
-	 * entry airs at 00:00 on its airdate in the show's timezone.
+	 * entry airs at 00:00 on its airdate in the show's timezone, and
+	 * all_day_reason says which case it is: 'streaming' for a web channel
+	 * release (even one with no airtime), else 'no_time'. Null when timed.
 	 *
 	 * The window is today plus the next 7 days in site time: timed entries
 	 * by airs_at, all-day entries by air_date.
@@ -48,7 +50,7 @@ class App_Airing {
 	 * @param int    $now      Current timestamp.
 	 * @param string $site_tz  Site timezone, for the window and as the last timezone fallback.
 	 *
-	 * @return array<int, array{show_id: int, airs_at: string, air_date: string, season: ?int, episode: ?int, episode_title: ?string, all_day: bool}>
+	 * @return array<int, array{show_id: int, airs_at: string, air_date: string, season: ?int, episode: ?int, episode_title: ?string, all_day: bool, all_day_reason: ?string}>
 	 */
 	public static function build( array $episodes, array $show_map, int $now, string $site_tz ): array {
 		$site  = self::zone( $site_tz ) ?? new \DateTimeZone( 'UTC' );
@@ -81,7 +83,8 @@ class App_Airing {
 			}
 
 			// air_date ships on every entry, so it must be a real date even when the time comes from airstamp.
-			$all_day  = ! $row['has_time'] || $row['web_channel'];
+			$reason   = self::all_day_reason( (bool) $row['has_time'], (bool) $row['web_channel'] );
+			$all_day  = null !== $reason;
 			$midnight = self::midnight( (string) $row['airdate'], self::show_zone( $show_id, $row, $show_map ) ?? $site );
 			$airs     = $all_day ? $midnight : self::stamp( (string) $row['airstamp'] );
 
@@ -98,13 +101,14 @@ class App_Airing {
 
 			$seen[ $episode_id ] = true;
 			$entries[]           = array(
-				'show_id'       => $show_id,
-				'airs_at'       => gmdate( 'Y-m-d\TH:i:s\Z', $airs ),
-				'air_date'      => (string) $row['airdate'],
-				'season'        => self::int_or_null( $row['season'] ?? null ),
-				'episode'       => self::int_or_null( $row['number'] ?? null ),
-				'episode_title' => self::title( $row['title'] ?? null ),
-				'all_day'       => $all_day,
+				'show_id'        => $show_id,
+				'airs_at'        => gmdate( 'Y-m-d\TH:i:s\Z', $airs ),
+				'air_date'       => (string) $row['airdate'],
+				'season'         => self::int_or_null( $row['season'] ?? null ),
+				'episode'        => self::int_or_null( $row['number'] ?? null ),
+				'episode_title'  => self::title( $row['title'] ?? null ),
+				'all_day'        => $all_day,
+				'all_day_reason' => $reason,
 			);
 		}
 
@@ -115,6 +119,25 @@ class App_Airing {
 		);
 
 		return $entries;
+	}
+
+	/**
+	 * Why an entry is all-day, or null when it isn't.
+	 *
+	 * Streaming wins over a missing airtime: a web channel drop has no real
+	 * slot either way, and the app words the two cases differently.
+	 *
+	 * @param bool $has_time    TVMaze gave an airtime.
+	 * @param bool $web_channel The show is a TVMaze web channel release.
+	 *
+	 * @return string|null 'streaming', 'no_time' or null.
+	 */
+	private static function all_day_reason( bool $has_time, bool $web_channel ): ?string {
+		if ( $web_channel ) {
+			return 'streaming';
+		}
+
+		return $has_time ? null : 'no_time';
 	}
 
 	/**

@@ -63,13 +63,14 @@ class AppCatalogueTest extends TestCase {
 	public function test_airing_passes_through(): void {
 		$airing = array(
 			array(
-				'show_id'       => 10,
-				'airs_at'       => '2027-01-04T02:00:00Z',
-				'air_date'      => '2027-01-03',
-				'season'        => 5,
-				'episode'       => 8,
-				'episode_title' => 'Boas and Spiders',
-				'all_day'       => false,
+				'show_id'        => 10,
+				'airs_at'        => '2027-01-04T02:00:00Z',
+				'air_date'       => '2027-01-03',
+				'season'         => 5,
+				'episode'        => 8,
+				'episode_title'  => 'Boas and Spiders',
+				'all_day'        => false,
+				'all_day_reason' => null,
 			),
 		);
 
