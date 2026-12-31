@@ -1,6 +1,6 @@
 ---
 name: lwtv-release
-description: Cut a LezWatch.TV theme release PR — runs rad-shipshape-pr's prepare phase, then `npm run buildquick` so the version in package.json is stamped into style.css, style.min.css, functions.php and scss/_dynamic.scss, then ships with the build output in the release commit. Use when the user says lwtv-release, "cut the release", "ship 7.x.y", or wants a release PR for this theme.
+description: Cut a LezWatch.TV theme release PR — runs rad-shipshape-pr's prepare phase, then `npm run buildquick` so the version in package.json is stamped into style.css, style.min.css, functions.php and scss/_dynamic.scss, then ships with the build output in the release commit and merges the release branch into development. Use when the user says lwtv-release, "cut the release", "ship 7.x.y", or wants a release PR for this theme.
 ---
 
 # LWTV Release
@@ -11,7 +11,8 @@ the generated version strings match before the commit.
 
 Invocation: `lwtv-release [<version>] [shipshape flags]`. Pass the version and any ShipShape
 flags (`--no-bump`, `--no-changelog`, `--no-testing`, `--draft`, …) straight through. Don't
-pass `--phase` or `--include`; this skill sets those.
+pass `--phase` or `--include`; this skill sets those. `--no-develop` is this skill's own flag
+(skip step 5); don't pass it to ShipShape.
 
 ## Steps
 
@@ -68,6 +69,54 @@ If nothing changed (the files were already current), there's nothing to include.
 Invoke `rad-shipshape-pr --phase ship` with one `--include <path>` per file from step 3 that
 the human didn't exclude. Mention in the PR body's Notes that the build output is included.
 
-### 5. Report
+### 5. Merge into development
 
-ShipShape's report, plus the list of build files included.
+Once the release PR is open, merge the release branch into `development` so staging gets the
+same build. Running this skill is the human's request for this merge; skip it only with
+`--no-develop` (or "don't merge to development").
+
+If ship stopped (commit or push failed, no PR), skip this step too.
+
+Don't use `npm run merge-to-develop`: it runs `git checkout development`, which fails when
+`development` is checked out in another worktree, and it leaves you on the wrong branch if the
+merge stops halfway. Merge without touching any checkout instead:
+
+```bash
+cd "$(git rev-parse --show-toplevel)"
+REL=$(git branch --show-current)
+git fetch origin development "$REL"
+git rev-parse --verify -q "origin/$REL" >/dev/null || { echo "RELEASE NOT PUSHED"; exit 1; }
+if git merge-base --is-ancestor "origin/$REL" origin/development; then
+  echo "ALREADY IN DEVELOPMENT"
+elif git merge-base --is-ancestor origin/development "origin/$REL"; then
+  git push origin "origin/$REL:refs/heads/development" && echo "FAST-FORWARDED"
+else
+  echo "NEEDS MERGE COMMIT"
+fi
+```
+
+On `NEEDS MERGE COMMIT`, use a throwaway worktree detached at `origin/development`:
+
+```bash
+cd "$(git rev-parse --show-toplevel)"
+REL=$(git branch --show-current)
+TMP="$(git rev-parse --git-common-dir)/../.claude/worktrees/lwtv-release-develop"
+git worktree add --detach "$TMP" origin/development \
+  && git -C "$TMP" merge --no-ff --no-edit "origin/$REL" \
+  && git -C "$TMP" push origin HEAD:development \
+  && echo "MERGED" || echo "MERGE OR PUSH FAILED"
+```
+
+- `MERGED` or `FAST-FORWARDED` → remove the worktree (`git worktree remove "$TMP"`) and carry on.
+- `MERGE OR PUSH FAILED` with conflicts → `git -C "$TMP" merge --abort`, remove the worktree,
+  list the conflicting files, and tell the human. Don't resolve release-versus-development
+  conflicts yourself: `development` can hold work the release doesn't.
+- A rejected push (someone pushed to `development` meanwhile) → remove the worktree and run the
+  step again once. Never force-push `development`.
+- The pre-commit hook may run on the merge commit. If it fails, stop and report; never
+  `--no-verify`.
+
+### 6. Report
+
+ShipShape's report, the list of build files included, and the `development` result:
+already there, fast-forwarded, merged (with the merge commit SHA), or skipped/stopped, and why.
