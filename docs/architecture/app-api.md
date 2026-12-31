@@ -51,6 +51,7 @@ Show `trigger` uses the same lookup as `Theme\Content_Warning` (the `lez_trigger
 | `season`, `episode` | Integers, or `null` |
 | `episode_title` | Plain text, or `null` (empty and TVMaze's `TBA` placeholder are `null`) |
 | `all_day` | `true` when TVMaze has no airtime **or** the show is a web channel (streaming) release. `airs_at` is then 00:00 on `air_date` in the show's timezone, in UTC |
+| `all_day_reason` | Why an entry is all-day: `"streaming"` for a web channel release (even one with no airtime), `"no_time"` when a broadcast episode has no airtime, `null` when `all_day` is `false`. Added in 8.4.1 (#947); older phones ignore it, and the app reads a missing field as unknown |
 
 TVMaze's times for streaming drops are made up (a batch at the same hour), so a web channel episode is all-day even when TVMaze gives it a time. The show's timezone is `lezshows_tvmaze_timezone`, else TVMaze's network or web channel country timezone, else `LWTV_TIMEZONE`.
 

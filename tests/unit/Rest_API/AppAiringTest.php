@@ -97,13 +97,14 @@ class AppAiringTest extends TestCase {
 		$this->assertSame(
 			array(
 				array(
-					'show_id'       => 10,
-					'airs_at'       => '2027-01-04T02:00:00Z',
-					'air_date'      => '2027-01-03',
-					'season'        => 5,
-					'episode'       => 8,
-					'episode_title' => 'Boas and Spiders',
-					'all_day'       => false,
+					'show_id'        => 10,
+					'airs_at'        => '2027-01-04T02:00:00Z',
+					'air_date'       => '2027-01-03',
+					'season'         => 5,
+					'episode'        => 8,
+					'episode_title'  => 'Boas and Spiders',
+					'all_day'        => false,
+					'all_day_reason' => null,
 				),
 			),
 			$this->build( array( $this->row() ) )
@@ -143,6 +144,39 @@ class AppAiringTest extends TestCase {
 
 		$this->assertTrue( $out[0]['all_day'] );
 		$this->assertSame( '2027-01-05T05:00:00Z', $out[0]['airs_at'] );
+	}
+
+	public function test_web_channel_reason_is_streaming(): void {
+		$out = $this->build( array( $this->row( array( 'web_channel' => true ) ) ) );
+
+		$this->assertSame( 'streaming', $out[0]['all_day_reason'] );
+	}
+
+	public function test_missing_airtime_reason_is_no_time(): void {
+		$out = $this->build( array( $this->row( array( 'has_time' => false ) ) ) );
+
+		$this->assertSame( 'no_time', $out[0]['all_day_reason'] );
+	}
+
+	public function test_web_channel_without_airtime_reason_is_streaming(): void {
+		$out = $this->build(
+			array(
+				$this->row(
+					array(
+						'web_channel' => true,
+						'has_time'    => false,
+					)
+				),
+			)
+		);
+
+		$this->assertSame( 'streaming', $out[0]['all_day_reason'] );
+	}
+
+	public function test_all_day_reason_is_last_key(): void {
+		$out = $this->build( array( $this->row( array( 'web_channel' => true ) ) ) );
+
+		$this->assertSame( 'all_day_reason', array_key_last( $out[0] ) );
 	}
 
 	public function test_all_day_uses_row_tz_when_meta_missing(): void {
